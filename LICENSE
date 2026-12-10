@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 DigiCreAi
+Copyright (c) 2026 PALCO — Karaoke Studio contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+==============================================================================
+NOTA SULLE RISORSE MULTIMEDIALI (non coperte da questa licenza)
+==============================================================================
+
+Il soundfont `soundfont/TimGM6mb.sf2` è rilasciato sotto GNU General Public
+License v2 (GPL-2) ed è incluso come risorsa separata; i file MIDI karaoke in
+`basi/`, `basi-extra/` e `basi-drive/` sono opere di terzi, forniti solo per uso
+privato e didattico. Questa licenza MIT si applica al solo codice dell'applicazione.

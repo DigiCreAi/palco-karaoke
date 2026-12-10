@@ -1,0 +1,709 @@
+/* ============================================================
+ * PALCO — MIDI / .kar
+ *  - parse(): legge file .kar/.mid (testo sincronizzato, note, tempo)
+ *  - buildKar(): crea un file .kar (MIDI con testo karaoke + melodia)
+ * ============================================================ */
+'use strict';
+
+const MIDI = (() => {
+
+  function varlenBytes(v) {
+    const b = [v & 0x7F];
+    v >>= 7;
+    while (v > 0) { b.unshift((v & 0x7F) | 0x80); v >>= 7; }
+    return b;
+  }
+
+  /* ---------------- lettura ---------------- */
+
+  function parse(arrayBuffer) {
+    const dv = new DataView(arrayBuffer);
+    let pos = 0;
+
+    const readStr = (len) => {
+      let s = '';
+      for (let i = 0; i < len; i++) s += String.fromCharCode(dv.getUint8(pos++));
+      return s;
+    };
+    const readU16 = () => { const v = dv.getUint16(pos); pos += 2; return v; };
+    const readU32 = () => { const v = dv.getUint32(pos); pos += 4; return v; };
+    const readVar = () => {
+      let v = 0, b;
+      do {
+        if (pos >= dv.byteLength) throw new Error('MIDI troncato');
+        b = dv.getUint8(pos++);
+        v = (v << 7) | (b & 0x7F);
+      } while (b & 0x80);
+      return v;
+    };
+
+    if (readStr(4) !== 'MThd') throw new Error('Non è un file MIDI (.kar/.mid)');
+    const hlen = readU32();
+    const format = readU16();
+    const ntracks = readU16();
+    const division = readU16();
+    if (division & 0x8000) throw new Error('MIDI con divisione SMPTE (non supportata)');
+    const ppq = division || 480;
+    pos += Math.max(0, hlen - 6);
+
+    const tempoMap = [];          // {tick, usq}
+    let rawText = [];           // {tick, text} — eventi testo (type 0x01)
+    const rawNotes = [];          // {t0, t1, midi, vel, ch}
+    const programs = new Array(16).fill(null);   // programma GM per canale
+    const progChanges = [];       // {tick, ch, bank, prog} — strumento nel tempo
+    const bankMsb = new Array(16).fill(0);
+    const bankLsb = new Array(16).fill(0);
+    let trackName = '';
+
+    for (let t = 0; t < ntracks; t++) {
+      if (readStr(4) !== 'MTrk') throw new Error('Traccia MIDI non valida');
+      const len = readU32();
+      const end = pos + len;
+      let tick = 0, status = 0;
+      const open = new Map();
+      while (pos < end) {
+        tick += readVar();
+        let b = dv.getUint8(pos);
+        if (b < 0x80) b = status;              // running status
+        else pos++;
+        if (b === 0xFF) {
+          const type = dv.getUint8(pos++);
+          const l = readVar();
+          const dstart = pos;
+          let data = null;
+          if (type === 0x51 && l >= 3) {
+            data = (dv.getUint8(dstart) << 16) | (dv.getUint8(dstart + 1) << 8) | dv.getUint8(dstart + 2);
+          } else if (type === 0x58 && l >= 2) {
+            data = [dv.getUint8(dstart), dv.getUint8(dstart + 1)];
+          } else if ([0x01, 0x03, 0x05, 0x06, 0x07].includes(type)) {
+            data = readStr(l);
+          }
+          pos = dstart + l;
+          if (type === 0x51 && data != null) tempoMap.push({ tick, usq: data });
+          else if (type === 0x03) trackName = data || trackName;
+          else if (type === 0x01 || type === 0x05) {
+            // 0x01 = text event (KAR), 0x05 = lyric event (molti .kar/loot)
+            rawText.push({ tick, text: String(data || '') });
+          }
+        } else if (b === 0xF0 || b === 0xF7) {
+          pos += readVar();                    // sysex: salta
+        } else {
+          status = b;
+          const kind = b & 0xF0;
+          const ch = b & 0x0F;
+          if (kind === 0xC0) {
+            const pr = dv.getUint8(pos++);     // program change (strumento GM)
+            programs[ch] = pr;
+            progChanges.push({ tick, ch, bank: (bankMsb[ch] << 7) | bankLsb[ch], prog: pr });
+          } else if (kind === 0xD0) {
+            pos++;                             // aftertouch
+          } else {
+            const d1 = dv.getUint8(pos++);
+            const d2 = pos < end ? dv.getUint8(pos++) : 0;
+            if (kind === 0xB0) {               // bank select (CC0 / CC32)
+              if (d1 === 0) bankMsb[ch] = d2;
+              else if (d1 === 32) bankLsb[ch] = d2;
+            }
+            if (kind === 0x90 && d2 > 0) {
+              open.set(ch * 128 + d1, { tick, vel: d2 });
+            } else if (kind === 0x80 || (kind === 0x90 && d2 === 0)) {
+              const o = open.get(ch * 128 + d1);
+              if (o) {
+                rawNotes.push({ t0: o.tick, t1: tick, midi: d1, vel: o.vel, ch });
+                open.delete(ch * 128 + d1);
+              }
+            }
+          }
+        }
+      }
+      pos = end;
+    }
+
+    // mappa tempo -> secondi
+    tempoMap.sort((a, b) => a.tick - b.tick);
+    if (!tempoMap.length) tempoMap.push({ tick: 0, usq: 500000 });
+
+    const buildSegs = () => {
+      const segs = [];
+      let prevTick = 0, prevSec = 0, us = tempoMap[0].usq;
+      for (const c of tempoMap) {
+        if (c.tick > prevTick) segs.push({ t0: prevTick, t1: c.tick, s0: prevSec, us });
+        prevSec += (c.tick - prevTick) * us / (ppq * 1e6);
+        prevTick = c.tick;
+        us = c.usq;
+      }
+      segs.push({ t0: prevTick, t1: Infinity, s0: prevSec, us });
+      return segs;
+    };
+    let segs = buildSegs();
+
+    const tickToSec = (tick) => {
+      for (const s of segs) {
+        if (tick >= s.t0 && tick < s.t1) return s.s0 + (tick - s.t0) * s.us / (ppq * 1e6);
+      }
+      const last = segs[segs.length - 1];
+      return last.s0 + (tick - last.t0) * last.us / (ppq * 1e6);
+    };
+
+    /* --- pulizia delle tracce "Words" duplicate ---
+       Alcuni .kar fmt1 hanno una seconda traccia testo con i tick molto più
+       grandi delle note (es. 4.000.000 invece di 170.000): quei eventi vanno
+       scartati, altrimenti le parole finiscono dopo la fine del brano. */
+    let noteMin = Infinity, noteMax = 0;
+    for (const n of rawNotes) { if (n.t0 < noteMin) noteMin = n.t0; if (n.t1 > noteMax) noteMax = n.t1; }
+    if (rawNotes.length && noteMax > 0) {
+      const limit = noteMax * 2.5;
+      rawText = rawText.filter(ev => ev.tick <= limit);
+    }
+
+    /* --- normalizzazione del silenzio iniziale ---
+       Diversi file hanno tutti gli eventi (note e testo) traslati di decine o
+       centinaia di secondi: il brano parte "dopo 1:30 di silenzio". Se il
+       primo evento è oltre 20 s, lo portiamo a zero. */
+    let startTick = Infinity;
+    if (rawNotes.length) startTick = noteMin;
+    else for (const ev of rawText) if (ev.tick < startTick) startTick = ev.tick;
+    let startOffset = 0;
+    if (isFinite(startTick) && tickToSec(startTick) > 20) {
+      startOffset = tickToSec(startTick);
+      for (const c of tempoMap) c.tick = Math.max(0, c.tick - startTick);
+      for (const ev of rawText) ev.tick = Math.max(0, ev.tick - startTick);
+      for (const n of rawNotes) { n.t0 = Math.max(0, n.t0 - startTick); n.t1 = Math.max(0, n.t1 - startTick); }
+      for (const pc of progChanges) pc.tick = Math.max(0, pc.tick - startTick);
+      segs = buildSegs();
+    }
+
+    /* --- decodifica del testo KAR ---
+       Convenzioni supportate (variano a seconda dell'autore del file):
+       - "/" , "\" , "<"  : inizio nuova riga
+       - "%"               : accordo (es. %A7 , %Dmaj7) — non è testo
+       - lo spazio iniziale separa la parola; senza spazio è una sillaba
+       - senza marcatori, una pausa lunga (>= 2x gap mediano) = nuovo verso */
+    let title = '', artist = '', language = '', version = '';
+    const lyricEvents = [];       // {tick, text, nl}
+    for (const ev of rawText) {
+      const txt = ev.text.replace(/\r/g, '');
+      const segs = txt.split(/[\r\n]+/);
+      for (let si = 0; si < segs.length; si++) {
+        const trimmed = segs[si].trim();
+        if (!trimmed) continue;
+        if (trimmed.startsWith('@')) {
+          const tag = trimmed[1];
+          const val = trimmed.slice(2).trim();
+          if (tag === 'T') { if (!title) title = val; else if (!artist) artist = val; }
+          else if (tag === 'K' || tag === 'A') { if (val && !/karaoke|file|by |midi/i.test(val)) artist = val; }
+          else if (tag === 'L') language = val;
+          else if (tag === 'V') version = val;
+          continue;
+        }
+        if (/^(reset|controller)\b/i.test(trimmed)) continue;   // marker di controllo MIDI
+        const line = segs[si];
+        let buf = '', nl = false;
+        const flush = () => {
+          const lead = /^\s/.test(buf);
+          const c = buf.replace(/\s+/g, ' ').trim();
+          buf = '';
+          if (!c) return;
+          lyricEvents.push({ tick: ev.tick, text: (lead ? ' ' : '') + c, nl });
+          nl = false;
+        };
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '/' || ch === '\\' || ch === '<') { flush(); nl = true; continue; }
+          if (ch === '%') {                                  // accordo: salta
+            flush();
+            i++;
+            while (i < line.length && !/[\s\\/<%]/.test(line[i])) i++;
+            i--;
+            continue;
+          }
+          buf += ch;
+        }
+        flush();
+      }
+    }
+
+    // gap mediano tra eventi (in secondi)
+    const gaps = [];
+    for (let i = 1; i < lyricEvents.length; i++) {
+      const g = tickToSec(lyricEvents[i].tick) - tickToSec(lyricEvents[i - 1].tick);
+      if (g > 0.01) gaps.push(g);
+    }
+    gaps.sort((a, b) => a - b);
+    const medGap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0.5;
+    const gapTh = Math.max(0.85, medGap * 2.0);
+
+    const karaokeLines = [];      // {tick, chunks:[{t, text}]}
+    let curLine = null;
+    let prevT = -Infinity;
+    for (const ev of lyricEvents) {
+      const tSec = tickToSec(ev.tick);
+      if (ev.nl) curLine = null;
+      else if (curLine && (tSec - prevT) > gapTh) curLine = null;   // pausa = nuovo verso
+      prevT = tSec;
+      const lead = /^\s/.test(ev.text) ? ' ' : '';
+      let content = lead + ev.text.replace(/\s+/g, ' ').trim();
+      if (!content.trim()) continue;
+      if (!curLine) { curLine = { tick: ev.tick, chunks: [] }; karaokeLines.push(curLine); }
+      curLine.chunks.push({ t: ev.tick, text: content });
+    }
+    const lyrics = [];
+    for (let i = 0; i < karaokeLines.length; i++) {
+      const kl = karaokeLines[i];
+      const nextTick = i + 1 < karaokeLines.length ? karaokeLines[i + 1].tick : kl.tick + 240;
+      const text = kl.chunks.map(c => c.text).join('').replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      const chars = [];
+      if (kl.chunks.length <= 1) {
+        const a = tickToSec(kl.tick), b = tickToSec(nextTick);
+        [...text].forEach((ch, ci) => chars.push({ t: a + (ci / Math.max(1, text.length)) * (b - a), text: ch }));
+      } else {
+        kl.chunks.forEach((c, ci) => {
+          const a = tickToSec(c.t);
+          const b = ci + 1 < kl.chunks.length ? tickToSec(kl.chunks[ci + 1].t) : tickToSec(nextTick);
+          const span = Math.max(0.03, b - a);
+          [...c.text].forEach((ch, k) => chars.push({ t: a + (k / Math.max(1, c.text.length)) * span, text: ch }));
+        });
+      }
+      lyrics.push({
+        t: tickToSec(kl.tick), text, chars,
+        // chunk originali (sillabe KAR) con i loro tempi: servono per
+        // colorare le parole seguendo le note e non a tempo uniforme
+        chunks: kl.chunks.map(c => ({ t: tickToSec(c.t), text: c.text })),
+      });
+    }
+    const lyricsNettole = lyrics.filter(l => !/^(reset|controller)\b/i.test(l.text));
+
+    /* --- spaziatura del testo ---
+       Molti file .kar contengono il testo "fuso" (Affidaunalacrimaalvento).
+       Le righi che arrivano qui sono già sincronizzati: ridistribuiamo
+       proporzionalmente i caratteri sulle nuove posizioni. */
+    for (const lg of lyricsNettole) {
+      if (!testoFuso(lg.text)) continue;
+      const nuovo = riempiSpazi(lg.text);
+      if (!nuovo || nuovo === lg.text) continue;
+      lg.text = nuovo;
+      lg.chars = ridistribuisciChars(lg);
+    }
+
+    const notes = rawNotes
+      .map(n => ({ t: tickToSec(n.t0), dur: Math.max(0.05, tickToSec(n.t1) - tickToSec(n.t0)), midi: n.midi, vel: n.vel, ch: n.ch }))
+      .sort((a, b) => a.t - b.t);
+
+    // traccia pitch per il punteggio: nota più alta attiva in ogni istante
+    const byStart = [];
+    for (const n of notes) {
+      const key = Math.round(n.t * 20);
+      if (!byStart[key] || n.midi > byStart[key].midi) byStart[key] = { s: n.t, e: n.t + n.dur, midi: n.midi };
+    }
+    const pitch = byStart
+      .filter(Boolean)
+      .sort((a, b) => a.s - b.s)
+      .map(x => ({ s: x.s, e: x.e, midi: x.midi }));
+
+    /* pulizia minima delle righe: copyright, crediti e accordi non sono testo */
+    const CREDITI = /(\(c\)|copyright|all\s*rights?\s*reserved|midi songs|edizioni|publishing|international midi|ed\. universo|\bsrl\b|sincro|synchro|sequenced by|musica midi|\*?the end\*?|karaokemania|this file comes from|gm\/gs|set-?up|by [a-z0-9]{2,}\b|kar by|amkar)/i;
+    const TECNICI = ['melodia', 'melody', 'batteria', 'program', 'trump', 'brass', 'sys ex', 'gtr', 'drums', 'synth', 'archi', 'chitarra', 'tastiera', 'violin', 'viola', 'cello', 'flute', 'oboe', 'horn', 'piano', 'jazz', 'dr', 'str', 'celesta', 'organ', 'choir', 'strings', 'backing', 'karaoke', 'edizioni', 'publishing', 'copyright', 'channel', 'patch', 'distortion', 'steel', 'sweep', 'pizzicat', 'pizz', 'rev cymbal', 'mute', 'tapping', 'harmonics', 'arpegg', 'setup'];
+    const isCopyright = l => CREDITI.test(l.text);
+    const isTecnica = l => {
+      const t = l.text.toLowerCase();
+      let n = 0;
+      for (const w of TECNICI) if (t.includes(w)) n++;
+      return n >= 3;
+    };
+    const isAccordo = l => {
+      const t = l.text.trim();
+      if (t.length > 120) return false;
+      const parole = t.split(/\s+/).filter(Boolean);
+      if (parole.length === 1 && t.length >= 8 && /^[A-Ga-g0-9#b♯♭]+$/.test(t)) return true;
+      if (parole.length < 2) return false;
+      if (/^[A-Ga-g0-9\s#b♯♭\/]+$/.test(t)) return true;   // solo note/accordi
+      const chord = /^[A-Ga-g](?:#|b|♯|♭)?(?:m|maj|min|sus|dim|aug|add)?\d*(?:\/[A-Ga-g])?$/;
+      const n = parole.filter(w => chord.test(w)).length;
+      return n / parole.length >= 0.7;
+    };
+    // etichette tecniche: "CH1: Bass", "Box Midi Messages", titoli tra virgolette, note tra parentesi
+    const isEtichetta = (l) => {
+      const t = l.text.trim();
+      if (/^ch\s*\d+\s*:?/i.test(t)) return true;
+      if (/^(box|word)\b/i.test(t)) return true;
+      if (/^["'].*["']$/.test(t)) return true;
+      if (/^\(.*\)$/.test(t)) return true;
+      if (/^midi\b/i.test(t)) return true;
+      return false;
+    };
+    if (!title) {
+      const q = lyricsNettole.find(l => /^(["'])(.+?)\1$/.test(l.text.trim()));
+      if (q) title = q.text.trim().slice(1, -1);
+    }
+    const lyricsPulite = lyricsNettole.filter(l => !isCopyright(l) && !isAccordo(l) && !isTecnica(l) && !isEtichetta(l));
+    for (const l of lyricsPulite) {
+      const t = normalizzaAccenti(l.text);
+      if (t !== l.text) {
+        l.text = t;
+        if (l.chars) for (let i = 0; i < t.length; i++) if (l.chars[i]) l.chars[i].text = t[i];
+      }
+      /* anche i chunk (sillabe) vanno normalizzati, altrimenti il
+         conteggio dei caratteri non corrisponde al testo della riga */
+      if (l.chunks) for (const c of l.chunks) c.text = normalizzaAccenti(c.text);
+    }
+
+    let duration = 0;
+    if (notes.length) duration = Math.max(...notes.map(n => n.t + n.dur));
+    if (lyricsPulite.length) duration = Math.max(duration, lyricsPulite[lyricsPulite.length - 1].t + 2);
+
+    /* alcuni MIDI hanno note senza note-off: durata gigantesca.
+       In quel caso ci fidiamo della fine dell'ultima riga di testo. */
+    if (duration > 900) {
+      const fine = lyricsPulite.length ? lyricsPulite[lyricsPulite.length - 1].t + 3 : 0;
+      if (fine > 30) {
+        duration = fine;
+        for (const n of notes) {
+          if (n.t > duration) n.t = Math.max(0, duration - 0.1);
+          if (n.dur > 2.5) n.dur = 2.5;
+          if (n.t < 0) n.t = 0;
+        }
+      }
+    }
+
+    const progChangesSec = progChanges
+      .map(pc => ({ t: tickToSec(pc.tick), ch: pc.ch, bank: pc.bank, prog: pc.prog }))
+      .sort((a, b) => a.t - b.t);
+
+    /* --- alcuni file hanno i "program change" in una traccia di setup
+       posizionata alla fine (es. tick 15444): senza questa correzione i
+       primi minuti suonano tutti come piano (programma 0). Se un canale ha
+       un unico cambio di strumento e arriva dopo la sua prima nota, lo
+       anticipiamo alla prima nota. */
+    const firstNoteAt = new Array(16).fill(Infinity);
+    for (const n of notes) if (n.t < firstNoteAt[n.ch]) firstNoteAt[n.ch] = n.t;
+    const countByCh = new Array(16).fill(0);
+    for (const pc of progChangesSec) countByCh[pc.ch]++;
+    for (const pc of progChangesSec) {
+      if (countByCh[pc.ch] !== 1) continue;
+      const fn = firstNoteAt[pc.ch];
+      if (isFinite(fn) && pc.t > fn + 2) pc.t = Math.max(0, fn);
+    }
+    progChangesSec.sort((a, b) => a.t - b.t);
+
+    return {
+      format, ppq, title, artist, language, version, trackName,
+      lyrics: lyricsPulite, notes, pitch, duration, programs, progChanges: progChangesSec,
+      startOffset,
+    };
+  }
+
+  /* ---------------- spaziatura automatica ----------------
+     Molti .kar hanno il testo fuso ("Affidaunalacrimaalvento").
+     Lo ridividiamo in parole con un dizionario italiano e un'euristica
+     sulle sequenze consonantiche. */
+
+  // articoli, preposizioni (semplici e articolate), pronomi, avverbi, verbi e
+  // aggettivi italiani frequenti — serve a riconoscere le parole brevi
+  const PAROLE = (`il lo la i gli le un uno una
+del dello della dei degli delle
+al allo alla ai agli alle
+dal dallo dalla dai dagli dalle
+sul sullo sulla sui sugli sulle
+nel nello nella nei negli nelle
+col coi ccol
+pel poi
+di a da in con su per tra fra
+che chi cui quale quali quanto quanta quanti quante
+dove quando come perché poiché siccome affinché
+e o ma se pure neppure nemmeno neanche
+anche solo proprio davvero certo sicuro
+non si mi ti ci vi ne
+io tu egli ella esso essa noi voi essi esse
+me te sé ci vi
+questo questa questi queste quello quella quelli quelle
+mio mia miei mie tuo tua tuoi tue suo sua suoi sue
+nostro nostra nostri nostre vostro vostra vostri vostre loro
+ogni tutto tutta tutti tutte alcuni alcune nessuno nessuna nessun
+altro altra altri altre stesso stessa stessi stesse
+medesimo medesima tale tali certo certa certi certe
+stato stata stati state
+sono sei era eri eravamo eravate siamo siete sia siate
+ho hai ha abbiamo avete
+posso può possiamo potete
+devo devi dobbiamo dovete
+voglio vuoi vuole vogliamo volete
+so sai sa sappiamo sapete
+sto stai sta stiamo state
+vado vai va andiamo andate
+faccio fai fa facciamo fate
+dico dici dice diciamo dite
+vado vengo vieni viene veniamo venite
+dò dai dà diamo date
+do dà diamo date
+bene male meglio peggio
+sempre mai spesso insieme ancora già
+forse adesso allora intanto mentre dopo prima durante
+sopra sotto davanti dietro vicino lontano dentro fuori
+contro verso presso lungo attraverso accanto
+perciò quindi dunque infatti cioè ossia
+ora ieri oggi domani
+più meno molto poco troppo tanto
+sì no
+amore cuore vita anima tempo notte giorno sole luna cielo mare vento pioggia
+strada casa porta occhi mani bocca labbra voce silenzio sogno sogni ricordo
+passione dolcezza gioia pena tristezza felicità libertà verità
+canto canzone musica ritmo melodia armonia nota accordo strumento chitarra
+batteria basso tastiera orchestra coro
+piccolo grande lungo corto alto basso forte bello brutto chiaro scuro
+bianco nero rosso blu verde giallo
+verde prato albero fiore foglia radice frutto seme
+sangue pelle ossa carne respiro battito
+donna uomo ragazza ragazzo bambino bambina madre padre figlio figlia
+fratello sorella nonno nonna amico amica
+città paese montagna collina valle fiume lago oceano spiaggia
+stella stelle nuvola pioggia neve ghiaccio temporale
+mattina sera mezzanotte mezzogiorno alba tramonto
+primavera estate autunno inverno
+luce ombra colore forma linea punto spazio
+mondo terra
+tutto niente nulla qualcosa qualcuno
+l' un' dell' all' dall' sull' nell' coll' po'
+d' c' s' n' m' t' v' quest'
+a e i o u
+io te
+cosa
+già più però perciò così qua quì lì là sù giù città virtù
+`).toLowerCase().split(/[^a-zàèéìòù']+/)
+  .filter(w => w.length >= 3 || new Set(['di', 'da', 'in', 'un', 'il', 'lo', 'la', 'ma', 'se', 'tu', 'io', 'ci', 'ne', 'mi', 'ti', 'vi', 'si', 'che', 'chi', 'cui']).has(w));
+
+  const DICT = new Set(PAROLE);
+
+  // dizionario esteso (data/dizionario.txt) caricato in background dall'app
+  let DICT_GRANDE = null;
+  let DICT_GRANDE_N = null;   // stesso dizionario senza accenti
+  let _dictPromise = null;
+  async function caricaDizionario(url) {
+    if (!_dictPromise) {
+      _dictPromise = (async () => {
+        try {
+          const r = await fetch(url || 'data/dizionario.txt');
+          if (!r.ok) return false;
+          const txt = await r.text();
+          const parole = txt.split(/\r?\n/).map(w => w.trim().toLowerCase()).filter(Boolean);
+          DICT_GRANDE = new Set(parole);
+          DICT_GRANDE_N = new Set(parole.map(w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+          return true;
+        } catch (e) { return false; }
+      })();
+    }
+    return _dictPromise;
+  }
+
+  function haVocale(s) { return /[aeiouàèéìòù]/i.test(s); }
+  // sequenze consonantiche improbabili in italiano
+  const CONS_LUNGA = /[bcdfghjklmnpqrstvwxyz]{5,}/i;   // 5+ consonanti consecutive
+  const CONS_TRIPLA = /([bcdfghjklmnpqrstvwxyz])\1{3,}/i; // 4+ consonanti uguali
+  // onsets iniziali validi in italiano
+  const ONSET = new Set(['br', 'cr', 'cl', 'dr', 'fr', 'fl', 'gr', 'gl', 'pr', 'pl',
+    'tr', 'sp', 'st', 'sc', 'sf', 'sv', 'sl', 'sm', 'sn', 'sr', 'sgr', 'sch', 'sci',
+    'squ', 'str', 'spr', 'scr', 'gn', 'ps', 'pt', 'cn']);
+
+  function parolaCosto(p, dict) {
+    const q = p.toLowerCase();
+    if (!q) return 1;
+    const D = dict || DICT_GRANDE || DICT;
+    const qn = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // parole con apostrofo finale: "citta'" -> "citta" (elisione/troncamento)
+    const q2 = q.endsWith("'") ? q.slice(0, -1) : q;
+    const q2n = q2 !== q ? q2.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : qn;
+    let c = 0.35;                       // costo fisso per ogni confine di parola
+    const okN = DICT_GRANDE_N ? (DICT_GRANDE_N.has(qn) || (q2 !== q && DICT_GRANDE_N.has(q2n))) : false;
+    if (D.has(q) || D.has(qn) || okN || (q2 && q2 !== q && (D.has(q2) || D.has(q2n)))) {
+      c -= 0.25;
+      if (q.length <= 2) c += 0.20;          // preferisci parole più lunghe
+    } else {
+      if (q.length === 1) c += /[aeiouàèéìòù]/i.test(q) ? 1.2 : 6;
+      if (!haVocale(q)) c += 5;
+      c += q.length * 0.25;
+      if (CONS_LUNGA.test(q)) c += 5;
+      if (CONS_TRIPLA.test(q)) c += 4;
+      if (q.length > 10) c += 1;
+      // inizio con un gruppo che non esiste in italiano
+      const m = q.match(/^[bcdfghjklmnpqrstvwxyz]{2,}/);
+      if (m && !ONSET.has(m[0])) c += 2.5;
+    }
+    return Math.max(0.05, c);
+  }
+
+  // sequenze di consonanti che in italiano possono stare all'inizio di parola
+  const ONSET_OK = new Set(['br', 'cr', 'cl', 'dr', 'fr', 'fl', 'gr', 'gl', 'pr', 'pl', 'tr', 'dr', 'sp', 'st', 'sc', 'sf', 'sv', 'sl', 'sm', 'sn', 'sr', 'sgr', 'sch', 'sci', 'squ', 'str', 'spr', 'scr', 'gn', 'ps', 'pt', 'cn', 'tm', 'zm']);
+
+  function normalizzaAccenti(s) {
+    const map = { a: 'à', e: 'è', i: 'ì', o: 'ò', u: 'ù', A: 'À', E: 'È', I: 'Ì', O: 'Ò', U: 'Ù' };
+    return String(s).replace(/([aeiouAEIOU])`/g, (m, c) => map[c] || (c + '`'));
+  }
+
+  function riempiSpazi(raw, dict) {
+    const D = dict || DICT_GRANDE || DICT;
+    const s = normalizzaAccenti(String(raw)).trim();
+    if (!s) return s;
+    if (!testoFuso(s)) return s;
+    // rimuovo gli spazi: il testo è "fuso"
+    const src = s;
+    const idxMap = [];
+    let senza = '';
+    for (let i = 0; i < src.length; i++) if (src[i] !== ' ') { senza += src[i]; idxMap.push(i); }
+    const n = senza.length;
+    if (n < 4) return s;
+    // confini forzati: maiuscola interna dopo minuscola
+    const forzati = new Set();
+    for (let i = 1; i < n; i++) {
+      const c = senza[i], p = senza[i - 1];
+      if (c >= 'A' && c <= 'Z' && p >= 'a' && p <= 'z') forzati.add(i);
+    }
+    const INF = 1e18;
+    const cost = new Array(n + 1).fill(INF);
+    const prev = new Array(n + 1).fill(-1);
+    cost[0] = 0;
+    for (let i = 1; i <= n; i++) {
+      const maxLen = Math.min(24, i);
+      for (let L = 1; L <= maxLen; L++) {
+        const j = i - L;
+        // non spezzare una parola forzata: se i è un confine forzato, va bene solo
+        // se la parola inizia in j (j può essere confine forzato o inizio)
+        const parola = senza.slice(j, i);
+        let c = parolaCosto(parola, D);
+        // una parola non può contenere un confine forzato interno
+        let interna = false;
+        for (let k = j + 1; k < i; k++) if (forzati.has(k)) { interna = true; break; }
+        if (interna) c += 50;
+        if (cost[j] + c < cost[i]) { cost[i] = cost[j] + c; prev[i] = j; }
+      }
+    }
+    const parole = [];
+    let i = n;
+    while (i > 0) { const j = prev[i]; if (j < 0) return s; parole.push(senza.slice(j, i)); i = j; }
+    parole.reverse();
+    let out = parole.join(' ');
+    // apostrofo: niente spazio prima, spazio dopo
+    out = out.replace(/\s*'\s*/g, "'");      // elisioni: l'altra , c'è , un'amica
+    out = out.replace(/ {2,}/g, ' ').replace(/ ([,.;:!?])/g, '$1').trim();
+    // correggo le preposizioni articolate scisse dal DP: "la mico" -> "la mico" (non correggiamo)
+    return out;
+  }
+
+  /* Corregge le parole spezzate per errore ("accan to" -> "accanto"):
+     unisce due parole adiacenti solo se ENTRAMBE non sono nel dizionario
+     e la parola unita invece c'è. Così non tocca i testi in inglese
+     ("And I", "got to") né le coppie di parole italiane legittime. */
+  function unisciParole(s) {
+    const D = DICT_GRANDE;
+    if (!D) return s;
+    const N = DICT_GRANDE_N || D;
+    const has = (w) => {
+      if (!w) return false;
+      const n = w.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return D.has(w) || D.has(n) || N.has(w) || N.has(n);
+    };
+    const parti = String(s).split(/(\s+)/);
+    const out = [];
+    for (let i = 0; i < parti.length; i++) {
+      const p = parti[i];
+      if (!p || /^\s+$/.test(p)) { out.push(p); continue; }
+      const q = parti[i + 2];
+      if (q && !/^\s+$/.test(q)) {
+        const a = p.toLowerCase(), b = q.toLowerCase(), u = (p + q).toLowerCase();
+        if (!has(a) && !has(b) && has(u)) { out.push(p + q); i += 2; continue; }
+      }
+      out.push(p);
+    }
+    return out.join('');
+  }
+
+  /* una riga è "fusa" se ha parole lunghissime o pochi spazi per la lunghezza */
+  function testoFuso(s) {
+    const t = String(s || '');
+    const parole = t.split(/\s+/).filter(Boolean);
+    if (parole.some(p => p.length > 13)) return true;
+    const spazi = (t.match(/ /g) || []).length;
+    return t.length > 25 && spazi < t.length / 12;
+  }
+
+  /* ridistribuisce i caratteri sul nuovo testo (dopo la spaziatura) */
+  function ridistribuisciChars(lg) {
+    const testo = lg.text || '';
+    if (!testo) return lg.chars;
+    const ts = (lg.chars || []).map(c => c.t).filter(isFinite);
+    let a = ts.length ? Math.min(...ts) : lg.t;
+    let b = ts.length ? Math.max(...ts) : lg.t + 2;
+    if (!(b > a)) b = a + 2;
+    const chars = [];
+    [...testo].forEach((ch, i) => chars.push({ t: a + (i / Math.max(1, testo.length)) * (b - a), text: ch }));
+    return chars;
+  }
+
+  /* ---------------- scrittura .kar ---------------- */
+
+  function latin1(s) {
+    const out = [];
+    for (const ch of String(s)) out.push(ch.charCodeAt(0) & 0xFF);
+    return out;
+  }
+
+  function meta(type, dataBytes) {
+    return [0xFF, type, ...varlenBytes(dataBytes.length), ...dataBytes];
+  }
+
+  function buildKar(opts) {
+    const ppq = 480;
+    const bpm = Math.max(20, Math.min(400, opts.bpm || 120));
+    const usq = Math.round(60000000 / bpm);
+    const secToTick = s => Math.max(0, Math.round(s * ppq * 1000000 / usq));
+
+    const events = [];
+    const push = (tick, bytes) => events.push({ tick, bytes });
+
+    const title = opts.title || 'Karaoke';
+    const artist = opts.artist || '';
+    push(0, meta(0x03, latin1(title)));                       // nome traccia
+    push(0, meta(0x01, latin1('@T' + title)));               // titolo KAR
+    push(0, meta(0x01, latin1('@L' + (opts.language || 'Italian'))));
+    if (artist) push(0, meta(0x01, latin1('@K' + artist)));
+    push(0, [0xFF, 0x51, 0x03, (usq >>> 16) & 0xFF, (usq >>> 8) & 0xFF, usq & 0xFF]);
+    push(0, meta(0x58, [4, 2, 24, 8]));                      // 4/4
+    push(0, [0xC0, opts.melodyProgram != null ? opts.melodyProgram : 73]); // program change (flauto)
+
+    // testo: un evento per riga, con marcatore di nuova riga "/" (standard KAR)
+    for (const l of (opts.lines || [])) {
+      if (!l || !l.text) continue;
+      push(secToTick(l.time), meta(0x01, latin1('/' + l.text.replace(/\s+/g, ' ').trim())));
+    }
+
+    // melodia guida (dalla track note, se presente)
+    for (const n of (opts.pitch || [])) {
+      const t0 = secToTick(n.s), t1 = secToTick(n.e);
+      push(t0, [0x90, Math.max(0, Math.min(127, Math.round(n.midi))), 64]);
+      push(Math.max(t0 + 1, t1), [0x80, Math.max(0, Math.min(127, Math.round(n.midi))), 0]);
+    }
+
+    // fine traccia
+    let maxTick = 0;
+    for (const e of events) maxTick = Math.max(maxTick, e.tick);
+    push(maxTick + ppq, [0xFF, 0x2F, 0x00]);
+
+    events.sort((a, b) => a.tick - b.tick);
+
+    const trk = [];
+    let last = 0;
+    for (const e of events) {
+      trk.push(...varlenBytes(e.tick - last), ...e.bytes);
+      last = e.tick;
+    }
+
+    const header = [0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, (ppq >> 8) & 0xFF, ppq & 0xFF];
+    const trkHead = [0x4D, 0x54, 0x72, 0x6B,
+      (trk.length >>> 24) & 0xFF, (trk.length >>> 16) & 0xFF, (trk.length >>> 8) & 0xFF, trk.length & 0xFF];
+    return new Uint8Array([...header, ...trkHead, ...trk]);
+  }
+
+  return { parse, buildKar, riempiSpazi, unisciParole, caricaDizionario };
+})();
+
+
+if (typeof module !== 'undefined' && module.exports) module.exports = MIDI;

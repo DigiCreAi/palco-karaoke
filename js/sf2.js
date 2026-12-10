@@ -1,0 +1,545 @@
+/* ============================================================
+ * PALCO — SoundFont 2 (SF2): lettore + player
+ * Riproduce i file MIDI (.kar/.mid) con un vero banco GM:
+ * niente oscillatori né strumenti "costruiti", solo i campioni
+ * reali del SoundFont (General MIDI).
+ * ============================================================ */
+'use strict';
+
+const SF2 = (() => {
+
+  /* ---------------- lettura del file ---------------- */
+  function parse(arrayBuffer) {
+    const dv = new DataView(arrayBuffer);
+    const u8 = o => dv.getUint8(o);
+    const u16 = o => dv.getUint16(o, true);
+    const u32 = o => dv.getUint32(o, true);
+    const ascii = (o, n) => {
+      let s = '';
+      for (let i = 0; i < n; i++) s += String.fromCharCode(dv.getUint8(o + i));
+      return s;
+    };
+    const name20 = o => ascii(o, 20).replace(/\0[\s\S]*$/, '').trim();
+
+    if (ascii(0, 4) !== 'RIFF' || ascii(8, 4) !== 'sfbk') throw new Error('SoundFont non valido');
+
+    let pos = 12;
+    const pdta = {}, sdta = {};
+    while (pos + 8 <= dv.byteLength) {
+      const id = ascii(pos, 4), size = u32(pos + 4);
+      const body = pos + 8;
+      if (id === 'LIST') {
+        const form = ascii(body, 4);
+        let p = body + 4;
+        const end = Math.min(body + size, dv.byteLength);
+        while (p + 8 <= end) {
+          const sid = ascii(p, 4), ssz = u32(p + 4);
+          const d = p + 8;
+          if (form === 'pdta') pdta[sid] = { off: d, len: ssz };
+          else if (form === 'sdta') sdta[sid] = { off: d, len: ssz };
+          p = d + ssz + (ssz & 1);
+        }
+      }
+      pos = body + size + (size & 1);
+    }
+
+    const readGens = (chunk, cb) => {
+      if (!chunk) return;
+      const n = Math.floor(chunk.len / 4);
+      for (let i = 0; i < n; i++) {
+        const o = chunk.off + i * 4;
+        let amt = u16(o + 2);
+        if (amt >= 32768) amt -= 65536;
+        cb(u16(o), amt);
+      }
+    };
+
+    const presets = [];
+    if (pdta.phdr) {
+      const n = Math.floor(pdta.phdr.len / 38);
+      for (let i = 0; i < n; i++) {
+        const o = pdta.phdr.off + i * 38;
+        presets.push({ name: name20(o), prog: u16(o + 20), bank: u16(o + 22), bag: u16(o + 24) });
+      }
+    }
+    const pbag = [];
+    if (pdta.pbag) {
+      const n = Math.floor(pdta.pbag.len / 4);
+      for (let i = 0; i < n; i++) pbag.push(u16(pdta.pbag.off + i * 4));
+    }
+    const pgen = [];
+    readGens(pdta.pgen, (op, amt) => pgen.push({ op, amt }));
+
+    const inst = [];
+    if (pdta.inst) {
+      const n = Math.floor(pdta.inst.len / 22);
+      for (let i = 0; i < n; i++) {
+        const o = pdta.inst.off + i * 22;
+        inst.push({ name: name20(o), bag: u16(o + 20) });
+      }
+    }
+    const ibag = [];
+    if (pdta.ibag) {
+      const n = Math.floor(pdta.ibag.len / 4);
+      for (let i = 0; i < n; i++) ibag.push(u16(pdta.ibag.off + i * 4));
+    }
+    const igen = [];
+    readGens(pdta.igen, (op, amt) => igen.push({ op, amt }));
+
+    const samples = [];
+    if (pdta.shdr) {
+      const n = Math.floor(pdta.shdr.len / 46);
+      for (let i = 0; i < n; i++) {
+        const o = pdta.shdr.off + i * 46;
+        samples.push({
+          name: name20(o),
+          start: u32(o + 20), end: u32(o + 24),
+          sstart: u32(o + 28), send: u32(o + 32),
+          rate: u32(o + 36), orig: u8(o + 40), pitchCorr: dv.getInt8(o + 41),
+          link: u16(o + 42), type: u16(o + 44),
+        });
+      }
+    }
+
+    /* preset -> zone (un preset può usare più strumenti, es. batteria) */
+    const npg = pgen.length, nbag = pbag.length;
+    const presetZones = [];
+    const presetMap = new Map();
+    for (let i = 0; i < presets.length; i++) {
+      const p = presets[i];
+      const start = p.bag, end = (i + 1 < presets.length ? presets[i + 1].bag : nbag);
+      const zs = [];
+      for (let z = start; z < end; z++) {
+        const gs = pbag[z];
+        const ge = (z + 1 < nbag) ? pbag[z + 1] : npg;
+        let inst = null, keyLo = 0, keyHi = 127, velLo = 0, velHi = 127;
+        for (let g = gs; g < ge; g++) {
+          const e = pgen[g];
+          if (!e) continue;
+          if (e.op === 41) inst = e.amt;
+          else if (e.op === 43) { keyLo = e.amt & 0xFF; keyHi = (e.amt >> 8) & 0xFF; }
+          else if (e.op === 44) { velLo = e.amt & 0xFF; velHi = (e.amt >> 8) & 0xFF; }
+        }
+        if (inst != null) zs.push({ inst, keyLo, keyHi, velLo, velHi });
+      }
+      presetZones.push(zs);
+      if (zs.length && p.name !== 'EOP') presetMap.set(p.bank * 128 + p.prog, presetZones.length - 1);
+    }
+
+    /* strumenti -> zone */
+    const nig = igen.length, nib = ibag.length;
+    const instruments = [];
+    for (let i = 0; i < inst.length; i++) {
+      const start = inst[i].bag;
+      const end = (i + 1 < inst.length ? inst[i + 1].bag : nib);
+      const zones = [];
+      for (let z = start; z < end; z++) {
+        const gs = ibag[z];
+        const ge = (z + 1 < nib) ? ibag[z + 1] : nig;
+        const gz = {};
+        for (let g = gs; g < ge; g++) {
+          const e = igen[g];
+          if (e) gz[e.op] = e.amt;
+        }
+        zones.push(gz);
+      }
+      instruments.push({ name: inst[i].name, zones });
+    }
+
+    return {
+      presets, presetMap, presetZones, instruments, samples,
+      smpl: sdta.smpl || null,
+      buffer: arrayBuffer,
+    };
+  }
+
+  /* timecents -> secondi */
+  function tcToSec(tc) {
+    if (tc == null || tc <= -32768) return 0;
+    const s = Math.pow(2, tc / 1200);
+    return Math.max(0.0005, Math.min(20, s));
+  }
+
+  /* ---------------- player ---------------- */
+  class Sf2Player {
+    constructor(ctx) {
+      this.ctx = ctx;
+      this.out = ctx.createGain();
+      this.out.gain.value = 0.9;
+
+      /* nessun compressore qui: il limite/compaginazione è affidata al
+         limitatore globale dell'app (un solo stadio evita il "pumping"
+         e i fruscii che un doppio compressore introduceva). */
+      this.bus = ctx.createGain();
+      this.bus.gain.value = 0.9;
+      this.bus.connect(this.out);
+      this.comp = null;
+
+      this.sf = null;
+      this._buffers = [];
+      this._loop = [];
+      this.ready = false;
+      this._loading = null;
+      this._pending = null;
+
+      this.notes = [];
+      this.progChanges = [];
+      this._progByCh = Array.from({ length: 16 }, () => []);
+      this.duration = 0;
+      this.rate = 1;
+      this.keySemi = 0;
+      this.offset = 0;
+      this.startedAt = 0;
+      this.playing = false;
+      this.onend = null;
+      this.onblocked = null;
+
+      this._voices = [];
+      this._schedIdx = 0;
+      this._timer = null;
+      this._timeout = null;
+    }
+
+    /* carica il SoundFont (una sola volta) */
+    ensureReady(url) {
+      if (this.ready) return Promise.resolve(true);
+      if (this._loading) return this._loading;
+      this._loading = (async () => {
+        const r = await fetch(url, { cache: 'force-cache' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const ab = await r.arrayBuffer();
+        this.sf = parse(ab);
+        await this._decodeAll();
+        this.ready = true;
+        if (this._pending) { const p = this._pending; this._pending = null; this._applyParsed(p); }
+        return true;
+      })();
+      this._loading.catch(() => { this._loading = null; });
+      return this._loading;
+    }
+
+    load(parsed) {
+      this.stop();
+      if (!this.ready) { this._pending = parsed; return; }
+      this._applyParsed(parsed);
+    }
+
+    _applyParsed(parsed) {
+      this.notes = (parsed.notes || []).slice().sort((a, b) => a.t - b.t);
+      this.progChanges = parsed.progChanges || [];
+      this._progByCh = Array.from({ length: 16 }, () => []);
+      for (const pc of this.progChanges) {
+        if (pc.ch >= 0 && pc.ch < 16) this._progByCh[pc.ch].push(pc);
+      }
+      for (const a of this._progByCh) a.sort((x, y) => x.t - y.t);
+      this.duration = parsed.duration || 0;
+      if (this.notes.length) {
+        let m = 0;
+        for (const n of this.notes) if (n.t + n.dur > m) m = n.t + n.dur;
+        this.duration = Math.max(this.duration, m);
+      }
+      this.offset = 0;
+    }
+
+    /* ---- decodica campioni (ricampionati a ctx.sampleRate) ---- */
+    async _decodeAll() {
+      const smpl = this.sf.smpl;
+      const buf = this.sf.buffer;
+      this._buffers = new Array(this.sf.samples.length).fill(null);
+      this._loop = new Array(this.sf.samples.length).fill(null);
+      if (!smpl) return;
+      for (let i = 0; i < this.sf.samples.length; i++) {
+        const s = this.sf.samples[i];
+        if (!s || s.type === 0 || s.end <= s.start) continue;
+        const frames = s.end - s.start;
+        const byteOff = smpl.off + s.start * 2;
+        if (byteOff + frames * 2 > smpl.off + smpl.len) continue;
+        let int16;
+        try {
+          int16 = (byteOff % 2 === 0)
+            ? new Int16Array(buf, byteOff, frames)
+            : new Int16Array(new Uint8Array(buf.slice(byteOff, byteOff + frames * 2)).buffer);
+        } catch (e) { continue; }
+        const rate = (s.rate >= 1000 && s.rate <= 100000) ? s.rate : 44100;
+        this._buffers[i] = this._resample(int16, rate);
+        const ls = Math.round(s.sstart * (this.ctx.sampleRate / rate));
+        const le = Math.round(s.send * (this.ctx.sampleRate / rate));
+        this._loop[i] = { s: ls, e: le };
+        if (i % 24 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+    }
+
+    _resample(int16, nativeRate) {
+      const ctxRate = this.ctx.sampleRate || 44100;
+      const ratio = nativeRate / ctxRate;
+      const outLen = Math.min(10000000, Math.max(1, Math.ceil(int16.length / ratio)));
+      const out = this.ctx.createBuffer(1, outLen, ctxRate);
+      const d = out.getChannelData(0);
+      const inv = 1 / 32768;
+      const last = int16.length - 1;
+      for (let i = 0; i < outLen; i++) {
+        const p = i * ratio;
+        const i0 = Math.floor(p);
+        const f = p - i0;
+        const a = int16[i0] || 0;
+        const b = (i0 < last) ? int16[i0 + 1] : a;
+        d[i] = (a + (b - a) * f) * inv;
+      }
+      return out;
+    }
+
+    /* ---- strumento attivo per canale/nota ---- */
+    _progAt(ch, t) {
+      const a = this._progByCh[ch];
+      if (!a || !a.length) return { bank: 0, prog: 0 };
+      let lo = 0, hi = a.length - 1, ans = null;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (a[mid].t <= t) { ans = a[mid]; lo = mid + 1; } else hi = mid - 1;
+      }
+      return ans || { bank: 0, prog: 0 };
+    }
+
+    _zonesFor(ch, prog, key, vel) {
+      const pm = this.sf.presetMap;
+      let pi = null;
+      const get = k => (pm.has(k) ? pm.get(k) : null);
+      if (ch === 9) {
+        /* batteria: banco 128 (GM drum) */
+        pi = get(128 * 128 + (prog.prog & 127));
+        if (pi == null) pi = get(prog.bank * 128 + prog.prog);
+      } else {
+        /* canali melodici: il banco 128 è quello della batteria — mai usarlo
+           come strumento melodico (alcuni file lo impostano per errore). */
+        if (prog.bank < 128) pi = get(prog.bank * 128 + prog.prog);
+      }
+      if (pi == null) pi = get(prog.prog & 127);
+      if (pi == null) pi = get(0);
+      if (pi == null) return [];
+      const out = [];
+      for (const pz of this.sf.presetZones[pi]) {
+        if (key < pz.keyLo || key > pz.keyHi || vel < pz.velLo || vel > pz.velHi) continue;
+        const ins = this.sf.instruments[pz.inst];
+        if (!ins) continue;
+        for (const z of ins.zones) {
+          let lo = 0, hi = 127, vlo = 0, vhi = 127;
+          if (z[43] != null) { lo = z[43] & 0xFF; hi = (z[43] >> 8) & 0xFF; }
+          if (z[44] != null) { vlo = z[44] & 0xFF; vhi = (z[44] >> 8) & 0xFF; }
+          if (key >= lo && key <= hi && vel >= vlo && vel <= vhi) out.push(z);
+        }
+      }
+      return out;
+    }
+
+    /* ---- una nota ---- */
+    _scheduleNote(n, when, dur) {
+      const prog = this._progAt(n.ch, n.t);
+      const vel = n.vel || 80;
+      const zones = this._zonesFor(n.ch, prog, n.midi, vel);
+      for (const z of zones) {
+        const sid = z[53];
+        if (sid == null) continue;
+        const buf = this._buffers[sid];
+        if (!buf) continue;
+        this._voice(z, sid, this.sf.samples[sid], buf, n, when, dur);
+      }
+    }
+
+    _voice(z, sid, sample, buf, n, when, dur) {
+      const ctx = this.ctx;
+      const key = n.midi + this.keySemi;
+      const root = (z[58] != null) ? z[58] : (sample.orig !== 255 ? sample.orig : 60);
+      const tune = (z[51] || 0) * 100 + (z[52] || 0) + (sample.pitchCorr || 0);
+      const semi = key - root + tune / 100;
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.pow(2, semi / 12);
+
+      const modes = z[54] || 0;
+      const lp = this._loop[sid];
+      if ((modes & 1) && lp) {
+        const ls = lp.s || 0;
+        const le = lp.e || 0;
+        if (le > ls && le <= buf.length) {
+          src.loop = true;
+          src.loopStart = ls;
+          src.loopEnd = le;
+        }
+      }
+
+      /* inviluppo */
+      /* attacco/rilascio minimi: evitano il "clic" sui campioni che non
+         hanno gli inviluppi (molti soundfont economici) */
+      const atk = Math.max(0.004, tcToSec(z[34]));
+      const hold = tcToSec(z[35]);
+      const dec = tcToSec(z[36]);
+      const susCb = (z[37] != null) ? Math.max(0, Math.min(1000, z[37])) : 0;
+      const sus = Math.pow(10, -susCb / 200);
+      const rel = Math.max(0.03, tcToSec(z[38]));
+
+      const vel = n.vel || 80;
+      const velGain = Math.pow(vel / 127, 1.3);
+      let atten = (z[48] != null) ? z[48] : 0;
+      atten = Math.max(0, Math.min(1440, atten));
+      const attGain = Math.pow(10, -atten / 200);
+      const peak = Math.max(0.0005, velGain * attGain * 0.78);
+      const lvl = Math.max(0.0005, sus);
+
+      const g = ctx.createGain();
+      const t0 = when;
+      const tEnd = when + dur;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + atk);
+      g.gain.setValueAtTime(peak, t0 + atk + hold);
+      const tDec = Math.min(t0 + atk + hold + dec, tEnd);
+      if (tDec > t0 + atk + hold) g.gain.exponentialRampToValueAtTime(lvl, tDec);
+      g.gain.setValueAtTime(lvl, tEnd);
+      g.gain.exponentialRampToValueAtTime(0.0001, tEnd + rel);
+
+      let head = src;
+      const fc = z[8], fq = z[9];
+      const nodes = [src, g];
+      if (fc != null && fq != null && fq > 0) {
+        const freq = 8.176 * Math.pow(2, fc / 1200);
+        const q = Math.max(0.2, Math.min(12, Math.pow(10, fq / 200)));
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = Math.max(30, Math.min(18000, freq));
+        lp.Q.value = q;
+        src.connect(lp);
+        head = lp;
+        nodes.push(lp);
+      }
+      head.connect(g);
+
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        const p = (z[16] != null) ? Math.max(-500, Math.min(500, z[16])) / 500 : 0;
+        pan.pan.value = p;
+        g.connect(pan);
+        pan.connect(this.bus);
+        nodes.push(pan);
+      } else {
+        g.connect(this.bus);
+      }
+
+      src.start(when);
+      src.stop(tEnd + rel + 0.08);
+      this._addVoice(src, nodes, g);
+    }
+
+    _addVoice(src, nodes, gain) {
+      const v = { src, nodes, gain: gain || null };
+      this._voices.push(v);
+      src.onended = () => {
+        const i = this._voices.indexOf(v);
+        if (i >= 0) this._voices.splice(i, 1);
+        for (const nd of nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
+      };
+    }
+
+    _stopVoices() {
+      const now = this.ctx.currentTime;
+      for (const v of this._voices) {
+        try {
+          v.src.onended = null;
+          /* rilascio breve prima di fermare: niente clic/fruscio a pausa/seek */
+          if (v.gain) {
+            const g = v.gain.gain;
+            g.cancelScheduledValues(now);
+            g.setTargetAtTime(0.0001, now, 0.012);
+          }
+          v.src.stop(now + 0.08);
+        } catch (e) { /* noop */ }
+        for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
+      }
+      this._voices = [];
+    }
+
+    /* ---- trasporto ---- */
+    async play(offset = 0) {
+      if (!this.ready) {
+        try { await this.ensureReady(this._url || 'soundfont/TimGM6mb.sf2'); }
+        catch (e) { if (this.onblocked) this.onblocked(e); return; }
+      }
+      this._stopVoices();
+      if (this.ctx.state && this.ctx.state !== 'running') {
+        try { await this.ctx.resume(); } catch (e) { /* noop */ }
+        if (this.onblocked) this.onblocked();
+      }
+      this._t0 = this.ctx.currentTime + 0.06;
+      this.startedAt = this._t0;
+      this.offset = Math.max(0, offset);
+      this.playing = true;
+      this._schedIdx = 0;
+      this._tick();
+      if (this._timer) clearTimeout(this._timer);
+      const remain = (this.duration - this.offset) / this.rate;
+      if (remain > 0) {
+        this._timer = setTimeout(() => {
+          if (!this.playing) return;
+          this.playing = false;
+          this._stopVoices();
+          this.offset = this.duration;
+          if (this.onend) this.onend();
+        }, remain * 1000 + 250);
+      } else {
+        this.playing = false;
+      }
+    }
+
+    _tick() {
+      if (!this.playing) return;
+      const now = this.ctx.currentTime;
+      const finestra = now + 1.5;
+      while (this._schedIdx < this.notes.length) {
+        const n = this.notes[this._schedIdx];
+        const when = this._t0 + (n.t - this.offset) / this.rate;
+        if (when > finestra) break;
+        if (n.t + n.dur >= this.offset && when > now - 0.05) {
+          this._scheduleNote(n, when, Math.max(0.05, n.dur / this.rate));
+        }
+        this._schedIdx++;
+      }
+      if (this._schedIdx < this.notes.length) {
+        this._timeout = setTimeout(() => this._tick(), 160);
+      }
+    }
+
+    pause() {
+      const t = this.currentTime();
+      this._stopVoices();
+      if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+      if (this._timeout) { clearTimeout(this._timeout); this._timeout = null; }
+      this.playing = false;
+      this.offset = t;
+      return t;
+    }
+
+    stop() {
+      this._stopVoices();
+      if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+      if (this._timeout) { clearTimeout(this._timeout); this._timeout = null; }
+      this.playing = false;
+    }
+
+    currentTime() {
+      if (!this.playing) return this.offset;
+      return Math.min(this.offset + (this.ctx.currentTime - this.startedAt) * this.rate, this.duration);
+    }
+
+    seek(t) {
+      t = Math.max(0, Math.min(t, this.duration || 0));
+      if (this.playing) this.play(t);
+      else this.offset = t;
+    }
+
+    setRate(r) { this.rate = r; if (this.playing) this.play(this.currentTime()); }
+    setKey(k) { this.keySemi = k || 0; if (this.playing) this.play(this.currentTime()); }
+  }
+
+  return { parse, Sf2Player, tcToSec };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = SF2;

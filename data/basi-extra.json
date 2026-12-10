@@ -1,0 +1,2411 @@
+{
+ "versione": 1,
+ "aggiornato": "2026-12-09",
+ "basi": [
+  {
+   "slug": "balalaika-magica",
+   "t": "Balalaika magica",
+   "a": "",
+   "file": "basi-extra/balalaika-magica.mid",
+   "ext": "mid",
+   "durata": 202,
+   "righe": 26,
+   "note": 7978,
+   "testo": [
+    {
+     "t": 12.96,
+     "x": "Nella fattoria sul Don"
+    },
+    {
+     "t": 16.27,
+     "x": "oggi quanta gente c'è"
+    },
+    {
+     "t": 19.58,
+     "x": "fanno festa e se tu vuoi"
+    },
+    {
+     "t": 22.89,
+     "x": "puoi venire qui da noi."
+    },
+    {
+     "t": 26.2,
+     "x": "C'è una strana musica"
+    },
+    {
+     "t": 32.82,
+     "x": "un folletto sta suonando"
+    },
+    {
+     "t": 36.13,
+     "x": "e succede una magia."
+    },
+    {
+     "t": 39.44,
+     "x": "Quelli che l'ascoltano"
+    },
+    {
+     "t": 42.75,
+     "x": "stan tornando piccoli"
+    },
+    {
+     "t": 49.37,
+     "x": "ha piu' o meno l'età mia..."
+    },
+    {
+     "t": 92.41,
+     "x": "Nella fattoria sul Don"
+    },
+    {
+     "t": 95.72,
+     "x": "guarda che felicità"
+    },
+    {
+     "t": 99.03,
+     "x": "tutti quanti ballano"
+    },
+    {
+     "t": 102.34,
+     "x": "tutti della stessa età."
+    },
+    {
+     "t": 105.65,
+     "x": "Sono tutti piccoli"
+    },
+    {
+     "t": 112.27,
+     "x": "e un enorme girotondo"
+    },
+    {
+     "t": 115.58,
+     "x": "oggi il mondo abbraccerà."
+    },
+    {
+     "t": 118.89,
+     "x": "Vere armi non ce n'è"
+    },
+    {
+     "t": 122.2,
+     "x": "anche l'odio non c'è piu'"
+    },
+    {
+     "t": 125.51,
+     "x": "perché invece di far guerre"
+    },
+    {
+     "t": 128.82,
+     "x": "tutti i grandi giocano..."
+    },
+    {
+     "t": 139.99,
+     "x": "si e' accorciato anche il papà."
+    },
+    {
+     "t": 153.24,
+     "x": "Riempi il mondo di bambini"
+    },
+    {
+     "t": 179.72,
+     "x": "si e' accorciato anche il papà."
+    },
+    {
+     "t": 192.96,
+     "x": "Riempi il mondo di bambini"
+    },
+    {
+     "t": 199.99,
+     "x": "He i!"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "bambu-balla",
+   "t": "Bambu balla",
+   "a": "",
+   "file": "basi-extra/bambu-balla.mid",
+   "ext": "mid",
+   "durata": 239,
+   "righe": 23,
+   "note": 12573,
+   "testo": [
+    {
+     "t": 10.08,
+     "x": "un motivo c'è e ci farà ballare."
+    },
+    {
+     "t": 20.16,
+     "x": "Bambu,"
+    },
+    {
+     "t": 22.08,
+     "x": "Bambu,"
+    },
+    {
+     "t": 24,
+     "x": "Bambu,"
+    },
+    {
+     "t": 25.92,
+     "x": "Bambu bambu balla,"
+    },
+    {
+     "t": 29.76,
+     "x": "Bambu,"
+    },
+    {
+     "t": 31.68,
+     "x": "Bambu,"
+    },
+    {
+     "t": 52.8,
+     "x": "Bambu,"
+    },
+    {
+     "t": 54.72,
+     "x": "Bambu,"
+    },
+    {
+     "t": 91.2,
+     "x": "Hey ho"
+    },
+    {
+     "t": 93.12,
+     "x": "hey ho"
+    },
+    {
+     "t": 96.96,
+     "x": "hey ho"
+    },
+    {
+     "t": 98.88,
+     "x": "Hey ho"
+    },
+    {
+     "t": 100.8,
+     "x": "hey ho"
+    },
+    {
+     "t": 104.64,
+     "x": "Bambu bambu balla,"
+    },
+    {
+     "t": 120,
+     "x": "Bambu bambu balla,"
+    },
+    {
+     "t": 122.88,
+     "x": "Come vuoi tu (Bambu balla opsa!)"
+    },
+    {
+     "t": 175.68,
+     "x": "hey ho"
+    },
+    {
+     "t": 177.6,
+     "x": "Hey ho"
+    },
+    {
+     "t": 179.52,
+     "x": "Bambu balla, opsa!"
+    },
+    {
+     "t": 183.36,
+     "x": "hey ho"
+    },
+    {
+     "t": 185.28,
+     "x": "hey ho"
+    },
+    {
+     "t": 190.56,
+     "x": "La musica del mondo, coriandoli colori"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "benediro-il-signore",
+   "t": "Benediro' il Signore",
+   "a": "",
+   "file": "basi-extra/benediro-il-signore.mid",
+   "ext": "mid",
+   "durata": 197,
+   "righe": 18,
+   "note": 5983,
+   "testo": [
+    {
+     "t": 16.75,
+     "x": "Benedirò il Signore in ogni tempo,"
+    },
+    {
+     "t": 22.99,
+     "x": "sulla mia bocca la sua lode sempre avrò;"
+    },
+    {
+     "t": 28.05,
+     "x": "nel mio canto do gloria al Signore,"
+    },
+    {
+     "t": 33.9,
+     "x": "si rallegra il mio cuore in umiltà."
+    },
+    {
+     "t": 52.99,
+     "x": "Se sarai con me, piu' nulla temerò"
+    },
+    {
+     "t": 59.22,
+     "x": "e avrò nel cuore la gioia."
+    },
+    {
+     "t": 69.74,
+     "x": "Ti benedirò, Signore, in ogni tempo,"
+    },
+    {
+     "t": 73.64,
+     "x": "il nome suo in eterno canterò;"
+    },
+    {
+     "t": 81.04,
+     "x": "io l'ho cercato e lui mi ha risposto,"
+    },
+    {
+     "t": 105.97,
+     "x": "Se sarai con me, piu' nulla temerò"
+    },
+    {
+     "t": 112.21,
+     "x": "e avrò nel cuore la gioia."
+    },
+    {
+     "t": 122.73,
+     "x": "Benedirò il Signore in ogni tempo,"
+    },
+    {
+     "t": 136.75,
+     "x": "io lo so com'è buono il Signore,"
+    },
+    {
+     "t": 139.87,
+     "x": "nella vita vicino mi sarà."
+    },
+    {
+     "t": 158.96,
+     "x": "Se sarai con me, piu' nulla temerò"
+    },
+    {
+     "t": 165.19,
+     "x": "e avrò nel cuore la gioia."
+    },
+    {
+     "t": 183.9,
+     "x": "Se sarai con me, piu' nulla temerò"
+    },
+    {
+     "t": 190.13,
+     "x": "e avrò nel cuore la gioia."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "bobo",
+   "t": "Bobo",
+   "a": "",
+   "file": "basi-extra/bobo.mid",
+   "ext": "mid",
+   "durata": 199,
+   "righe": 17,
+   "note": 6385,
+   "testo": [
+    {
+     "t": 27.48,
+     "x": "E' un cane che non fa del male"
+    },
+    {
+     "t": 31.32,
+     "x": "è dolce, tranquillo e cordiale"
+    },
+    {
+     "t": 35.16,
+     "x": "ha un aspetto da guardia reale."
+    },
+    {
+     "t": 57.24,
+     "x": "Lui è inglese, molto inglese"
+    },
+    {
+     "t": 59.16,
+     "x": "Lui è inglese, molto inglese"
+    },
+    {
+     "t": 61.08,
+     "x": "senti un po laccento."
+    },
+    {
+     "t": 68.76,
+     "x": "ma sorride a stento."
+    },
+    {
+     "t": 87.96,
+     "x": "E un cane che non fa del male"
+    },
+    {
+     "t": 91.8,
+     "x": "è dolce, tranquillo e cordiale"
+    },
+    {
+     "t": 95.64,
+     "x": "ha un aspetto da guardia reale."
+    },
+    {
+     "t": 121.56,
+     "x": "senti un po laccento."
+    },
+    {
+     "t": 129.24,
+     "x": "ma sorride a stento."
+    },
+    {
+     "t": 152.28,
+     "x": "ai gatti non morde la coda,"
+    },
+    {
+     "t": 156.12,
+     "x": "lui li guarda, sospira e poi va."
+    },
+    {
+     "t": 179.64,
+     "x": "BOB O"
+    },
+    {
+     "t": 187.32,
+     "x": "Bobo Bobo Bobo,"
+    },
+    {
+     "t": 195,
+     "x": "Bobo Bobo Bobo,"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "bravissimissima",
+   "t": "Bravissimissima",
+   "a": "M F Polli",
+   "file": "basi-extra/bravissimissima.mid",
+   "ext": "mid",
+   "durata": 205,
+   "righe": 11,
+   "note": 9432,
+   "testo": [
+    {
+     "t": 12.83,
+     "x": "Io non so fare niente"
+    },
+    {
+     "t": 20.39,
+     "x": "E a sentire la gente"
+    },
+    {
+     "t": 27.95,
+     "x": "Specie di questi tempi"
+    },
+    {
+     "t": 31.72,
+     "x": "che persino i bebè"
+    },
+    {
+     "t": 35.5,
+     "x": "Sono tutti talenti"
+    },
+    {
+     "t": 39.28,
+     "x": "tutti beh tranne me!"
+    },
+    {
+     "t": 96.92,
+     "x": "Io non metto la piva"
+    },
+    {
+     "t": 100.7,
+     "x": "ma alla fine dei conti,"
+    },
+    {
+     "t": 104.48,
+     "x": "So allacciarmi le stringhe"
+    },
+    {
+     "t": 108.26,
+     "x": "e conto già fino a venti."
+    },
+    {
+     "t": 173.22,
+     "x": "Ad imparare in fretta le canzoni"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "canzone-indigena",
+   "t": "Canzone indigena",
+   "a": "Y HIDALDO RODRIGUEZ",
+   "file": "basi-extra/canzone-indigena.mid",
+   "ext": "mid",
+   "durata": 196,
+   "righe": 10,
+   "note": 5109,
+   "testo": [
+    {
+     "t": 37.15,
+     "x": "Oh oh oh"
+    },
+    {
+     "t": 66.15,
+     "x": "In tutto il mondo canteremo"
+    },
+    {
+     "t": 74.15,
+     "x": "fino a quando splende il sol."
+    },
+    {
+     "t": 136.81,
+     "x": "In tutto il mondo canteremo"
+    },
+    {
+     "t": 144.81,
+     "x": "fino a quando splende il sol."
+    },
+    {
+     "t": 162.15,
+     "x": "In tutto il mondo canteremo"
+    },
+    {
+     "t": 170.15,
+     "x": "fino a quando splende il sol."
+    },
+    {
+     "t": 175.48,
+     "x": "mani al cielo por favor,"
+    },
+    {
+     "t": 186.15,
+     "x": "mani al cielo por favor,"
+    },
+    {
+     "t": 189.48,
+     "x": "è una speranza d'amor."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "che-fai-tu-qui",
+   "t": "Che fai tu qui",
+   "a": "",
+   "file": "basi-extra/che-fai-tu-qui.mid",
+   "ext": "mid",
+   "durata": 141,
+   "righe": 26,
+   "note": 3101,
+   "testo": [
+    {
+     "t": 10.53,
+     "x": "che vuoi tu qui?"
+    },
+    {
+     "t": 13.09,
+     "x": "CHE FAI TU QUI"
+    },
+    {
+     "t": 15.64,
+     "x": "Che fai tu qui,"
+    },
+    {
+     "t": 18.19,
+     "x": "Che fai tu qui,"
+    },
+    {
+     "t": 21.7,
+     "x": "Stella con la coda,"
+    },
+    {
+     "t": 24.26,
+     "x": "stella fuori moda,"
+    },
+    {
+     "t": 26.81,
+     "x": "stella petulante"
+    },
+    {
+     "t": 29.36,
+     "x": "che non serve a niente?"
+    },
+    {
+     "t": 32.23,
+     "x": "Vai via da qui,"
+    },
+    {
+     "t": 34.79,
+     "x": "vai via da qui,"
+    },
+    {
+     "t": 37.34,
+     "x": "che non fa per te!"
+    },
+    {
+     "t": 43.4,
+     "x": "Io non faccio niente,"
+    },
+    {
+     "t": 45.96,
+     "x": "io non voglio niente,"
+    },
+    {
+     "t": 67.98,
+     "x": "Vai via da qui,"
+    },
+    {
+     "t": 70.53,
+     "x": "che non fa per te!"
+    },
+    {
+     "t": 84.26,
+     "x": "vattene per sempre!"
+    },
+    {
+     "t": 87.13,
+     "x": "vai via da qui,"
+    },
+    {
+     "t": 89.68,
+     "x": "Vai via da qui,"
+    },
+    {
+     "t": 108.19,
+     "x": "Per questo cari amici"
+    },
+    {
+     "t": 113.62,
+     "x": "in un batter d'occhio"
+    },
+    {
+     "t": 116.17,
+     "x": "io vi lascerò."
+    },
+    {
+     "t": 118.72,
+     "x": "Sì, ma ora basta!"
+    },
+    {
+     "t": 122.87,
+     "x": "vai via da qui,"
+    },
+    {
+     "t": 125.43,
+     "x": "che non fa per te!"
+    },
+    {
+     "t": 130.53,
+     "x": "Vai via da qui,"
+    },
+    {
+     "t": 133.09,
+     "x": "vai via da qui,"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "clementina",
+   "t": "Clementina",
+   "a": "",
+   "file": "basi-extra/clementina.mid",
+   "ext": "mid",
+   "durata": 149,
+   "righe": 27,
+   "note": 2955,
+   "testo": [
+    {
+     "t": 5.4,
+     "x": "CLEMENTINA"
+    },
+    {
+     "t": 8.4,
+     "x": "prodigiosamente"
+    },
+    {
+     "t": 13.2,
+     "x": "è cambiato tutto"
+    },
+    {
+     "t": 21.3,
+     "x": "è come in una favola"
+    },
+    {
+     "t": 27,
+     "x": "all'improvviso tu sei qui"
+    },
+    {
+     "t": 33.6,
+     "x": "non sei piu' una musica proibita"
+    },
+    {
+     "t": 42,
+     "x": "tu sei qui."
+    },
+    {
+     "t": 49.2,
+     "x": "Clementina"
+    },
+    {
+     "t": 52.2,
+     "x": "Clementina proibita"
+    },
+    {
+     "t": 57,
+     "x": "Clementina lontana"
+    },
+    {
+     "t": 61.8,
+     "x": "Clementina perduta"
+    },
+    {
+     "t": 67.2,
+     "x": "Clementina no"
+    },
+    {
+     "t": 73.2,
+     "x": "Clementina"
+    },
+    {
+     "t": 76.2,
+     "x": "Clementina da non guardare"
+    },
+    {
+     "t": 81,
+     "x": "Clementina da non pensare"
+    },
+    {
+     "t": 85.8,
+     "x": "Clementina da far paura"
+    },
+    {
+     "t": 91.2,
+     "x": "Clementina mai"
+    },
+    {
+     "t": 97.2,
+     "x": "Clementina"
+    },
+    {
+     "t": 99.3,
+     "x": "notizia aspettata per la vita"
+    },
+    {
+     "t": 104.1,
+     "x": "ed arrivata quando non ci speri piu'"
+    },
+    {
+     "t": 109.8,
+     "x": "lungo sogno sognato ogni sera."
+    },
+    {
+     "t": 118.8,
+     "x": "Clementina"
+    },
+    {
+     "t": 122.4,
+     "x": "Clementina ora"
+    },
+    {
+     "t": 127.2,
+     "x": "Clementina qui"
+    },
+    {
+     "t": 130.2,
+     "x": "Clementina"
+    },
+    {
+     "t": 133.2,
+     "x": "Clementina"
+    },
+    {
+     "t": 140.4,
+     "x": "Clementina sì!"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "ecco-quel-che-abbiamo",
+   "t": "Ecco quel che abbiamo",
+   "a": "",
+   "file": "basi-extra/ecco-quel-che-abbiamo.mid",
+   "ext": "mid",
+   "durata": 163,
+   "righe": 22,
+   "note": 3671,
+   "testo": [
+    {
+     "t": 14.48,
+     "x": "ECCO QUEL CHE ABBIAMO"
+    },
+    {
+     "t": 17.44,
+     "x": "nulla ci appartiene ormai!"
+    },
+    {
+     "t": 20.4,
+     "x": "Ecco i frutti della terra"
+    },
+    {
+     "t": 28,
+     "x": "Ecco queste mani:"
+    },
+    {
+     "t": 30.96,
+     "x": "puoi usarle se lo vuoi,"
+    },
+    {
+     "t": 54.62,
+     "x": "Una goccia che,in mano a Te,"
+    },
+    {
+     "t": 58,
+     "x": "una pioggia diventerà"
+    },
+    {
+     "t": 61.38,
+     "x": "e la terra preparerà"
+    },
+    {
+     "t": 66.88,
+     "x": "Ecco quel che abbiamo,"
+    },
+    {
+     "t": 69.83,
+     "x": "nulla ci appartiene ormai!"
+    },
+    {
+     "t": 72.79,
+     "x": "Ecco i frutti della terra"
+    },
+    {
+     "t": 80.4,
+     "x": "Ecco queste mani:"
+    },
+    {
+     "t": 83.35,
+     "x": "puoi usarle se lo vuoi,"
+    },
+    {
+     "t": 101.1,
+     "x": "saranno linfa di una nuova civiltà;"
+    },
+    {
+     "t": 107.02,
+     "x": "e la terra feconderà!"
+    },
+    {
+     "t": 110.61,
+     "x": "la festa del pane che"
+    },
+    {
+     "t": 113.78,
+     "x": "ogni uomo condividerà!"
+    },
+    {
+     "t": 119.27,
+     "x": "Sulle strade il vento,"
+    },
+    {
+     "t": 125.19,
+     "x": "il profumo del frumento,"
+    },
+    {
+     "t": 129.2,
+     "x": "che tutti avvolgerà."
+    },
+    {
+     "t": 132.79,
+     "x": "E sarà l'amore"
+    },
+    {
+     "t": 135.75,
+     "x": "che il raccolto spartirà"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "gesu-bambino-e-nato",
+   "t": "Gesu' bambino e' nato",
+   "a": "RENATO GIORGI",
+   "file": "basi-extra/gesu-bambino-e-nato.mid",
+   "ext": "mid",
+   "durata": 182,
+   "righe": 20,
+   "note": 5995,
+   "testo": [
+    {
+     "t": 16.33,
+     "x": "GESÙ BAMBINO È NATO"
+    },
+    {
+     "t": 20.23,
+     "x": "Gesù bambino, ma che felicità!"
+    },
+    {
+     "t": 24.13,
+     "x": "Gesù bambino, vieni qui tra noi,"
+    },
+    {
+     "t": 28.03,
+     "x": "Gesù bambino, parla a tutti noi."
+    },
+    {
+     "t": 57.3,
+     "x": "Gesù bambino è nato in città."
+    },
+    {
+     "t": 61.2,
+     "x": "Gesù bambino, ma che felicità!"
+    },
+    {
+     "t": 65.11,
+     "x": "Gesù bambino, vieni qui tra noi,"
+    },
+    {
+     "t": 69.01,
+     "x": "Gesù bambino, parla a tutti noi."
+    },
+    {
+     "t": 92.42,
+     "x": "L'amore è arcobaleno,"
+    },
+    {
+     "t": 98.28,
+     "x": "Gesù bambino è nato in città."
+    },
+    {
+     "t": 102.18,
+     "x": "Gesù bambino, ma che felicità!"
+    },
+    {
+     "t": 106.08,
+     "x": "Gesù bambino, vieni qui tra noi,"
+    },
+    {
+     "t": 109.98,
+     "x": "Gesù bambino, parla a tutti noi."
+    },
+    {
+     "t": 139.25,
+     "x": "Gesù bambino è nato in città."
+    },
+    {
+     "t": 143.16,
+     "x": "Gesù bambino, ma che felicità!"
+    },
+    {
+     "t": 147.06,
+     "x": "Gesù bambino, vieni qui tra noi,"
+    },
+    {
+     "t": 150.96,
+     "x": "Gesù bambino, parla a tutti noi."
+    },
+    {
+     "t": 167.79,
+     "x": "o o o o,"
+    },
+    {
+     "t": 175.59,
+     "x": "o o o o o."
+    },
+    {
+     "t": 178.52,
+     "x": "o o o o,"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "grande-diventero",
+   "t": "Grande diventero'",
+   "a": "PAI JIN",
+   "file": "basi-extra/grande-diventero.mid",
+   "ext": "mid",
+   "durata": 197,
+   "righe": 16,
+   "note": 4553,
+   "testo": [
+    {
+     "t": 6.81,
+     "x": "Quel gattino piccolo cocco di mammà"
+    },
+    {
+     "t": 27.3,
+     "x": "dice: \"Io sono il Re\"."
+    },
+    {
+     "t": 36.08,
+     "x": "Quanta neve candida che si scioglie via"
+    },
+    {
+     "t": 56.57,
+     "x": "il mare sono io\"."
+    },
+    {
+     "t": 59.5,
+     "x": "dice: \"il mondo è mio"
+    },
+    {
+     "t": 62.42,
+     "x": "il mare sono io\"."
+    },
+    {
+     "t": 66.81,
+     "x": "GRANDE DIVENTERÒ"
+    },
+    {
+     "t": 70.11,
+     "x": "grande divente rò."
+    },
+    {
+     "t": 72.67,
+     "x": "diventerò come quel gatto io."
+    },
+    {
+     "t": 78.52,
+     "x": "Io grande diventerò"
+    },
+    {
+     "t": 84.37,
+     "x": "diventerò come quel mare io."
+    },
+    {
+     "t": 125.35,
+     "x": "Io grande diventerò"
+    },
+    {
+     "t": 131.2,
+     "x": "diventerò come quel fiore."
+    },
+    {
+     "t": 137.06,
+     "x": "Io grande diventerò"
+    },
+    {
+     "t": 142.91,
+     "x": "diventerò come la luna io."
+    },
+    {
+     "t": 156.08,
+     "x": "Guardo una fotografia quella sono io"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "il-cielo-di-beirut",
+   "t": "Il cielo di Beirut",
+   "a": "",
+   "file": "basi-extra/il-cielo-di-beirut.mid",
+   "ext": "mid",
+   "durata": 207,
+   "righe": 18,
+   "note": 5186,
+   "testo": [
+    {
+     "t": 24.17,
+     "x": "Il mio carillon è un minareto"
+    },
+    {
+     "t": 41.32,
+     "x": "di fiori viola e di lillà."
+    },
+    {
+     "t": 57.75,
+     "x": "E va, il vento va,"
+    },
+    {
+     "t": 60.6,
+     "x": "la pace tingerà"
+    },
+    {
+     "t": 63.46,
+     "x": "di sogni tutto il blu"
+    },
+    {
+     "t": 66.32,
+     "x": "del cielo di Beirut."
+    },
+    {
+     "t": 109.89,
+     "x": "ha il gusto della libertà."
+    },
+    {
+     "t": 114.89,
+     "x": "E va, il vento va,"
+    },
+    {
+     "t": 117.75,
+     "x": "la pace tingerà"
+    },
+    {
+     "t": 120.6,
+     "x": "di sogni tutto il blu"
+    },
+    {
+     "t": 123.46,
+     "x": "del cielo di Beirut."
+    },
+    {
+     "t": 138.46,
+     "x": "che tutti i ladri dell'infanzia"
+    },
+    {
+     "t": 144.17,
+     "x": "per sempre fuggano da qua."
+    },
+    {
+     "t": 155.6,
+     "x": "per dir \"buongiorno\" in libertà."
+    },
+    {
+     "t": 172.03,
+     "x": "E va, il vento va,"
+    },
+    {
+     "t": 174.89,
+     "x": "la pace tingerà"
+    },
+    {
+     "t": 177.75,
+     "x": "di sogni tutto il blu"
+    },
+    {
+     "t": 180.6,
+     "x": "del cielo di Beirut."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "il-mio-fratellino-a-distanza",
+   "t": "Il mio fratellino a distanza",
+   "a": "M GARDINI",
+   "file": "basi-extra/il-mio-fratellino-a-distanza.mid",
+   "ext": "mid",
+   "durata": 204,
+   "righe": 21,
+   "note": 8529,
+   "testo": [
+    {
+     "t": 10.56,
+     "x": "Ho un fratellino che sta"
+    },
+    {
+     "t": 14.76,
+     "x": "in un posto che è molto lontano;"
+    },
+    {
+     "t": 20.16,
+     "x": "lì non ci sono città"
+    },
+    {
+     "t": 24.36,
+     "x": "e le case son tutte ad un piano"
+    },
+    {
+     "t": 30.96,
+     "x": "e se lo incontrerò lo so,"
+    },
+    {
+     "t": 35.76,
+     "x": "gli parlerò col cuore."
+    },
+    {
+     "t": 56.16,
+     "x": "io non lo so."
+    },
+    {
+     "t": 68.16,
+     "x": "Quanti disegni mi fa"
+    },
+    {
+     "t": 72.36,
+     "x": "ma possiede due soli colori;"
+    },
+    {
+     "t": 77.76,
+     "x": "rossa è la casa che ha"
+    },
+    {
+     "t": 81.96,
+     "x": "mentre verde è la pioggia sui fiori."
+    },
+    {
+     "t": 88.56,
+     "x": "La mamma dice che lui è"
+    },
+    {
+     "t": 113.76,
+     "x": "io non lo so."
+    },
+    {
+     "t": 116.16,
+     "x": "che lui ha mandato per me."
+    },
+    {
+     "t": 125.76,
+     "x": "Io per Natale gli voglio donare"
+    },
+    {
+     "t": 144.96,
+     "x": "Quel fratellino che sta"
+    },
+    {
+     "t": 149.16,
+     "x": "in un mondo di zebre e leoni;"
+    },
+    {
+     "t": 154.56,
+     "x": "sono sicura che sa"
+    },
+    {
+     "t": 164.76,
+     "x": "E il cuore,"
+    },
+    {
+     "t": 171.96,
+     "x": "abbiamo lo stesso equatore."
+    },
+    {
+     "t": 181.56,
+     "x": "abbiamo lo stesso colore."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "il-tip-tap-del-millepiedi",
+   "t": "Il tip tap del millepiedi",
+   "a": "",
+   "file": "basi-extra/il-tip-tap-del-millepiedi.mid",
+   "ext": "mid",
+   "durata": 207,
+   "righe": 12,
+   "note": 6738,
+   "testo": [
+    {
+     "t": 24.96,
+     "x": "Cerca di spiare di nascosto"
+    },
+    {
+     "t": 41.09,
+     "x": "Sei forte!"
+    },
+    {
+     "t": 93.4,
+     "x": "mi sento come all'Operà"
+    },
+    {
+     "t": 105.96,
+     "x": "Dopo aver studiato tanti anni"
+    },
+    {
+     "t": 115.9,
+     "x": "Con Ginger Rogers? Si!"
+    },
+    {
+     "t": 120.96,
+     "x": "il segreto quale sarà"
+    },
+    {
+     "t": 123.77,
+     "x": "per far ballare tutte quelle gambe insieme"
+    },
+    {
+     "t": 144.4,
+     "x": "vincendo le difficoltà"
+    },
+    {
+     "t": 147.4,
+     "x": "è diventato un ballerino di tip tap!"
+    },
+    {
+     "t": 157.71,
+     "x": "(Con due passi in piu')"
+    },
+    {
+     "t": 192.4,
+     "x": "fa il ballerino di tip tap"
+    },
+    {
+     "t": 195.4,
+     "x": "ed il suo sogno è diventato realtà."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "la-guerra-dei-mutandoni",
+   "t": "La guerra dei mutandoni",
+   "a": "",
+   "file": "basi-extra/la-guerra-dei-mutandoni.mid",
+   "ext": "mid",
+   "durata": 187,
+   "righe": 14,
+   "note": 6327,
+   "testo": [
+    {
+     "t": 56.73,
+     "x": "LA GUERRA DEI MUTANDONI"
+    },
+    {
+     "t": 59.41,
+     "x": "Tutti alla fine perdono,"
+    },
+    {
+     "t": 61.78,
+     "x": "tutti alla fine piangono."
+    },
+    {
+     "t": 66.39,
+     "x": "La guerra proprio no!"
+    },
+    {
+     "t": 79.9,
+     "x": "Eh no! Eh no!"
+    },
+    {
+     "t": 137.52,
+     "x": "La guerra proprio no!"
+    },
+    {
+     "t": 140.2,
+     "x": "Tutti alla fine perdono,"
+    },
+    {
+     "t": 142.57,
+     "x": "tutti alla fine piangono."
+    },
+    {
+     "t": 147.18,
+     "x": "La guerra proprio no!"
+    },
+    {
+     "t": 161.31,
+     "x": "La guerra proprio no!"
+    },
+    {
+     "t": 163.99,
+     "x": "Tutti alla fine perdono,"
+    },
+    {
+     "t": 166.36,
+     "x": "tutti alla fine piangono."
+    },
+    {
+     "t": 170.97,
+     "x": "La guerra proprio no!"
+    },
+    {
+     "t": 184.46,
+     "x": "Eh no! Eh no!"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "la-vera-gioia",
+   "t": "La vera gioia",
+   "a": "",
+   "file": "basi-extra/la-vera-gioia.mid",
+   "ext": "mid",
+   "durata": 139,
+   "righe": 10,
+   "note": 4220,
+   "testo": [
+    {
+     "t": 15.18,
+     "x": "è come un fuoco con il suo calore"
+    },
+    {
+     "t": 26.47,
+     "x": "la vera gioia costruisce il mondo"
+    },
+    {
+     "t": 49.06,
+     "x": "la verità sostiene la sua fiamma"
+    },
+    {
+     "t": 71.65,
+     "x": "La vera gioia vola sopra il mondo"
+    },
+    {
+     "t": 94.24,
+     "x": "e tutti unisce come in un abbraccio"
+    },
+    {
+     "t": 103.41,
+     "x": "o o o o o o o o o o o"
+    },
+    {
+     "t": 105.53,
+     "x": "o o o o o o o o o o o o"
+    },
+    {
+     "t": 109.06,
+     "x": "o o o o o o o o o o o"
+    },
+    {
+     "t": 111.18,
+     "x": "o o o o o o o o o o o o"
+    },
+    {
+     "t": 128.12,
+     "x": "E tutti unisce come in un abbraccio"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "lo-stelliere",
+   "t": "Lo stelliere",
+   "a": "E BENNATO",
+   "file": "basi-extra/lo-stelliere.mid",
+   "ext": "mid",
+   "durata": 224,
+   "righe": 19,
+   "note": 10089,
+   "testo": [
+    {
+     "t": 11.08,
+     "x": "Abito nel cielo dall'altra parte della luna"
+    },
+    {
+     "t": 19.38,
+     "x": "accendere le stelle sarà questo il mio mestiere"
+    },
+    {
+     "t": 64.38,
+     "x": "oh no... oh no..."
+    },
+    {
+     "t": 70.38,
+     "x": "E allora accendi le stelle, tu sai come si fa."
+    },
+    {
+     "t": 72.85,
+     "x": "Per ogni stella che brilla, un sogno nascerà"
+    },
+    {
+     "t": 84.49,
+     "x": "Sulle stelle ci sono tutti i sogni che facciamo noi."
+    },
+    {
+     "t": 126.49,
+     "x": "oh no... oh no..."
+    },
+    {
+     "t": 132.49,
+     "x": "E allora accendi le stelle, tu sai come si fa."
+    },
+    {
+     "t": 134.96,
+     "x": "Per ogni stella che brilla, un sogno nascerà."
+    },
+    {
+     "t": 146.61,
+     "x": "Sulle stelle ci sono tutti i sogni che facciamo noi."
+    },
+    {
+     "t": 163.38,
+     "x": "Adesso se mi chiedono da grande che vuoi fare"
+    },
+    {
+     "t": 169.2,
+     "x": "so cosa rispondere so cosa sognare"
+    },
+    {
+     "t": 172.02,
+     "x": "accendere le stelle è questo il mio mestiere"
+    },
+    {
+     "t": 180.49,
+     "x": "voglio fare anch'io lo stelliere."
+    },
+    {
+     "t": 190.38,
+     "x": "E allora accendi le stelle, tu sai come si fa."
+    },
+    {
+     "t": 192.85,
+     "x": "Per ogni stella che brilla, un sogno nascerà."
+    },
+    {
+     "t": 204.49,
+     "x": "Sulle stelle ci sono tutti i sogni che facciamo noi."
+    },
+    {
+     "t": 209.79,
+     "x": "Accendi le stelle,"
+    },
+    {
+     "t": 221.08,
+     "x": "Accendi le stelle."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "magico",
+   "t": "Magico",
+   "a": "",
+   "file": "basi-extra/magico.mid",
+   "ext": "mid",
+   "durata": 225,
+   "righe": 11,
+   "note": 8995,
+   "testo": [
+    {
+     "t": 6.47,
+     "x": "La fiaba mi cattura,"
+    },
+    {
+     "t": 9.74,
+     "x": "quando c'è l'avventura"
+    },
+    {
+     "t": 13,
+     "x": "ma spesso devo dire,"
+    },
+    {
+     "t": 16.27,
+     "x": "mi fa solo dormire."
+    },
+    {
+     "t": 19.53,
+     "x": "Le fate fan sognare,"
+    },
+    {
+     "t": 35.86,
+     "x": "mi prende il coccolone"
+    },
+    {
+     "t": 45.65,
+     "x": "Avviene a casa mia."
+    },
+    {
+     "t": 117.49,
+     "x": "Avviene a casa mia."
+    },
+    {
+     "t": 149.53,
+     "x": "vedrai tante cose belle"
+    },
+    {
+     "t": 152.8,
+     "x": "la magia che sempre c'è,"
+    },
+    {
+     "t": 159.33,
+     "x": "se col cuore capirai"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "marcobaleno",
+   "t": "Marcobaleno",
+   "a": "M F POLLI",
+   "file": "basi-extra/marcobaleno.mid",
+   "ext": "mid",
+   "durata": 189,
+   "righe": 13,
+   "note": 5730,
+   "testo": [
+    {
+     "t": 7.85,
+     "x": "Bum bam bum bum"
+    },
+    {
+     "t": 9.81,
+     "x": "bum bam bum bum"
+    },
+    {
+     "t": 11.78,
+     "x": "bum bam bum bum"
+    },
+    {
+     "t": 13.75,
+     "x": "Bum bam bum bum."
+    },
+    {
+     "t": 51.12,
+     "x": "(bum!)"
+    },
+    {
+     "t": 53.09,
+     "x": "Bum bam bum bum"
+    },
+    {
+     "t": 55.06,
+     "x": "bum bam bum bum"
+    },
+    {
+     "t": 74.73,
+     "x": "bum bam bum bum"
+    },
+    {
+     "t": 116.04,
+     "x": "bum bam bum bum."
+    },
+    {
+     "t": 118.01,
+     "x": "Bum bam bum bum"
+    },
+    {
+     "t": 119.98,
+     "x": "fa il grande cuore dell'umanità."
+    },
+    {
+     "t": 184.89,
+     "x": "bum bam bum bum"
+    },
+    {
+     "t": 186.86,
+     "x": "Bum bam bum bum"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "maria-la-prescelta",
+   "t": "Maria, la prescelta",
+   "a": "RENATO GIORGI",
+   "file": "basi-extra/maria-la-prescelta.mid",
+   "ext": "mid",
+   "durata": 196,
+   "righe": 22,
+   "note": 8035,
+   "testo": [
+    {
+     "t": 7.92,
+     "x": "La la la la,"
+    },
+    {
+     "t": 11.39,
+     "x": "la la la la."
+    },
+    {
+     "t": 14.87,
+     "x": "Con le ragazze di Nazaret"
+    },
+    {
+     "t": 17.92,
+     "x": "sognavamo di sposarci con un re,"
+    },
+    {
+     "t": 39.22,
+     "x": "L'angelo arrivò da te, Maria,"
+    },
+    {
+     "t": 47.05,
+     "x": "la tua vita di colpo cambiò."
+    },
+    {
+     "t": 53.57,
+     "x": "per far nascere nel mondo Gesu'."
+    },
+    {
+     "t": 80.74,
+     "x": "Un Re della pace di nome Gesu'!\""
+    },
+    {
+     "t": 91.39,
+     "x": "L'angelo arrivò da te, Maria,"
+    },
+    {
+     "t": 99.22,
+     "x": "la tua vita di colpo cambiò."
+    },
+    {
+     "t": 105.74,
+     "x": "per far nascere nel mondo Gesu'."
+    },
+    {
+     "t": 119.22,
+     "x": "La la la la,"
+    },
+    {
+     "t": 122.7,
+     "x": "la la la la."
+    },
+    {
+     "t": 129.66,
+     "x": "Continuai a chiedermi: io ci riuscirò?"
+    },
+    {
+     "t": 139.87,
+     "x": "e intanto aspettavo Gesu'."
+    },
+    {
+     "t": 150.53,
+     "x": "L'angelo arrivò da te, Maria,"
+    },
+    {
+     "t": 158.35,
+     "x": "la tua vita di colpo cambiò."
+    },
+    {
+     "t": 164.87,
+     "x": "per far nascere nel mondo Gesu'."
+    },
+    {
+     "t": 178.35,
+     "x": "La la la la,"
+    },
+    {
+     "t": 180.09,
+     "x": "la la la la,"
+    },
+    {
+     "t": 181.83,
+     "x": "la la la la la."
+    },
+    {
+     "t": 185.74,
+     "x": "per far nascere nel mondo Gesu'."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "mio-fratello",
+   "t": "Mio fratello",
+   "a": "F PALAFERRI",
+   "file": "basi-extra/mio-fratello.mid",
+   "ext": "mid",
+   "durata": 206,
+   "righe": 22,
+   "note": 8410,
+   "testo": [
+    {
+     "t": 33.27,
+     "x": "Ninna nanna per il mio fratellino"
+    },
+    {
+     "t": 42.5,
+     "x": "dorme e sogna il bimbo piu' bello"
+    },
+    {
+     "t": 47.11,
+     "x": "che una cicogna porta quaggiù."
+    },
+    {
+     "t": 51.73,
+     "x": "questo piccolo fagotto"
+    },
+    {
+     "t": 56.34,
+     "x": "è piu' morbido di un gatto"
+    },
+    {
+     "t": 65.58,
+     "x": "io lo prendo proprio su, proprio su."
+    },
+    {
+     "t": 102.5,
+     "x": "Ninna nanna per il mio fratellino"
+    },
+    {
+     "t": 106.83,
+     "x": "un bel bambino con gli occhi blu,"
+    },
+    {
+     "t": 111.73,
+     "x": "con quel visetto così monello"
+    },
+    {
+     "t": 116.34,
+     "x": "che appena strilla lo prendo su!"
+    },
+    {
+     "t": 120.96,
+     "x": "un sorriso accattivante"
+    },
+    {
+     "t": 125.58,
+     "x": "dall' effetto disarmante"
+    },
+    {
+     "t": 130.19,
+     "x": "è la tattica speciale"
+    },
+    {
+     "t": 134.81,
+     "x": "per far quello che gli par, che gli par!"
+    },
+    {
+     "t": 137.11,
+     "x": "per far quello che gli par, che gli par!"
+    },
+    {
+     "t": 168.59,
+     "x": "questo piccolo fagotto"
+    },
+    {
+     "t": 173.21,
+     "x": "è piu' morbido di un gatto"
+    },
+    {
+     "t": 182.44,
+     "x": "io lo prendo proprio su, proprio su."
+    },
+    {
+     "t": 187.05,
+     "x": "un sorriso accattivante"
+    },
+    {
+     "t": 191.67,
+     "x": "dall' effetto disarmante"
+    },
+    {
+     "t": 196.28,
+     "x": "è la tattica speciale"
+    },
+    {
+     "t": 200.9,
+     "x": "vuol far quello che gli piace"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "nonni-nonni",
+   "t": "Nonni nonni",
+   "a": "",
+   "file": "basi-extra/nonni-nonni.mid",
+   "ext": "mid",
+   "durata": 224,
+   "righe": 17,
+   "note": 8567,
+   "testo": [
+    {
+     "t": 18.1,
+     "x": "Nonni nonni, ciao come va?"
+    },
+    {
+     "t": 21.53,
+     "x": "Certo son felice di essere qua"
+    },
+    {
+     "t": 24.75,
+     "x": "ma quando vengo a casa da voi"
+    },
+    {
+     "t": 28.17,
+     "x": "mi tocca di mangiare come non faccio mai."
+    },
+    {
+     "t": 31.82,
+     "x": "Mi sento già"
+    },
+    {
+     "t": 52.39,
+     "x": "Nonni nonni, non datemi il bis."
+    },
+    {
+     "t": 66.1,
+     "x": "Zio prendi quà"
+    },
+    {
+     "t": 120.75,
+     "x": "vuol dir che nella pancia non ci sta piu'."
+    },
+    {
+     "t": 124.39,
+     "x": "Nonno guarda che appetito"
+    },
+    {
+     "t": 134.67,
+     "x": "questa macedonia che a me proprio non va."
+    },
+    {
+     "t": 137.89,
+     "x": "Lo so che tu lo fai"
+    },
+    {
+     "t": 140.89,
+     "x": "per il mio bene,"
+    },
+    {
+     "t": 144.75,
+     "x": "e dirti una bugia"
+    },
+    {
+     "t": 151.6,
+     "x": "Ma son già tondo"
+    },
+    {
+     "t": 210.1,
+     "x": "NONNI NONNI"
+    },
+    {
+     "t": 213.53,
+     "x": "Nonni nonni eh..."
+    },
+    {
+     "t": 216.96,
+     "x": "Nonni nonni eh..."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "olga-la-tata-del-volga",
+   "t": "Olga, la tata del Volga",
+   "a": "",
+   "file": "basi-extra/olga-la-tata-del-volga.mid",
+   "ext": "mid",
+   "durata": 196,
+   "righe": 11,
+   "note": 6590,
+   "testo": [
+    {
+     "t": 11.05,
+     "x": "Olga, è nata dove nasce il Volga"
+    },
+    {
+     "t": 14.66,
+     "x": "va in giro senza le pantofole"
+    },
+    {
+     "t": 25.49,
+     "x": "Olga, mi segue sempre come un'ombra"
+    },
+    {
+     "t": 48.27,
+     "x": "La, la la la la la la,"
+    },
+    {
+     "t": 66.99,
+     "x": "Olga, è la mia tata affezionata"
+    },
+    {
+     "t": 70.6,
+     "x": "ho una famiglia multietnica"
+    },
+    {
+     "t": 74.21,
+     "x": "diciamo tutti quanti da!"
+    },
+    {
+     "t": 85.04,
+     "x": "Mosca, non sono stata mai a Mosca"
+    },
+    {
+     "t": 140.98,
+     "x": "Olga, è la mia tata affezionata"
+    },
+    {
+     "t": 144.59,
+     "x": "ho una famiglia multietnica"
+    },
+    {
+     "t": 156.99,
+     "x": "Vuol dire in russo no!"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "osanna-eh",
+   "t": "Osanna eh",
+   "a": "",
+   "file": "basi-extra/osanna-eh.mid",
+   "ext": "mid",
+   "durata": 131,
+   "righe": 8,
+   "note": 5251,
+   "testo": [
+    {
+     "t": 57.5,
+     "x": "I cieli e la terra o Signore"
+    },
+    {
+     "t": 61.5,
+     "x": "sono pieni di Te."
+    },
+    {
+     "t": 65.5,
+     "x": "I cieli e la terra o Signore"
+    },
+    {
+     "t": 69.5,
+     "x": "sono pieni di Te."
+    },
+    {
+     "t": 89.5,
+     "x": "Benedetto colui che viene"
+    },
+    {
+     "t": 93.5,
+     "x": "nel nome Tuo Signor."
+    },
+    {
+     "t": 97.5,
+     "x": "Benedetto colui che viene"
+    },
+    {
+     "t": 101.5,
+     "x": "nel nome Tuo Signor."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "pane-della-vita",
+   "t": "Pane della vita",
+   "a": "",
+   "file": "basi-extra/pane-della-vita.mid",
+   "ext": "mid",
+   "durata": 155,
+   "righe": 23,
+   "note": 5326,
+   "testo": [
+    {
+     "t": 8.76,
+     "x": "PANE DELLA VITA"
+    },
+    {
+     "t": 12.67,
+     "x": "Vino di salvezza tu offri a noi."
+    },
+    {
+     "t": 23.89,
+     "x": "Invitati alla tua festa"
+    },
+    {
+     "t": 27.79,
+     "x": "noi formiamo un solo corpo."
+    },
+    {
+     "t": 31.69,
+     "x": "vero cibo è la parola"
+    },
+    {
+     "t": 35.59,
+     "x": "che noi tutti unirà."
+    },
+    {
+     "t": 39.98,
+     "x": "Pane della vita sei tu, Gesu'."
+    },
+    {
+     "t": 43.89,
+     "x": "Vino di salvezza tu offri a noi."
+    },
+    {
+     "t": 55.11,
+     "x": "Invitati alla tua cena"
+    },
+    {
+     "t": 59.01,
+     "x": "celebriamo la tua Pasqua."
+    },
+    {
+     "t": 62.91,
+     "x": "Il tuo corpo e il tuo sangue"
+    },
+    {
+     "t": 73.16,
+     "x": "Pane della vita sei tu, Gesu'."
+    },
+    {
+     "t": 77.06,
+     "x": "Vino di salvezza tu offri a noi."
+    },
+    {
+     "t": 88.28,
+     "x": "Invitati alla tua mensa"
+    },
+    {
+     "t": 92.18,
+     "x": "tu ci nutri col tuo pane."
+    },
+    {
+     "t": 99.98,
+     "x": "nuova vita ci offrirai."
+    },
+    {
+     "t": 104.37,
+     "x": "Pane della vita sei tu, Gesu'."
+    },
+    {
+     "t": 108.28,
+     "x": "Vino di salvezza tu offri a noi."
+    },
+    {
+     "t": 119.5,
+     "x": "Invitati al tuo banchetto"
+    },
+    {
+     "t": 123.4,
+     "x": "col tuo vino ci rinnovi."
+    },
+    {
+     "t": 131.2,
+     "x": "gloria immensa ci darai."
+    },
+    {
+     "t": 135.59,
+     "x": "Pane della vita sei tu, Gesu'."
+    },
+    {
+     "t": 139.5,
+     "x": "Vino di salvezza tu offri a noi."
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "personaggi-del-presepio",
+   "t": "Personaggi del presepio",
+   "a": "",
+   "file": "basi-extra/personaggi-del-presepio.mid",
+   "ext": "mid",
+   "durata": 135,
+   "righe": 9,
+   "note": 4914,
+   "testo": [
+    {
+     "t": 16.32,
+     "x": "Siamo qui da quasi mille anni"
+    },
+    {
+     "t": 40.08,
+     "x": "le pecore stanno giu'."
+    },
+    {
+     "t": 43.2,
+     "x": "Siamo qui da quasi mille anni"
+    },
+    {
+     "t": 66.72,
+     "x": "che ogni volta cambierà."
+    },
+    {
+     "t": 70.08,
+     "x": "Siamo qui da quasi mille anni"
+    },
+    {
+     "t": 90.24,
+     "x": "nelle nostre piccole case"
+    },
+    {
+     "t": 93.6,
+     "x": "la cometa brillerà."
+    },
+    {
+     "t": 96.96,
+     "x": "Siamo qui da quasi mille anni"
+    },
+    {
+     "t": 128.4,
+     "x": "Cammina con noi anche tu, e tu, e voi!"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "questo-piccolo-grande-amore",
+   "t": "Questo piccolo grande amore",
+   "a": "",
+   "file": "basi-extra/questo-piccolo-grande-amore.mid",
+   "ext": "mid",
+   "durata": 330,
+   "righe": 29,
+   "note": 4441,
+   "testo": [
+    {
+     "t": 30.46,
+     "x": "Quella sua maglietta fina"
+    },
+    {
+     "t": 36.92,
+     "x": "tanto stretta al punto che mi immaginavo tutto"
+    },
+    {
+     "t": 45.23,
+     "x": "e quell'aria da bambina"
+    },
+    {
+     "t": 51.69,
+     "x": "che non glielo detto mai ma io ci andavo matto"
+    },
+    {
+     "t": 79.57,
+     "x": "E lei"
+    },
+    {
+     "t": 80.96,
+     "x": "lei mi guardava con sospetto"
+    },
+    {
+     "t": 85.57,
+     "x": "poi mi sorrideva e mi teneva stretto stretto"
+    },
+    {
+     "t": 94.34,
+     "x": "ed io"
+    },
+    {
+     "t": 95.73,
+     "x": "io non ho mai capito niente"
+    },
+    {
+     "t": 100.34,
+     "x": "visto che ora mai non me lo levo dalla mente"
+    },
+    {
+     "t": 118.34,
+     "x": "niente più di questo niente più!"
+    },
+    {
+     "t": 124.34,
+     "x": "quel suo piccolo grande amore adesso che"
+    },
+    {
+     "t": 132.42,
+     "x": "saprei cosa dire"
+    },
+    {
+     "t": 136.11,
+     "x": "adesso che saprei cosa fare adesso che voglio un"
+    },
+    {
+     "t": 140.04,
+     "x": "solo un piccolo grande amore"
+    },
+    {
+     "t": 180.96,
+     "x": "Quella camminata strana"
+    },
+    {
+     "t": 187.42,
+     "x": "pure in mezzo a chissacché l'avrei riconosciuta"
+    },
+    {
+     "t": 202.19,
+     "x": "ma io questa cosa qui mica l'ho mai creduta"
+    },
+    {
+     "t": 230.07,
+     "x": "E lei"
+    },
+    {
+     "t": 231.46,
+     "x": "tutto ad un tratto non parlava"
+    },
+    {
+     "t": 236.07,
+     "x": "ma le si leggeva chiaro in faccia che soffriva"
+    },
+    {
+     "t": 244.84,
+     "x": "ed io"
+    },
+    {
+     "t": 246.23,
+     "x": "io non lo so quant'è che ha pianto"
+    },
+    {
+     "t": 250.84,
+     "x": "solamente adesso me ne sto rendendo conto"
+    },
+    {
+     "t": 268.84,
+     "x": "niente più di questo niente più!"
+    },
+    {
+     "t": 274.84,
+     "x": "quel suo piccolo grande amore adesso che"
+    },
+    {
+     "t": 282.92,
+     "x": "saprei cosa dire"
+    },
+    {
+     "t": 286.61,
+     "x": "adesso che saprei cosa fare adesso che voglio un"
+    },
+    {
+     "t": 290.53,
+     "x": "solo un piccolo grande amore"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "se-ci-credi-anche-tu",
+   "t": "Se ci credi anche tu",
+   "a": "L TINGANELLI",
+   "file": "basi-extra/se-ci-credi-anche-tu.mid",
+   "ext": "mid",
+   "durata": 212,
+   "righe": 12,
+   "note": 3953,
+   "testo": [
+    {
+     "t": 13.49,
+     "x": "In questo mondo cerotto rotto"
+    },
+    {
+     "t": 20.07,
+     "x": "Mi sento tanto come un biscotto"
+    },
+    {
+     "t": 23.36,
+     "x": "lasciato troppo dentro al the."
+    },
+    {
+     "t": 30.14,
+     "x": "per spezzare il grigio via dal cielo,"
+    },
+    {
+     "t": 43.08,
+     "x": "anche i bambini come me"
+    },
+    {
+     "t": 53.15,
+     "x": "Basta un piccolo messaggio"
+    },
+    {
+     "t": 56.44,
+     "x": "di speranza e di coraggio,"
+    },
+    {
+     "t": 105.55,
+     "x": "Perché lo sai io credo che"
+    },
+    {
+     "t": 108.84,
+     "x": "anche i bambini come me"
+    },
+    {
+     "t": 118.91,
+     "x": "Basta un piccolo messaggio"
+    },
+    {
+     "t": 122.19,
+     "x": "di speranza e di coraggio,"
+    },
+    {
+     "t": 191.23,
+     "x": "SE CI CREDI ANCHE TU"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  },
+  {
+   "slug": "vorrei-un-mondo-che",
+   "t": "Vorrei un mondo che",
+   "a": "",
+   "file": "basi-extra/vorrei-un-mondo-che.mid",
+   "ext": "mid",
+   "durata": 189,
+   "righe": 20,
+   "note": 4419,
+   "testo": [
+    {
+     "t": 18.66,
+     "x": "Come vorrei portare a chi"
+    },
+    {
+     "t": 41.34,
+     "x": "ma forse là, laggiù in città"
+    },
+    {
+     "t": 49.61,
+     "x": "COME VORREI UN MONDO CHE"
+    },
+    {
+     "t": 53.39,
+     "x": "canti sempre con me"
+    },
+    {
+     "t": 73.23,
+     "x": "la libertà che ancora c’è,"
+    },
+    {
+     "t": 81.02,
+     "x": "Come vorrei un mondo che"
+    },
+    {
+     "t": 84.8,
+     "x": "L’amore è intorno a noi"
+    },
+    {
+     "t": 96.14,
+     "x": "Come vorrei spiegarvi che"
+    },
+    {
+     "t": 98.03,
+     "x": "Come vorrei un mondo che"
+    },
+    {
+     "t": 99.92,
+     "x": "cantasse insieme a me"
+    },
+    {
+     "t": 103.46,
+     "x": "ma forse là, laggiù in città"
+    },
+    {
+     "t": 107.48,
+     "x": "qualcuno canta già!"
+    },
+    {
+     "t": 125.2,
+     "x": "Voglio un mondo che"
+    },
+    {
+     "t": 128.98,
+     "x": "(...canti sempre con me...)"
+    },
+    {
+     "t": 133.94,
+     "x": "cantando insieme chi lo sa"
+    },
+    {
+     "t": 144.09,
+     "x": "canti sempre con me"
+    },
+    {
+     "t": 159.21,
+     "x": "(Canta insieme a me...)"
+    },
+    {
+     "t": 174.33,
+     "x": "(...canti sempre con me...)"
+    },
+    {
+     "t": 179.29,
+     "x": "ma forse là, laggiù in città"
+    },
+    {
+     "t": 183.07,
+     "x": "qualcuno canta già!"
+    }
+   ],
+   "fonte": "piccolesorprese.it"
+  }
+ ]
+}

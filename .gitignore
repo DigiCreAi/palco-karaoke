@@ -1,0 +1,45 @@
+# ---------- Sistemi operativi ----------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ---------- Editor / IDE ----------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# ---------- Node / strumenti di test ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+# ---------- Build / output ----------
+dist/
+build/
+coverage/
+.cache/
+
+# ---------- File temporanei di lavoro ----------
+*.bak
+*.bak.js
+*.bak.json
+*.tmp
+*.log
+/tmp/
+
+# ---------- Credenziali ----------
+.env
+.env.*
+*.key
+*.pem

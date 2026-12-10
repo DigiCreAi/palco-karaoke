@@ -1,0 +1,1752 @@
+[
+ {
+  "t": "Strange Fruit",
+  "a": "Billie Holiday",
+  "y": 1939,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "My Way",
+  "a": "Frank Sinatra",
+  "y": 1969,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Fly Me to the Moon",
+  "a": "Frank Sinatra",
+  "y": 1964,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "Jailhouse Rock",
+  "a": "Elvis Presley",
+  "y": 1957,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Can't Help Falling in Love",
+  "a": "Elvis Presley",
+  "y": 1961,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Suspicious Minds",
+  "a": "Elvis Presley",
+  "y": 1969,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Hey Jude",
+  "a": "The Beatles",
+  "y": 1968,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Let It Be",
+  "a": "The Beatles",
+  "y": 1970,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Yesterday",
+  "a": "The Beatles",
+  "y": 1965,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Come Together",
+  "a": "The Beatles",
+  "y": 1969,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "(I Can't Get No) Satisfaction",
+  "a": "The Rolling Stones",
+  "y": 1965,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Paint It Black",
+  "a": "The Rolling Stones",
+  "y": 1966,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Light My Fire",
+  "a": "The Doors",
+  "y": 1967,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Riders on the Storm",
+  "a": "The Doors",
+  "y": 1971,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Stairway to Heaven",
+  "a": "Led Zeppelin",
+  "y": 1971,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Whole Lotta Love",
+  "a": "Led Zeppelin",
+  "y": 1969,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Wish You Were Here",
+  "a": "Pink Floyd",
+  "y": 1975,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Comfortably Numb",
+  "a": "Pink Floyd",
+  "y": 1979,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Bohemian Rhapsody",
+  "a": "Queen",
+  "y": 1975,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "We Will Rock You",
+  "a": "Queen",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Don't Stop Me Now",
+  "a": "Queen",
+  "y": 1978,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Somebody to Love",
+  "a": "Queen",
+  "y": 1976,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Space Oddity",
+  "a": "David Bowie",
+  "y": 1969,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Heroes",
+  "a": "David Bowie",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Let's Dance",
+  "a": "David Bowie",
+  "y": 1983,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Your Song",
+  "a": "Elton John",
+  "y": 1970,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Rocket Man",
+  "a": "Elton John",
+  "y": 1972,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Candle in the Wind",
+  "a": "Elton John",
+  "y": 1973,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Tiny Dancer",
+  "a": "Elton John",
+  "y": 1971,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Goodbye Yellow Brick Road",
+  "a": "Elton John",
+  "y": 1973,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Tears in Heaven",
+  "a": "Eric Clapton",
+  "y": 1992,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Wonderful Tonight",
+  "a": "Eric Clapton",
+  "y": 1977,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Like a Rolling Stone",
+  "a": "Bob Dylan",
+  "y": 1965,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Knockin' on Heaven's Door",
+  "a": "Bob Dylan",
+  "y": 1973,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Blowin' in the Wind",
+  "a": "Bob Dylan",
+  "y": 1963,
+  "g": "Folk",
+  "l": "int"
+ },
+ {
+  "t": "The Sound of Silence",
+  "a": "Simon & Garfunkel",
+  "y": 1965,
+  "g": "Folk",
+  "l": "int"
+ },
+ {
+  "t": "Bridge Over Troubled Water",
+  "a": "Simon & Garfunkel",
+  "y": 1970,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Good Vibrations",
+  "a": "The Beach Boys",
+  "y": 1966,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "God Only Knows",
+  "a": "The Beach Boys",
+  "y": 1966,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "You Can't Hurry Love",
+  "a": "The Supremes",
+  "y": 1966,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Respect",
+  "a": "Aretha Franklin",
+  "y": 1967,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Think",
+  "a": "Aretha Franklin",
+  "y": 1968,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "(Sittin' On) The Dock of the Bay",
+  "a": "Otis Redding",
+  "y": 1968,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "What's Going On",
+  "a": "Marvin Gaye",
+  "y": 1971,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Superstition",
+  "a": "Stevie Wonder",
+  "y": 1972,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Isn't She Lovely",
+  "a": "Stevie Wonder",
+  "y": 1976,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Lean on Me",
+  "a": "Bill Withers",
+  "y": 1972,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Ain't No Sunshine",
+  "a": "Bill Withers",
+  "y": 1971,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "I Got You (I Feel Good)",
+  "a": "James Brown",
+  "y": 1965,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "Papa's Got a Brand New Bag",
+  "a": "James Brown",
+  "y": 1965,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "Georgia on My Mind",
+  "a": "Ray Charles",
+  "y": 1960,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Ring of Fire",
+  "a": "Johnny Cash",
+  "y": 1963,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Hurt",
+  "a": "Johnny Cash",
+  "y": 2002,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Jolene",
+  "a": "Dolly Parton",
+  "y": 1973,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "9 to 5",
+  "a": "Dolly Parton",
+  "y": 1980,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Fortunate Son",
+  "a": "Creedence Clearwater Revival",
+  "y": 1969,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Have You Ever Seen the Rain",
+  "a": "Creedence Clearwater Revival",
+  "y": 1971,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Hotel California",
+  "a": "Eagles",
+  "y": 1976,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Take It Easy",
+  "a": "Eagles",
+  "y": 1972,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Sweet Home Alabama",
+  "a": "Lynyrd Skynyrd",
+  "y": 1974,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Ramblin' Man",
+  "a": "The Allman Brothers Band",
+  "y": 1973,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "More Than a Feeling",
+  "a": "Boston",
+  "y": 1976,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Don't Stop Believin'",
+  "a": "Journey",
+  "y": 1981,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Open Arms",
+  "a": "Journey",
+  "y": 1981,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "I Want to Know What Love Is",
+  "a": "Foreigner",
+  "y": 1984,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Keep On Loving You",
+  "a": "REO Speedwagon",
+  "y": 1980,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Come Sail Away",
+  "a": "Styx",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Carry On Wayward Son",
+  "a": "Kansas",
+  "y": 1976,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Alone",
+  "a": "Heart",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Barracuda",
+  "a": "Heart",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Hit Me with Your Best Shot",
+  "a": "Pat Benatar",
+  "y": 1980,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Heart of Glass",
+  "a": "Blondie",
+  "y": 1978,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Call Me",
+  "a": "Blondie",
+  "y": 1980,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Every Breath You Take",
+  "a": "The Police",
+  "y": 1983,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Roxanne",
+  "a": "The Police",
+  "y": 1978,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Message in a Bottle",
+  "a": "The Police",
+  "y": 1979,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "With or Without You",
+  "a": "U2",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "One",
+  "a": "U2",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Beautiful Day",
+  "a": "U2",
+  "y": 2000,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Losing My Religion",
+  "a": "R.E.M.",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Everybody Hurts",
+  "a": "R.E.M.",
+  "y": 1992,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Friday I'm in Love",
+  "a": "The Cure",
+  "y": 1992,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Just Like Heaven",
+  "a": "The Cure",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Enjoy the Silence",
+  "a": "Depeche Mode",
+  "y": 1990,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Personal Jesus",
+  "a": "Depeche Mode",
+  "y": 1989,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Blue Monday",
+  "a": "New Order",
+  "y": 1983,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Hungry Like the Wolf",
+  "a": "Duran Duran",
+  "y": 1982,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Ordinary World",
+  "a": "Duran Duran",
+  "y": 1993,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Take On Me",
+  "a": "a-ha",
+  "y": 1985,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Africa",
+  "a": "Toto",
+  "y": 1982,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Rosanna",
+  "a": "Toto",
+  "y": 1982,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "In the Air Tonight",
+  "a": "Phil Collins",
+  "y": 1981,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Against All Odds",
+  "a": "Phil Collins",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Invisible Touch",
+  "a": "Genesis",
+  "y": 1986,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Sledgehammer",
+  "a": "Peter Gabriel",
+  "y": 1986,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "In Your Eyes",
+  "a": "Peter Gabriel",
+  "y": 1986,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Don't You (Forget About Me)",
+  "a": "Simple Minds",
+  "y": 1985,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Summer of '69",
+  "a": "Bryan Adams",
+  "y": 1984,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Heaven",
+  "a": "Bryan Adams",
+  "y": 1984,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Total Eclipse of the Heart",
+  "a": "Bonnie Tyler",
+  "y": 1983,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I'd Do Anything for Love",
+  "a": "Meat Loaf",
+  "y": 1993,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Believe",
+  "a": "Cher",
+  "y": 1998,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Like a Prayer",
+  "a": "Madonna",
+  "y": 1989,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Material Girl",
+  "a": "Madonna",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "La Isla Bonita",
+  "a": "Madonna",
+  "y": 1986,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Billie Jean",
+  "a": "Michael Jackson",
+  "y": 1982,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Thriller",
+  "a": "Michael Jackson",
+  "y": 1982,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Beat It",
+  "a": "Michael Jackson",
+  "y": 1982,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Man in the Mirror",
+  "a": "Michael Jackson",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Purple Rain",
+  "a": "Prince",
+  "y": 1984,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "When Doves Cry",
+  "a": "Prince",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Kiss",
+  "a": "Prince",
+  "y": 1986,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "I Will Always Love You",
+  "a": "Whitney Houston",
+  "y": 1992,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I Wanna Dance with Somebody",
+  "a": "Whitney Houston",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Hero",
+  "a": "Mariah Carey",
+  "y": 1993,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "My Heart Will Go On",
+  "a": "Celine Dion",
+  "y": 1997,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Slave to Love",
+  "a": "Bryan Ferry",
+  "y": 1985,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Love Is the Drug",
+  "a": "Roxy Music",
+  "y": 1975,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Maggie May",
+  "a": "Rod Stewart",
+  "y": 1971,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Sailing",
+  "a": "Rod Stewart",
+  "y": 1975,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Piano Man",
+  "a": "Billy Joel",
+  "y": 1973,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Uptown Girl",
+  "a": "Billy Joel",
+  "y": 1983,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "We Didn't Start the Fire",
+  "a": "Billy Joel",
+  "y": 1989,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Born to Run",
+  "a": "Bruce Springsteen",
+  "y": 1975,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Dancing in the Dark",
+  "a": "Bruce Springsteen",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Thunder Road",
+  "a": "Bruce Springsteen",
+  "y": 1975,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "I'm on Fire",
+  "a": "Bruce Springsteen",
+  "y": 1984,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Free Fallin'",
+  "a": "Tom Petty",
+  "y": 1989,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "I Won't Back Down",
+  "a": "Tom Petty",
+  "y": 1989,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Jack & Diane",
+  "a": "John Mellencamp",
+  "y": 1982,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Old Time Rock and Roll",
+  "a": "Bob Seger",
+  "y": 1978,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Just What I Needed",
+  "a": "The Cars",
+  "y": 1978,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Drive",
+  "a": "The Cars",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Love Shack",
+  "a": "The B-52's",
+  "y": 1989,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Burning Down the House",
+  "a": "Talking Heads",
+  "y": 1983,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Once in a Lifetime",
+  "a": "Talking Heads",
+  "y": 1980,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Blitzkrieg Bop",
+  "a": "Ramones",
+  "y": 1976,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "London Calling",
+  "a": "The Clash",
+  "y": 1979,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "Should I Stay or Should I Go",
+  "a": "The Clash",
+  "y": 1982,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Anarchy in the U.K.",
+  "a": "Sex Pistols",
+  "y": 1976,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "I Wanna Be Sedated",
+  "a": "Ramones",
+  "y": 1978,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "Love Will Tear Us Apart",
+  "a": "Joy Division",
+  "y": 1980,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "How Soon Is Now?",
+  "a": "The Smiths",
+  "y": 1984,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Boys Don't Cry",
+  "a": "The Cure",
+  "y": 1979,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Need You Tonight",
+  "a": "INXS",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Beds Are Burning",
+  "a": "Midnight Oil",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Down Under",
+  "a": "Men at Work",
+  "y": 1981,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Don't Dream It's Over",
+  "a": "Crowded House",
+  "y": 1986,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Fast Car",
+  "a": "Tracy Chapman",
+  "y": 1988,
+  "g": "Folk",
+  "l": "int"
+ },
+ {
+  "t": "Luka",
+  "a": "Suzanne Vega",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Nothing Compares 2 U",
+  "a": "Sinéad O'Connor",
+  "y": 1990,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Take Me to Church",
+  "a": "Hozier",
+  "y": 2013,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Someone Like You",
+  "a": "Adele",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Hello",
+  "a": "Adele",
+  "y": 2015,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Rolling in the Deep",
+  "a": "Adele",
+  "y": 2010,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Back to Black",
+  "a": "Amy Winehouse",
+  "y": 2006,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Rehab",
+  "a": "Amy Winehouse",
+  "y": 2006,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Don't Know Why",
+  "a": "Norah Jones",
+  "y": 2002,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "Thinking Out Loud",
+  "a": "Ed Sheeran",
+  "y": 2014,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Perfect",
+  "a": "Ed Sheeran",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Stay with Me",
+  "a": "Sam Smith",
+  "y": 2014,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "All of Me",
+  "a": "John Legend",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Just the Way You Are",
+  "a": "Bruno Mars",
+  "y": 2010,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Uptown Funk",
+  "a": "Mark Ronson ft. Bruno Mars",
+  "y": 2014,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "Get Lucky",
+  "a": "Daft Punk",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Happy",
+  "a": "Pharrell Williams",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Somebody That I Used to Know",
+  "a": "Gotye",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Gangnam Style",
+  "a": "PSY",
+  "y": 2012,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Despacito",
+  "a": "Luis Fonsi ft. Daddy Yankee",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Shape of You",
+  "a": "Ed Sheeran",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Blinding Lights",
+  "a": "The Weeknd",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Bad Guy",
+  "a": "Billie Eilish",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Drivers License",
+  "a": "Olivia Rodrigo",
+  "y": 2021,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Dancing Queen",
+  "a": "ABBA",
+  "y": 1976,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Mamma Mia",
+  "a": "ABBA",
+  "y": 1975,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Waterloo",
+  "a": "ABBA",
+  "y": 1974,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Fernando",
+  "a": "ABBA",
+  "y": 1976,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "The Winner Takes It All",
+  "a": "ABBA",
+  "y": 1980,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Stayin' Alive",
+  "a": "Bee Gees",
+  "y": 1977,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "How Deep Is Your Love",
+  "a": "Bee Gees",
+  "y": 1977,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Night Fever",
+  "a": "Bee Gees",
+  "y": 1977,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Hot Stuff",
+  "a": "Donna Summer",
+  "y": 1979,
+  "g": "Disco",
+  "l": "int"
+ },
+ {
+  "t": "I Will Survive",
+  "a": "Gloria Gaynor",
+  "y": 1978,
+  "g": "Disco",
+  "l": "int"
+ },
+ {
+  "t": "September",
+  "a": "Earth, Wind & Fire",
+  "y": 1978,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "Boogie Wonderland",
+  "a": "Earth, Wind & Fire",
+  "y": 1979,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "Y.M.C.A.",
+  "a": "Village People",
+  "y": 1978,
+  "g": "Disco",
+  "l": "int"
+ },
+ {
+  "t": "Don't Stop 'Til You Get Enough",
+  "a": "Michael Jackson",
+  "y": 1979,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Smooth Criminal",
+  "a": "Michael Jackson",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Rhythm Nation",
+  "a": "Janet Jackson",
+  "y": 1989,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Careless Whisper",
+  "a": "George Michael",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Faith",
+  "a": "George Michael",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Wake Me Up Before You Go-Go",
+  "a": "Wham!",
+  "y": 1984,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Never Gonna Give You Up",
+  "a": "Rick Astley",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I Think We're Alone Now",
+  "a": "Tiffany",
+  "y": 1987,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Lost in Your Eyes",
+  "a": "Debbie Gibson",
+  "y": 1989,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I Don't Want to Miss a Thing",
+  "a": "Aerosmith",
+  "y": 1998,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Dream On",
+  "a": "Aerosmith",
+  "y": 1973,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Sweet Child o' Mine",
+  "a": "Guns N' Roses",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "November Rain",
+  "a": "Guns N' Roses",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Enter Sandman",
+  "a": "Metallica",
+  "y": 1991,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Nothing Else Matters",
+  "a": "Metallica",
+  "y": 1991,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Smells Like Teen Spirit",
+  "a": "Nirvana",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Come as You Are",
+  "a": "Nirvana",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Alive",
+  "a": "Pearl Jam",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Jeremy",
+  "a": "Pearl Jam",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Black Hole Sun",
+  "a": "Soundgarden",
+  "y": 1994,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Man in the Box",
+  "a": "Alice in Chains",
+  "y": 1990,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Under the Bridge",
+  "a": "Red Hot Chili Peppers",
+  "y": 1991,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Californication",
+  "a": "Red Hot Chili Peppers",
+  "y": 1999,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Creep",
+  "a": "Radiohead",
+  "y": 1992,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Karma Police",
+  "a": "Radiohead",
+  "y": 1997,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Wonderwall",
+  "a": "Oasis",
+  "y": 1995,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Don't Look Back in Anger",
+  "a": "Oasis",
+  "y": 1995,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Song 2",
+  "a": "Blur",
+  "y": 1997,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Common People",
+  "a": "Pulp",
+  "y": 1995,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Bitter Sweet Symphony",
+  "a": "The Verve",
+  "y": 1997,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Yellow",
+  "a": "Coldplay",
+  "y": 2000,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "The Scientist",
+  "a": "Coldplay",
+  "y": 2002,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Viva la Vida",
+  "a": "Coldplay",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Chasing Cars",
+  "a": "Snow Patrol",
+  "y": 2006,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Somewhere Only We Know",
+  "a": "Keane",
+  "y": 2004,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Starlight",
+  "a": "Muse",
+  "y": 2006,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Uprising",
+  "a": "Muse",
+  "y": 2009,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Every You Every Me",
+  "a": "Placebo",
+  "y": 1999,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Stupid Girl",
+  "a": "Garbage",
+  "y": 1996,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Don't Speak",
+  "a": "No Doubt",
+  "y": 1996,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Zombie",
+  "a": "The Cranberries",
+  "y": 1994,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Bring Me to Life",
+  "a": "Evanescence",
+  "y": 2003,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "In the End",
+  "a": "Linkin Park",
+  "y": 2000,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Basket Case",
+  "a": "Green Day",
+  "y": 1994,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "Good Riddance (Time of Your Life)",
+  "a": "Green Day",
+  "y": 1997,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "American Idiot",
+  "a": "Green Day",
+  "y": 2004,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Pretty Fly (for a White Guy)",
+  "a": "The Offspring",
+  "y": 1998,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "Fat Lip",
+  "a": "Sum 41",
+  "y": 2001,
+  "g": "Punk",
+  "l": "int"
+ },
+ {
+  "t": "Welcome to the Black Parade",
+  "a": "My Chemical Romance",
+  "y": 2006,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "I Write Sins Not Tragedies",
+  "a": "Panic! at the Disco",
+  "y": 2005,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Sugar, We're Goin Down",
+  "a": "Fall Out Boy",
+  "y": 2005,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Misery Business",
+  "a": "Paramore",
+  "y": 2007,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Stressed Out",
+  "a": "Twenty One Pilots",
+  "y": 2015,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Radioactive",
+  "a": "Imagine Dragons",
+  "y": 2012,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Believer",
+  "a": "Imagine Dragons",
+  "y": 2017,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Mr. Brightside",
+  "a": "The Killers",
+  "y": 2003,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Somebody Told Me",
+  "a": "The Killers",
+  "y": 2004,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Sex on Fire",
+  "a": "Kings of Leon",
+  "y": 2008,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "I Bet You Look Good on the Dancefloor",
+  "a": "Arctic Monkeys",
+  "y": 2005,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "La Vie en rose",
+  "a": "Édith Piaf",
+  "y": 1947,
+  "g": "Chanson",
+  "l": "int"
+ },
+ {
+  "t": "Non, je ne regrette rien",
+  "a": "Édith Piaf",
+  "y": 1960,
+  "g": "Chanson",
+  "l": "int"
+ },
+ {
+  "t": "La Bohème",
+  "a": "Charles Aznavour",
+  "y": 1965,
+  "g": "Chanson",
+  "l": "int"
+ },
+ {
+  "t": "Hier encore",
+  "a": "Charles Aznavour",
+  "y": 1964,
+  "g": "Chanson",
+  "l": "int"
+ },
+ {
+  "t": "La Marseillaise",
+  "a": "Tradizionale",
+  "y": 1792,
+  "g": "Inno",
+  "l": "int"
+ }
+]

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07071a">
+<meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Funziona in ogni browser.">
+<title>PALCO — Karaoke Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="stage-bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<!-- ============ SCHERMATA LIBRERIA ============ -->
+<section id="screen-home" class="screen active">
+  <header class="topbar">
+    <div class="logo"><span class="logo-ico">🎤</span> PALCO <span class="logo-sub">Karaoke Studio</span></div>
+    <div class="top-actions">
+      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">🔄 Aggiorna</button>
+      <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Canta come un professionista.</h1>
+    <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
+       tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
+  </div>
+
+  <div class="card sync-banner">
+    <div>
+      <h2>✨ Auto-Karaoke Lab</h2>
+      <p>Carica una canzone <b>cantata</b> e trasformala in karaoke: <b>riduzione voce</b> (tira fuori l'instrumentale),
+         <b>allineamento automatico del testo</b> (analisi degli onsets vocali) oppure <b>tap guidato</b> battendo le righe a tempo. Il .lrc generato è pronto per il player.</p>
+    </div>
+    <button id="btn-open-sync" class="btn primary">Apri il Lab →</button>
+  </div>
+
+  <div class="card sync-banner catalog-banner">
+    <div>
+      <h2>📚 Catalogo 2.386 brani</h2>
+      <p><b>1.857 italiani + 500 internazionali + 29 extra</b>. Cerca un brano: la <b>base MIDI senza voce</b>
+         è un vero file <b>.kar</b> (1.559 basi verificate, con musica e testo) che il browser suona con il
+         <b>banco GM</b>, con testo sincronizzato parola per parola; in alternativa il <b>testo</b> arriva da internet.
+         Puoi anche <b>scaricare il file .kar</b>.</p>
+    </div>
+    <button id="btn-open-catalog" class="btn primary">Apri il catalogo →</button>
+  </div>
+
+  <div class="home-grid">
+    <div class="card dropzone" id="dropzone" tabindex="0">
+      <div class="dz-inner">
+        <div class="dz-icon">🎵</div>
+        <h2>Trascina qui i file</h2>
+        <p>Audio (<code>.mp3 .wav .ogg .m4a .flac</code>), MIDI (<code>.kar .mid</code>), video (<code>.mp4 .webm</code>), CD+G (<code>.cdg .bin</code>) e testo (<code>.lrc .srt .vtt</code>)<br>Track note (<code>.txt</code>, opzionale)</p>
+        <div class="dz-buttons">
+          <button id="btn-pick-audio" class="btn">🎵 Audio</button>
+          <button id="btn-pick-lyrics" class="btn">📝 Testo .lrc</button>
+          <button id="btn-pick-pitch" class="btn">🎯 Track note</button>
+        </div>
+        <div id="loaded-files" class="chips"></div>
+      </div>
+    </div>
+
+    <div class="card demo-card">
+      <h2>🎼 Demo inclusa</h2>
+      <div class="demo-title">Luce nella Notte</div>
+      <div class="demo-artist">Palco Studio · canzone originale con track note per il punteggio</div>
+      <button id="btn-demo" class="btn primary big-cta">▶ Avvia la demo</button>
+      <div id="demo-status" class="demo-status"></div>
+      <p class="hint">Nessun file richiesto: la demo viene sintetizzata dal browser.</p>
+    </div>
+
+    <div class="card library-card">
+      <h2>📚 Libreria recente</h2>
+      <ul id="recent-list" class="recent-list"></ul>
+      <p class="hint">Le canzoni recenti vengono ricaricate ri-selezionando il file audio.</p>
+    </div>
+  </div>
+
+  <section class="card formats">
+    <h2>📖 Formati supportati</h2>
+    <div class="fmt-cols">
+      <div>
+        <h3>Testo: .lrc · .srt · .vtt</h3>
+        <pre>[ti:Titolo]
+[ar:Artista]
+[00:12.50]Prima riga
+[00:18.00]&lt;00:18.00&gt;Eva&lt;00:18.80&gt;ry &lt;00:19.60&gt;word</pre>
+        <p>I tag <code>&lt;mm:ss.xx&gt;</code> abilitano il riempimento parola-per-parola.
+          Sono accettati anche i sottotitoli <b>.srt</b> e <b>.vtt</b> (convertiti automaticamente).</p>
+      </div>
+      <div>
+        <h3>Track note (punteggio)</h3>
+        <pre># inizio fine nota (secondi)
+2.50 3.00 60
+3.00 3.50 64
+3.50 4.00 67</pre>
+        <p>Nota in MIDI (60 = Do4) o nome (<code>C4</code>, <code>La3</code>, <code>Sol#4</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card formats">
+    <h2>🎹 File .kar / .mid (MIDI karaoke)</h2>
+    <p>Trascina un <code>.kar</code>/<code>.mid</code> tra i file audio: viene <b>riprodotto con un banco strumenti General MIDI</b>
+      (piano, archi, chitarra, batteria…) e il <b>testo sincronizzato</b> contenuto nel file viene letto automaticamente.
+      Le note del file diventano anche la <b>track per il punteggio</b> dell'intonazione.
+      Il pulsante <b>⬇ .kar</b> nel player <b>esporta</b> il brano corrente come vero file karaoke MIDI
+      (testo + melodia guida), apribile in VanBasco, Karafun e simili.</p>
+  </section>
+
+  <section class="card formats">
+    <h2>🎬 Video karaoke e CD+G</h2>
+    <p>Associa al brano un <b>video karaoke</b> (<code>.mp4</code> · <code>.webm</code>): viene mostrato come sfondo
+      del palco, sincronizzato con la riproduzione (audio del video a scelta, oppure muto se preferisci la tua base).
+      Con <b>MP3+G</b> trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code>: il browser decodifica la
+      <b>grafica CD+G</b> (testi a colori anni 80/90) e la disegna sul palco, sincronizzata col brano.
+      Utile per le basi MIDI scaricate dai siti di karaoke italiani.</p>
+  </section>
+
+  <footer class="foot">PALCO gira interamente nel browser: nessun upload, nessun server. 🎶</footer>
+</section>
+
+<!-- ============ SCHERMATA PLAYER ============ -->
+<section id="screen-player" class="screen">
+  <header class="topbar">
+    <button id="btn-back" class="btn ghost">← Libreria</button>
+    <div class="now-song">
+      <div id="now-title" class="now-title">—</div>
+      <div id="now-artist" class="now-artist">—</div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-panel" class="btn ghost" title="Pannello impostazioni">🎛️</button>
+      <button id="btn-mic" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
+      <button id="btn-full" class="btn ghost" title="Schermo intero">⛶</button>
+    </div>
+  </header>
+
+  <div class="player-main">
+    <div class="lyrics-stage" id="lyrics-stage">
+      <canvas id="viz"></canvas>
+      <canvas id="rec-canvas" width="1280" height="720" aria-hidden="true"></canvas>
+      <canvas id="video-fx" width="1280" height="720" aria-hidden="true" hidden></canvas>
+      <video id="vid" playsinline preload="metadata" crossorigin="anonymous" hidden></video>
+      <div id="face" class="face" aria-hidden="true" hidden>
+        <svg viewBox="0 0 200 220" class="face-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="fgSkin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#f0a86a"/>
+            </linearGradient>
+            <linearGradient id="fgHair" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff3d8a"/><stop offset="1" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <!-- capelli anni 80 -->
+          <path d="M100 6 C 40 6 22 46 30 84 C 18 70 14 96 26 104 C 12 118 26 132 40 128 C 36 150 62 150 74 140 L126 140 C 138 150 164 150 160 128 C 174 132 188 118 174 104 C 186 96 182 70 170 84 C 178 46 160 6 100 6 Z" fill="url(#fgHair)"/>
+          <!-- viso -->
+          <ellipse cx="100" cy="118" rx="62" ry="74" fill="url(#fgSkin)" stroke="#3a0d2a" stroke-width="3"/>
+          <!-- occhi -->
+          <g id="face-eyes">
+            <path d="M64 104 q12 -12 24 0" fill="none" stroke="#2b0a1e" stroke-width="4" stroke-linecap="round"/>
+            <path d="M112 104 q12 -12 24 0" fill="none" stroke="#2b0a1e" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <!-- sopracciglia -->
+          <path d="M60 88 q14 -8 28 0" fill="none" stroke="#7a2b12" stroke-width="4" stroke-linecap="round"/>
+          <path d="M112 88 q14 -8 28 0" fill="none" stroke="#7a2b12" stroke-width="4" stroke-linecap="round"/>
+          <!-- naso -->
+          <path d="M100 118 q-6 12 0 16" fill="none" stroke="#c97b3f" stroke-width="4" stroke-linecap="round"/>
+          <!-- bocca che canta -->
+          <g id="face-mouth">
+            <ellipse id="mouth" cx="100" cy="160" rx="26" ry="10" fill="#5b1030" stroke="#2b0a1e" stroke-width="3"/>
+            <ellipse id="tongue" cx="100" cy="164" rx="14" ry="4" fill="#ff6b8b"/>
+          </g>
+          <!-- guance -->
+          <circle cx="62" cy="140" r="8" fill="#ff9d9d" opacity="0.5"/>
+          <circle cx="138" cy="140" r="8" fill="#ff9d9d" opacity="0.5"/>
+          <!-- cuffia -->
+          <path d="M40 78 a62 74 0 0 1 120 0" fill="none" stroke="#22d3ee" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+          <rect x="24" y="70" width="18" height="30" rx="8" fill="#ff3d8a" stroke="#2b0a1e" stroke-width="3"/>
+          <rect x="158" y="70" width="18" height="30" rx="8" fill="#ff3d8a" stroke="#2b0a1e" stroke-width="3"/>
+        </svg>
+      </div>
+      <div id="applause" class="applause" aria-hidden="true">
+        <div class="applause-label">👏 Applausi</div>
+        <div class="applause-bar"><div id="applause-fill"></div><div id="applause-peak"></div></div>
+        <div id="applause-val" class="applause-val">0</div>
+      </div>
+      <div id="rec-hud" class="rec-hud" aria-hidden="true"><span class="rec-dot"></span> REC <span id="rec-time">0:00</span></div>
+      <div class="lyrics">
+        <div class="lyr-slot prev" id="lyr-prev"></div>
+        <div class="lyr-slot current" id="lyr-current"></div>
+        <div class="lyr-slot next" id="lyr-next"></div>
+      </div>
+      <div id="sing-feedback" class="sing-feedback"></div>
+      <div id="countdown" class="countdown" aria-hidden="true"></div>
+    </div>
+
+    <aside class="side-panel" id="side-panel">
+      <button id="btn-panel-close" class="panel-close" title="Chiudi pannello" aria-label="Chiudi pannello">✕</button>
+      <div class="panel-card">
+        <div class="pw-title">🎤 Voce</div>
+        <label class="check"><input type="radio" name="voice" id="voice-orig" checked> Originale</label>
+        <label class="check"><input type="radio" name="voice" id="voice-karaoke"> Karaoke (riduci voce)</label>
+        <label class="check"><input type="radio" name="voice" id="voice-acap"> Acappella (solo voce)</label>
+        <p class="hint">La riduzione voce usa il trattamento mid/side: funziona con i brani stereo (la voce al centro viene annullata).</p>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">🎯 Intonazione live</div>
+        <div class="pw-note">
+          <div><span>Target</span><b id="pw-target">—</b></div>
+          <div><span>Tua</span><b id="pw-yours">—</b></div>
+        </div>
+        <div class="cents-meter"><div class="cents-zone"></div><div class="cents-needle" id="cents-needle"></div></div>
+        <div class="pw-stats">
+          <div><span>Punteggio</span><b id="pw-score">0</b></div>
+          <div><span>Combo</span><b id="pw-combo">0</b></div>
+          <div><span>Precisione</span><b id="pw-acc">—</b></div>
+        </div>
+        <label class="check"><input type="checkbox" id="ctl-score" checked> Punteggio live</label>
+        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
+        <label class="check"><input type="checkbox" id="ctl-echo"> Eco sul monitor</label>
+        <p class="hint">🎧 Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">🎬 Video e grafica</div>
+        <label class="check"><input type="checkbox" id="ctl-video-mute" checked> Silenzia il video</label>
+        <label class="slider-label" for="ctl-video-op">Opacità grafica <span class="val" id="val-video-op">95%</span></label>
+        <input type="range" id="ctl-video-op" min="20" max="100" value="95">
+        <button id="btn-clear-video" class="btn ghost small">✕ Togli video / CD+G</button>
+        <p class="hint">Se associ un video karaoke (MP4/WebM) o un file <b>CD+G</b>, l'immagine viene mostrata dietro i testi.
+          <b>MP3+G</b>: trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code> — la grafica parte col brano.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">🎛️ Regolazioni</div>
+        <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
+        <input type="range" id="ctl-volume" min="0" max="100" value="90">
+        <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
+        <input type="range" id="ctl-tempo" min="60" max="140" value="100">
+        <label class="slider-label">Tonalità <span class="val" id="val-key">0</span></label>
+        <input type="range" id="ctl-key" min="-6" max="6" value="0" step="1">
+        <label class="slider-label">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
+        <input type="range" id="ctl-offset" min="-1000" max="1000" step="20" value="0">
+        <label class="slider-label">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
+        <input type="range" id="ctl-scale" min="90" max="110" step="1" value="100">
+        <p class="hint">La scala corregge una deriva progressiva (se le parole scivolano sempre di più). Il ritardo sposta tutto insieme.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">🎆 Palco live</div>
+        <label class="slider-label" for="ctl-viz">Visualizzatore</label>
+        <select id="ctl-viz" class="text-input">
+          <option value="bars">Spettro a barre</option>
+          <option value="circle">Spettro circolare</option>
+          <option value="wave">Onde / oscilloscopio</option>
+          <option value="lights">Luci da palco</option>
+          <option value="face">Faccia che canta</option>
+        </select>
+        <label class="slider-label" for="ctl-fx">Effetto video</label>
+        <select id="ctl-fx" class="text-input">
+          <option value="none">Normale</option>
+          <option value="neon">Neon anni 80</option>
+          <option value="vhs">VHS anni 90</option>
+          <option value="bw">Bianco e nero</option>
+          <option value="pop">Pop colorato</option>
+          <option value="night">Notte / bagliori</option>
+        </select>
+        <label class="check"><input type="checkbox" id="ctl-applause"> Applausometro</label>
+        <div class="row-flex">
+          <button id="btn-photo" class="btn small">📸 Foto</button>
+          <button id="btn-rec" class="btn small">⏺ Registra video</button>
+        </div>
+        <p class="hint">⏺ La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. 📸 La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="player-bar">
+    <div class="progress" id="progress">
+      <div class="progress-fill" id="progress-fill"></div>
+      <div class="progress-knob" id="progress-knob"></div>
+    </div>
+    <div class="player-row">
+      <div class="time-row"><span id="time-cur">0:00</span><span class="sep">/</span><span id="time-tot">0:00</span></div>
+      <div class="controls">
+        <button id="btn-rew" class="cbtn" title="Ricomincia (R)">⏮</button>
+        <button id="btn-play" class="cbtn big" title="Play / Pausa (Spazio)">▶</button>
+        <button id="btn-stop" class="cbtn" title="Stop">⏹</button>
+      </div>
+      <div class="bar-actions">
+        <button id="btn-download-lrc" class="btn ghost small">⬇ Testo</button>
+        <button id="btn-download-kar" class="btn ghost small" title="Esporta come file .kar (MIDI karaoke)">⬇ .kar</button>
+        <button id="btn-open-video" class="btn ghost small" title="Associa un video karaoke o una grafica CD+G">🎬 Video / CD+G</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="song-intro" class="song-intro hide" aria-hidden="true">
+    <div class="intro-inner">
+      <div class="intro-kicker">🎤 PALCO</div>
+      <div class="intro-title" id="intro-title"></div>
+      <div class="intro-artist" id="intro-artist"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCHERMATA AUTO-KARAOKE LAB ============ -->
+<section id="screen-sync" class="screen">
+  <header class="topbar">
+    <button id="btn-sync-back" class="btn ghost">← Libreria</button>
+    <div class="now-song">
+      <div class="now-title">✨ Auto-Karaoke Lab</div>
+      <div class="now-artist">Da una canzone cantata a karaoke: analisi, riduzione voce, allineamento testo</div>
+    </div>
+    <div class="top-actions"></div>
+  </header>
+
+  <div class="sync-main">
+    <div class="card">
+      <h2>1 · Brano cantato</h2>
+      <div class="row-flex">
+        <button id="sync-pick-audio" class="btn">🎵 Scegli brano</button>
+        <span id="sync-audio-name" class="chip missing">nessun file</span>
+      </div>
+      <div id="sync-analysis" class="sync-status">Carica un brano per analizzare voci e battiti.</div>
+      <h2>2 · Testo</h2>
+      <div class="row-flex wrap">
+        <input id="sync-artist" class="text-input" type="text" placeholder="Artista" autocomplete="off">
+        <input id="sync-title" class="text-input" type="text" placeholder="Titolo" autocomplete="off">
+        <button id="sync-fetch" class="btn">🌐 Scarica testo da internet</button>
+      </div>
+      <p class="hint">Cerca il testo in rete (lyrics.ovh): basta il titolo, ma con <b>artista + titolo</b> è molto più preciso.
+        Oppure incolla il testo qui sotto: <b>una riga per verso</b>, nell'ordine in cui viene cantato.</p>
+      <textarea id="sync-lyrics" rows="9" placeholder="Prima riga del testo&#10;Seconda riga&#10;Terza riga&#10;…"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>3 · Allinea il testo</h2>
+      <div class="row-flex wrap">
+        <button id="sync-auto" class="btn primary">✨ Allineamento automatico</button>
+        <button id="sync-tap-start" class="btn">👆 Tap guidato</button>
+      </div>
+      <p class="hint">Automatico: rileva i segmenti vocali e distribuisce le parole sulle singole note.
+        Tap guidato: ascolti il brano e premi <b>TAP</b> all'inizio di ogni riga, poi perfezioni il risultato.</p>
+      <div id="sync-tap-panel" hidden>
+        <button id="sync-tap-btn" class="btn primary big-cta">👆 TAP — inizia la riga</button>
+        <div class="row-flex" style="margin-top:10px">
+          <button id="sync-tap-undo" class="btn ghost small">↩ Annulla tap</button>
+          <button id="sync-tap-end" class="btn ghost small">⏹ Fine</button>
+        </div>
+        <div id="sync-tap-status" class="sync-status"></div>
+      </div>
+      <div id="sync-result" class="sync-status"></div>
+    </div>
+
+    <div class="card">
+      <h2>4 · Risultato</h2>
+      <pre id="sync-lrc">Il testo .lrc generato apparirà qui.</pre>
+      <div class="row-flex wrap">
+        <button id="sync-use" class="btn primary" disabled>▶ Cantala ora</button>
+        <button id="sync-download" class="btn ghost" disabled>⬇ Scarica .lrc</button>
+        <button id="sync-download-kar" class="btn ghost" disabled title="Esporta come file .kar (MIDI karaoke)">⬇ .kar</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCHERMATA CATALOGO ============ -->
+<section id="screen-catalog" class="screen">
+  <header class="topbar">
+    <button id="btn-catalog-back" class="btn ghost">← Libreria</button>
+    <div class="now-song">
+      <div class="now-title">📚 Catalogo brani</div>
+      <div class="now-artist" id="catalog-count">1.857 italiani + 500 internazionali + 29 extra</div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-catalog-refresh" class="btn ghost" title="Ricarica il catalogo">↻</button>
+    </div>
+  </header>
+
+  <div class="catalog-main">
+    <div class="card catalog-tools">
+      <input id="catalog-search" class="text-input" type="search" placeholder="Cerca titolo o artista…">
+      <div class="row-flex">
+        <label class="check"><input type="radio" name="lang" id="lang-all" checked> Tutti</label>
+        <label class="check"><input type="radio" name="lang" id="lang-ita"> 🇮🇹 Italiani</label>
+        <label class="check"><input type="radio" name="lang" id="lang-int"> 🌍 Internazionali</label>
+        <label class="check"><input type="radio" name="lang" id="lang-extra"> 🎁 Varie / Extra</label>
+        <label class="check"><input type="checkbox" id="ctl-all"> Mostra anche i brani senza base</label>
+      </div>
+      <div id="catalog-status" class="sync-status">Caricamento catalogo…</div>
+      <p class="hint">I brani con il badge <b>base MIDI</b> usano una base <b>.kar</b>
+        (senza voce, con musica e testo sincronizzato) verificata brano per brano. Per gli altri
+        carica il tuo <code>.kar</code>/<code>.mid</code> con il pulsante <b>Apri brano</b>.</p>
+    </div>
+    <div class="card">
+      <ul id="catalog-list" class="catalog-list"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODALE RISULTATO ============ -->
+<div id="modal-results" class="modal">
+  <div class="modal-card">
+    <h2>🎤 Risultato</h2>
+    <div class="stars" id="res-stars">★★★</div>
+    <div class="res-grid">
+      <div>Precisione</div><b id="res-acc">—</b>
+      <div>Punteggio</div><b id="res-score">—</b>
+      <div>Combo massima</div><b id="res-combo">—</b>
+      <div>Note centrate</div><b id="res-notes">—</b>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-retry" class="btn primary">🔁 Riprova</button>
+      <button id="btn-tolibrary" class="btn ghost">Torna alla libreria</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<input type="file" id="file-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm,.kar,.mid,.midi,.cdg,.bin" hidden>
+<input type="file" id="file-lyrics" accept=".lrc,.txt,.text,text/plain" hidden>
+<input type="file" id="file-pitch" accept=".txt,.json,.pitch,text/plain" hidden>
+<input type="file" id="file-sync-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden>
+<input type="file" id="file-video" accept="video/*,.mp4,.webm,.mkv,.avi,.cdg,.bin" hidden>
+
+<script src="js/lrc.js"></script>
+<script src="js/pitch.js"></script>
+<script src="js/player.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/sf2.js"></script>
+<script src="js/subs.js"></script>
+<script src="js/cdg.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
