@@ -205,10 +205,12 @@
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
         S.limiter.threshold.value = -3;
-        S.limiter.knee.value = 2;
-        S.limiter.ratio.value = 16;
-        S.limiter.attack.value = 0.001;
-        S.limiter.release.value = 0.2;
+        S.limiter.knee.value = 4;
+        S.limiter.ratio.value = 10;
+        /* attacco non troppo rapido: un limitatore "secco" (1 ms) introduce
+           distorsione e bombance sulle transizioni, percepite come grana */
+        S.limiter.attack.value = 0.004;
+        S.limiter.release.value = 0.25;
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
@@ -1776,6 +1778,14 @@
     } catch (e) { toast('Foto non disponibile: ' + e.message, 3000); }
   }
 
+  /* aggiorna entrambi i pulsanti registrazione (pannello + alto) */
+  function aggRecBtn() {
+    const on = !!S.live.rec;
+    const a = $('btn-rec'), b = $('btn-rec2');
+    if (a) a.textContent = on ? '⏹ Ferma' : '⏺ Registra video';
+    if (b) { b.textContent = on ? '⏹ Ferma' : '⏺ Registra'; b.classList.toggle('on', on); }
+  }
+
   function toggleRec() {
     if (S.live.rec) { stopRec(); return; }
     const rc = $('rec-canvas');
@@ -1808,7 +1818,7 @@
     S.live.rec = { rec, chunks, start: Date.now(), timer: null };
     try { rec.start(500); } catch (e) { S.live.rec = null; toast('Registrazione non avviata: ' + e.message, 3600); return; }
     $('rec-hud').hidden = false;
-    $('btn-rec').textContent = '⏹ Ferma';
+    aggRecBtn();
     S.live.rec.timer = setInterval(() => {
       const el = $('rec-time');
       if (el) el.textContent = fmtTime((Date.now() - S.live.rec.start) / 1000);
@@ -1822,7 +1832,7 @@
     if (r.timer) clearInterval(r.timer);
     try { if (r.rec.state !== 'inactive') r.rec.stop(); } catch (e) {}
     $('rec-hud').hidden = true;
-    $('btn-rec').textContent = '⏺ Registra video';
+    aggRecBtn();
     S.live.rec = null;
   }
 
@@ -1986,6 +1996,9 @@
     $('ctl-applause').onchange = e => toggleApplause(e.target.checked);
     $('btn-photo').onclick = scattaFoto;
     $('btn-rec').onclick = toggleRec;
+    /* pulsanti rapidi in alto: stesse funzioni, subito visibili */
+    const bRec2 = $('btn-rec2'); if (bRec2) bRec2.onclick = toggleRec;
+    const bFoto2 = $('btn-photo2'); if (bFoto2) bFoto2.onclick = scattaFoto;
 
     $('btn-download-lrc').onclick = () => {
       if (!S.song) return;
@@ -2142,6 +2155,7 @@
   /* ---------------- avvio ---------------- */
   function init() {
     bind();
+    chiudiPanel();          // palco a tutto schermo: il pannello si apre con 🎛️
     renderPending();
     buildRecent();
     showScreen('home');
@@ -2151,7 +2165,7 @@
       window.addEventListener('load', () => {
         /* la query ?v= costringe il browser a scaricare il service worker
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v13').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v14').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }

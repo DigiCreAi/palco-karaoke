@@ -1,7 +1,7 @@
 /* PALCO — service worker: cache offline per l'installazione PWA */
 'use strict';
 
-const CACHE = 'palco-gh-1';
+const CACHE = 'palco-gh-2';
 const ASSETS = [
   '.',
   'index.html',

@@ -172,7 +172,20 @@ const SF2 = (() => {
          e i fruscii che un doppio compressore introduceva). */
       this.bus = ctx.createGain();
       this.bus.gain.value = 0.9;
-      this.bus.connect(this.out);
+      /* pulizia del segnale: taglio dei molli/continua (rumore di fondo,
+         derive di intonazione) e dei soprasuoni generati dal ricampionamento.
+         Filtri dolci, non cambiano il suono: tolgono solo il "grezzo". */
+      this.hp = ctx.createBiquadFilter();
+      this.hp.type = 'highpass';
+      this.hp.frequency.value = 32;
+      this.hp.Q.value = 0.4;
+      this.lp = ctx.createBiquadFilter();
+      this.lp.type = 'lowpass';
+      this.lp.frequency.value = 16500;
+      this.lp.Q.value = 0.4;
+      this.bus.connect(this.hp);
+      this.hp.connect(this.lp);
+      this.lp.connect(this.out);
       this.comp = null;
 
       this.sf = null;
@@ -269,6 +282,9 @@ const SF2 = (() => {
       }
     }
 
+    /* Ricampionamento con interpolazione cubica (Catmull-Rom): la vecchia
+       interpolazione lineare lasciava "scalini" che aggiungevano grana e
+       immagini speculari, soprattutto sui campioni a 12000/22050 Hz. */
     _resample(int16, nativeRate) {
       const ctxRate = this.ctx.sampleRate || 44100;
       const ratio = nativeRate / ctxRate;
@@ -276,14 +292,19 @@ const SF2 = (() => {
       const out = this.ctx.createBuffer(1, outLen, ctxRate);
       const d = out.getChannelData(0);
       const inv = 1 / 32768;
-      const last = int16.length - 1;
+      const n = int16.length;
+      if (!n) return out;
+      const at = i => int16[(i < 0) ? 0 : (i >= n ? n - 1 : i)];
       for (let i = 0; i < outLen; i++) {
         const p = i * ratio;
         const i0 = Math.floor(p);
         const f = p - i0;
-        const a = int16[i0] || 0;
-        const b = (i0 < last) ? int16[i0 + 1] : a;
-        d[i] = (a + (b - a) * f) * inv;
+        const y0 = at(i0 - 1), y1 = at(i0), y2 = at(i0 + 1), y3 = at(i0 + 2);
+        const a = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
+        const b = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
+        const c = -0.5 * y0 + 0.5 * y2;
+        const v = ((a * f + b) * f + c) * f + y1;
+        d[i] = v * inv;
       }
       return out;
     }
