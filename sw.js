@@ -82,7 +82,10 @@ self.addEventListener('fetch', e => {
   try { path = new URL(e.request.url).pathname; } catch (err) { /* noop */ }
   /* i file dell'interfaccia vanno preferiti dalla rete: così un aggiornamento
      si vede subito, senza attendere che scada la cache */
-  const critico = /(\/index\.html|\/sw\.js|\/js\/app\.js|\/css\/style\.css|\/manifest\.webmanifest)$/.test(path);
+  /* i file dell'interfaccia e degli script vanno preferiti dalla rete: così un
+     aggiornamento si vede subito, senza attendere che scadi la cache (evita di
+     restare con una versione vecchia di uno script, es. il suono) */
+  const critico = /(\/index\.html|\/sw\.js|\/js\/|\/css\/|\/manifest\.webmanifest)$/.test(path);
   if (critico) {
     e.respondWith(
       fetch(e.request).then(resp => {

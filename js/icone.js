@@ -42,6 +42,18 @@
     back: L('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
     info: L('<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1"/>'),
     cerca: L('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+    su: L('<circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="M8.5 11.5L12 8l3.5 3.5"/>'),
+    giu: L('<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8.5 12.5L12 16l3.5-3.5"/>'),
+    cestino: L('<path d="M4.5 6.5h15"/><path d="M9 6.5V4.5h6v2"/><path d="M6.5 6.5l1 13h9l1-13"/><path d="M10 10v6M14 10v6"/>'),
+    mondo: L('<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/><path d="M12 3.4c2.6 2.4 3.9 5.3 3.9 8.6s-1.3 6.2-3.9 8.6c-2.6-2.4-3.9-5.3-3.9-8.6S9.4 5.8 12 3.4z"/>'),
+    scintilla: F('<path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6-5.6-1.9 5.6-1.9z"/><path d="M18.5 15.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/>'),
+    mano: L('<path d="M8 12V5.8a1.6 1.6 0 0 1 3.2 0V11"/><path d="M11.2 11V4.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M14.4 11.2V6.4a1.6 1.6 0 0 1 3.2 0V14a6 6 0 0 1-6 6h-1.2a6 6 0 0 1-4.8-2.4l-2.6-3.5a1.6 1.6 0 0 1 2.4-2.1L8 13.4"/>'),
+    annulla: L('<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H15a5 5 0 0 1 0 10h-3"/>'),
+    refresh: L('<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/>'),
+    musica: L('<path d="M9 18.2a3 3 0 1 1-2-2.83V5.4l10-2.2v11.5"/><circle cx="7" cy="18.2" r="2.4"/><circle cx="17" cy="15.2" r="2.4"/>'),
+    testo: L('<path d="M5 6h14M5 10.5h14M5 15h9"/>'),
+    bersaglio: L('<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/>'),
+    ingranaggio: L('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
   };
 
   /* pulsanti che mostrano SOLO l'icona */
@@ -57,6 +69,10 @@
     'btn-panel': 'panel',
     'btn-panel-close': 'close',
     'btn-close': 'close',
+    'btn-vote-up': 'su',
+    'btn-vote-down': 'giu',
+    'btn-catalog-refresh': 'refresh',
+    'sync-tap-btn': 'mano',
   };
 
   /* pulsanti con icona + testo: il testo viene ridisegnato accanto all'icona */
@@ -101,6 +117,24 @@
     'sh-verse': 'repeat',
     'sh-theme': 'luna',
     'sh-close': 'close',
+    'btn-update-app': 'refresh',
+    'btn-open-sync': 'nota',
+    'btn-pick-audio': 'musica',
+    'btn-pick-lyrics': 'testo',
+    'btn-pick-pitch': 'bersaglio',
+    'btn-clear-video': 'close',
+    'btn-vota': 'vota',
+    'sync-pick-audio': 'musica',
+    'sync-fetch': 'mondo',
+    'sync-auto': 'scintilla',
+    'sync-tap-start': 'mano',
+    'sync-tap-undo': 'annulla',
+    'sync-download': 'download',
+    'sync-download-kar': 'download',
+    'btn-serata-clear': 'cestino',
+    'btn-serata-close': 'close',
+    'btn-tolibrary': 'libro',
+    'btn-demo': 'play',
   };
 
   /* toglie l'eventuale emoji iniziale dal testo di un pulsante */
@@ -122,9 +156,42 @@
     el.classList.add('ico');
   }
 
+  /* pulsanti con testo + HTML interno (es. contatori): icona davanti */
+  const PREFIX = { 'btn-coda': 'coda', 'btn-coda-2': 'coda' };
+  function prefix(id, nome) {
+    const el = $(id);
+    if (!el || !ICONE[nome]) return;
+    const wrap = document.createElement('span');
+    wrap.innerHTML = ICONE[nome];
+    const svg = wrap.firstChild;
+    if (!svg) return;
+    el.insertBefore(svg, el.firstChild);
+    el.classList.add('ico');
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3 && n.nodeValue && n.nodeValue.trim()) {
+        n.nodeValue = n.nodeValue.replace(EMOJI, '');
+        break;
+      }
+    }
+  }
+
+  /* ultima passata: toglie ogni emoji rimasta nei pulsanti */
+  function pulisciTutti() {
+    const sel = '.btn, .quickbtn, .cbtn, .sheet-item, .panel-close, .theme-toggle';
+    document.querySelectorAll(sel).forEach(el => {
+      if (el.querySelector('svg')) return;
+      const t = el.textContent || '';
+      if (EMOJI.test(t)) {
+        el.textContent = t.replace(EMOJI, '').replace(/\s{2,}/g, ' ').trim();
+      }
+    });
+  }
+
   function applica() {
     for (const id in PURO) puro(id, PURO[id]);
     for (const id in MISTO) misto(id, MISTO[id]);
+    for (const id in PREFIX) prefix(id, PREFIX[id]);
+    pulisciTutti();
   }
 
   window.ICONE = { svg, puro, misto, applica, ICONE };

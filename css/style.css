@@ -472,8 +472,9 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
 #viz.fx-pop { filter: saturate(2.4) contrast(1.05); }
 #viz.fx-night { filter: brightness(.92) saturate(1.35) hue-rotate(180deg); }
 
-.face { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: clamp(240px, 42vh, 420px); pointer-events: none; opacity: .55; z-index: 0; filter: drop-shadow(0 6px 30px rgba(36,91,255,.45)); transition: opacity .25s ease, transform .25s ease; }
-.face-svg { display: block; width: 100%; height: auto; }
+.face { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: clamp(240px, 42vh, 420px); pointer-events: none; opacity: .9; z-index: 1; transition: opacity .25s ease, transform .25s ease; }
+/* faccia solo a contorni neon: bagliore dietro le linee */
+.face-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 7px rgba(34,211,238,.55)) drop-shadow(0 0 22px rgba(255,61,138,.30)); }
 .face[hidden] { display: none; }
 #mouth { transition: ry .07s linear; }
 

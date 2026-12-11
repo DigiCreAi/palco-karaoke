@@ -648,8 +648,12 @@
     const open = Math.max(0.05, Math.min(1, S.live.faceOpen));
     const mouth = document.getElementById('mouth');
     const tongue = document.getElementById('tongue');
-    if (mouth) mouth.setAttribute('ry', (4 + 14 * open).toFixed(2));
-    if (tongue) tongue.setAttribute('cy', (164 + 8 * open).toFixed(2));
+    // bocca neon che si apre col volume: si allunga in verticale
+    if (mouth) mouth.setAttribute('ry', (2.5 + 15 * open).toFixed(2));
+    if (tongue) {
+      tongue.setAttribute('cy', (154 + 7 * open).toFixed(2));
+      tongue.setAttribute('ry', (1.5 + 4.5 * open).toFixed(2));
+    }
   }
 
   function updateProgressUI(t) {
