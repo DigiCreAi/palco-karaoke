@@ -34,6 +34,7 @@
     rate: 1,
     keySemi: 0,
     volume: 0.9,
+    sfUrl: 'soundfont/GeneralUser-GS.sf2',   // banco strumenti GM predefinito
     lyrIdx: -2,            // indice riga corrente mostrata
     demoBusy: false,
     seeking: false,
@@ -250,6 +251,9 @@
     $('screen-catalog').classList.toggle('active', name === 'catalog');
     if (name === 'player') requestAnimationFrame(resizeViz);
     if (name !== 'sync') stopSyncPlayback();
+    /* il palco è scuro a tutto schermo: il fondale della pagina non deve
+       affacciarsi sotto il player */
+    document.body.classList.toggle('player-mode', name === 'player');
   }
 
   /* ---------------- file pending (home) ---------------- */
@@ -346,7 +350,13 @@
 
     if (isMidi) {
       try {
-        await S.player.ensureReady('soundfont/TimGM6mb.sf2');
+        const giaPronto = S.player.ready && S.player._sfUrl === S.sfUrl;
+        if (!giaPronto) {
+          toast(S.sfUrl.indexOf('GeneralUser') >= 0
+            ? '🎹 Carico il banco GeneralUser GS… (32 MB, solo la prima volta)'
+            : '🎹 Carico il banco TimGM6mb…', 4000);
+        }
+        await S.player.ensureReady(S.sfUrl);
       } catch (e) {
         toast('SoundFont GM non caricato: ' + (e && e.message ? e.message : e), 4200);
       }
@@ -1513,7 +1523,18 @@
             if (Array.isArray(extra) && extra.length) c.items = c.items.concat(extra);
           }
         } catch (e) { /* extra assente */ }
-        // versione GitHub Pages: catalogo e basi Drive non inclusi (vedi README)
+        // titoli recuperati da Google Drive (catalogo ITA): solo quelli nuovi,
+        // quelli già presenti vengono accoppiati alla base tramite lo slug
+        try {
+          const r3 = await fetch('data/catalogo-drive.json', { cache: 'no-store' });
+          if (r3.ok) {
+            const dr = await r3.json();
+            if (Array.isArray(dr) && dr.length) {
+              const have = new Set(c.items.map(x => x.slug));
+              c.items = c.items.concat(dr.filter(x => x && x.slug && !x.m && !have.has(x.slug)));
+            }
+          }
+        } catch (e) { /* drive assente */ }
         c.loaded = true;
         const ita = c.items.filter(x => x.l === 'ita').length;
         const extra = c.items.filter(x => x.l === 'extra').length;
@@ -1585,7 +1606,7 @@
     const c = S.catalog;
     if (c.basi) return c.basi;
     c.basi = [];
-    for (const url of ['data/basi-reali.json', 'data/basi-extra.json']) {
+    for (const url of ['data/basi-reali.json', 'data/basi-extra.json', 'data/basi-drive.json']) {
       try {
         const r = await fetch(url, { cache: 'no-store' });
         if (r.ok) {
@@ -1870,6 +1891,27 @@
     } catch (e) { location.reload(); }
   }
 
+  /* ---------- tema chiaro/scuro ---------- */
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('palco-theme', next); } catch (e) {}
+    aggiornaIconaTema();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#050811' : '#EEF3FA');
+    toast(next === 'dark' ? '🌙 Tema scuro' : '☀️ Tema chiaro', 1400);
+  }
+  function aggiornaIconaTema() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.querySelectorAll('#btn-theme, #btn-theme2').forEach(b => {
+      if (!b) return;
+      b.textContent = dark ? '☀️' : '☾';
+      b.title = dark ? 'Passa al tema chiaro' : 'Passa al tema scuro';
+      b.setAttribute('aria-label', b.title);
+    });
+  }
+
   function bind() {
     /* home */
     $('btn-pick-audio').onclick = () => $('file-audio').click();
@@ -2077,6 +2119,24 @@
     $('btn-mic').onclick = toggleMic;
     $('btn-mic-home').onclick = toggleMic;
 
+    /* tema chiaro/scuro */
+    const themeBtns = [$('btn-theme'), $('btn-theme2')].filter(Boolean);
+    themeBtns.forEach(b => b.onclick = toggleTheme);
+    aggiornaIconaTema();
+
+    /* banco strumenti (la scelta resta salvata) */
+    let sfSalvato = null;
+    try { sfSalvato = localStorage.getItem('palco-sf'); } catch (e) {}
+    if (sfSalvato && /^(soundfont\/)?[\w.-]+\.sf2$/.test(sfSalvato)) S.sfUrl = sfSalvato;
+    const sf = $('ctl-sf');
+    if (sf) sf.value = S.sfUrl;
+    if (sf) sf.addEventListener('change', e => {
+      S.sfUrl = e.target.value;
+      try { localStorage.setItem('palco-sf', S.sfUrl); } catch (err) {}
+      const nome = e.target.value.indexOf('GeneralUser') >= 0 ? 'GeneralUser GS' : 'TimGM6mb';
+      toast('🎹 Banco strumenti: ' + nome + ' — vale dal prossimo brano', 2600);
+    });
+
     /* aggiornamento PWA: forza il controllo di una versione nuova */
     const btnUpd = $('btn-update-app');
     if (btnUpd) btnUpd.onclick = aggiornaApp;
@@ -2165,7 +2225,7 @@
       window.addEventListener('load', () => {
         /* la query ?v= costringe il browser a scaricare il service worker
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v14').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v15').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }

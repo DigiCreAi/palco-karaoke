@@ -1,7 +1,7 @@
 /* PALCO — service worker: cache offline per l'installazione PWA */
 'use strict';
 
-const CACHE = 'palco-gh-2';
+const CACHE = 'palco-gh-3';
 const ASSETS = [
   '.',
   'index.html',
@@ -15,12 +15,15 @@ const ASSETS = [
   'js/sf2.js',
   'js/subs.js',
   'soundfont/TimGM6mb.sf2',
+  'soundfont/GeneralUser-GS.sf2',
   'js/cdg.js',
   'js/app.js',
   'data/catalogo.json',
   'data/basi-reali.json',
   'data/basi-extra.json',
   'data/catalogo-extra.json',
+  'data/catalogo-drive.json',
+  'data/basi-drive.json',
   'data/dizionario.txt',
   'basi-extra/balalaika-magica.mid',
   'basi-extra/bambu-balla.mid',

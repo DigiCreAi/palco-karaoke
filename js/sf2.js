@@ -171,18 +171,18 @@ const SF2 = (() => {
          limitatore globale dell'app (un solo stadio evita il "pumping"
          e i fruscii che un doppio compressore introduceva). */
       this.bus = ctx.createGain();
-      this.bus.gain.value = 0.9;
+      this.bus.gain.value = 0.8;
       /* pulizia del segnale: taglio dei molli/continua (rumore di fondo,
          derive di intonazione) e dei soprasuoni generati dal ricampionamento.
          Filtri dolci, non cambiano il suono: tolgono solo il "grezzo". */
       this.hp = ctx.createBiquadFilter();
       this.hp.type = 'highpass';
-      this.hp.frequency.value = 32;
+      this.hp.frequency.value = 22;
       this.hp.Q.value = 0.4;
       this.lp = ctx.createBiquadFilter();
       this.lp.type = 'lowpass';
-      this.lp.frequency.value = 16500;
-      this.lp.Q.value = 0.4;
+      this.lp.frequency.value = 14000;
+      this.lp.Q.value = 0.5;
       this.bus.connect(this.hp);
       this.hp.connect(this.lp);
       this.lp.connect(this.out);
@@ -193,6 +193,9 @@ const SF2 = (() => {
       this._loop = [];
       this.ready = false;
       this._loading = null;
+      this._loadingUrl = null;
+      this._sfUrl = null;
+      this._url = null;
       this._pending = null;
 
       this.notes = [];
@@ -215,14 +218,23 @@ const SF2 = (() => {
 
     /* carica il SoundFont (una sola volta) */
     ensureReady(url) {
-      if (this.ready) return Promise.resolve(true);
-      if (this._loading) return this._loading;
+      this._url = url || this._url;
+      if (this.ready && this._sfUrl === this._url) return Promise.resolve(true);
+      if (this.ready) {
+        /* banco strumenti diverso scelto dall'utente: ricarica */
+        this.ready = false;
+        this._buffers = [];
+        this._loop = [];
+      }
+      if (this._loading && this._loadingUrl === this._url) return this._loading;
+      this._loadingUrl = this._url;
       this._loading = (async () => {
-        const r = await fetch(url, { cache: 'force-cache' });
+        const r = await fetch(this._url, { cache: 'force-cache' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const ab = await r.arrayBuffer();
         this.sf = parse(ab);
         await this._decodeAll();
+        this._sfUrl = this._url;
         this.ready = true;
         if (this._pending) { const p = this._pending; this._pending = null; this._applyParsed(p); }
         return true;
@@ -445,8 +457,11 @@ const SF2 = (() => {
         g.connect(this.bus);
       }
 
+      /* release un po' più lunga e fade di coda: il rilascio breve faceva
+         sentire un leggero "fruscio"/tronco sulle note finali */
+      const rel2 = Math.max(0.06, rel);
       src.start(when);
-      src.stop(tEnd + rel + 0.08);
+      src.stop(tEnd + rel2 + 0.05);
       this._addVoice(src, nodes, g);
     }
 

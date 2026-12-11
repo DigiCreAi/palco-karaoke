@@ -1,13 +1,14 @@
 # PALCO — pacchetti di pubblicazione pronti
 
 Due versioni dell'app, già impacchettate per i due host. Entrambe contengono
-l'interfaccia nuova (testi **bold bianco → blu**, **titolo a pagna piena** con
-fade-out) e il service worker aggiornato (`palco-v13`).
+l'interfaccia **tema DigiCreAi chiaro/scuro**, il **palco a tutto schermo**,
+il **titolo a pagina piena** con fade-out e il banco strumenti
+**GeneralUser GS** (più ricco e pulito) oltre a TimGM6mb.
 
 | File | Dimensione | Cosa contiene | Perché |
 |---|---|---|---|
-| `palco-cloudflare-pages.zip` | ~42 MB (122 MB estratto) | **Tutto**: app + soundfont GM + 199 basi + **1.360 basi Drive** = 1.559 brani cantabili | È la versione completa |
-| `palco-github-pages.zip` | ~12 MB (29 MB estratto) | App + soundfont GM + 199 basi (170 + 29 extra), cataloghi base | Versione leggera, senza le basi Drive (90 MB) |
+| `palco-cloudflare-pages.zip` | ~72 MB (152 MB estratto) | **Tutto**: app + 2 banchi GM + 199 basi + **1.360 basi Drive** = 1.559 brani cantabili | È la versione completa |
+| `palco-github-pages.zip` | ~40 MB (55 MB estratto) | App + 2 banchi GM + 199 basi (170 + 29 extra), catalogo 2.386 brani | Versione leggera, senza le basi Drive (90 MB) |
 
 Entrambi gli zip hanno i file **alla radice**: basta trascinarli sul pannello di
 upload, senza sotto-cartelle.
@@ -24,7 +25,7 @@ upload, senza sotto-cartelle.
 
 `_headers` (già incluso) mantiene in cache soundfont, `.kar` e JSON, ma fa
 controllare online `index.html`, `sw.js`, `js/app.js` e `css/style.css`: le
-modifiche future si vedranno subito.
+modifiche future si vedono subito.
 
 ## 2. GitHub Pages (versione leggera)
 
@@ -59,16 +60,7 @@ ancora la vecchia versione, bastano **due ricariche** oppure
 
 ## Installazione sul telefono
 
-Dal browser: menu → **Aggiungi a Home** / **Installa app**. Su iOS può essere
-necessario aprire il sito, premere **Condividi** e poi **Aggiungi a Home**.
-
----
-
-## Verifiche fatte
-
-- `node --check` su tutti i file JS: OK.
-- Test end-to-end (jsdom) sulla versione GitHub: catalogo caricato, brano
-  "La Solitudine" avviato, player `Sf2Player` con banco GM, 520 campioni del
-  soundfont, testo colorato correttamente.
-- Ogni base citata negli indici è presente nel pacchetto (0 mancanti).
-- Zip integri (`unzip -t`).
+1. Apri l'indirizzo sul telefono.
+2. Menu del browser → **Aggiungi a Home** (Android) o **Condividi → Aggiungi a
+   Home** (iPhone).
+3. L'app si installa come PWA e funziona offline (brani, basi e suono).
