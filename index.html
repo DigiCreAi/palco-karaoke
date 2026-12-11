@@ -56,11 +56,21 @@ document.addEventListener("DOMContentLoaded",function(){
     <div>
       <h2>📚 Catalogo 2.386 brani</h2>
       <p><b>1.857 italiani + 500 internazionali + 29 extra</b>. Cerca un brano: la <b>base MIDI senza voce</b>
-         è un vero file <b>.kar</b> (1.559 basi verificate, con musica e testo) che il browser suona con il
+         è un vero file <b>.kar</b> (basi verificate brano per brano, con musica e testo) che il browser suona con il
          <b>banco GM</b>, con testo sincronizzato parola per parola; in alternativa il <b>testo</b> arriva da internet.
          Puoi anche <b>scaricare il file .kar</b>.</p>
     </div>
     <button id="btn-open-catalog" class="btn primary">Apri il catalogo →</button>
+  </div>
+
+  <div class="card sync-banner serata-banner">
+    <div>
+      <h2>🎤 Modalità serata e duetto</h2>
+      <p>Organizza la serata: <b>coda dei brani</b>, <b>votazione</b> del pubblico e <b>classifica</b> locale.
+         In <b>duetto</b> le righe si alternano tra due cantanti con punteggi separati. E se lo attivi,
+         il <b>presentatore virtuale</b> introduce ogni brano e ringrazia alla fine.</p>
+    </div>
+    <button id="btn-open-serata" class="btn primary">🎤 Apri la serata →</button>
   </div>
 
   <div class="home-grid">
@@ -91,6 +101,12 @@ document.addEventListener("DOMContentLoaded",function(){
       <h2>📚 Libreria recente</h2>
       <ul id="recent-list" class="recent-list"></ul>
       <p class="hint">Le canzoni recenti vengono ricaricate ri-selezionando il file audio.</p>
+    </div>
+
+    <div class="card classifica-card">
+      <h2>🏆 Classifica</h2>
+      <ul id="classifica-list" class="recent-list"></ul>
+      <p class="hint">I migliori punteggi del questo dispositivo, brano per brano. Si aggiunge dal risultato del brano.</p>
     </div>
   </div>
 
@@ -153,6 +169,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <button id="btn-panel" class="btn ghost" title="Pannello impostazioni">🎛️</button>
       <button id="btn-mic" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
       <button id="btn-full" class="btn ghost" title="Schermo intero">⛶</button>
+      <button id="btn-more" class="quickbtn" title="Altre azioni">⋮</button>
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
     </div>
   </header>
@@ -207,6 +224,8 @@ document.addEventListener("DOMContentLoaded",function(){
         <div id="applause-val" class="applause-val">0</div>
       </div>
       <div id="rec-hud" class="rec-hud" aria-hidden="true"><span class="rec-dot"></span> REC <span id="rec-time">0:00</span></div>
+      <div id="rec-audio-hud" class="rec-hud" aria-hidden="true" hidden><span class="rec-dot"></span> 🎙️ VOCE <span id="rec-audio-time">0:00</span></div>
+      <div id="duetto-badge" class="duetto-badge" hidden>A <span class="duetto-a">A</span> · B <span class="duetto-b">B</span></div>
       <div class="lyrics">
         <div class="lyr-slot prev" id="lyr-prev"></div>
         <div class="lyr-slot current" id="lyr-current"></div>
@@ -214,6 +233,8 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div id="sing-feedback" class="sing-feedback"></div>
       <div id="countdown" class="countdown" aria-hidden="true"></div>
+      <div id="tap-prev" class="tap-zone tap-left" title="Verso precedente"></div>
+      <div id="tap-next" class="tap-zone tap-right" title="Prossimo verso"></div>
     </div>
 
     <aside class="side-panel" id="side-panel">
@@ -292,6 +313,10 @@ document.addEventListener("DOMContentLoaded",function(){
           <option value="bw">Bianco e nero</option>
           <option value="pop">Pop colorato</option>
           <option value="night">Notte / bagliori</option>
+          <option value="retro">Retro anni 70</option>
+          <option value="cinema">Cinema</option>
+          <option value="rainbow">Arcobaleno</option>
+          <option value="soft">Soft / sognante</option>
         </select>
         <label class="check"><input type="checkbox" id="ctl-applause"> Applausometro</label>
         <div class="row-flex">
@@ -299,6 +324,65 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="btn-rec" class="btn small">⏺ Registra video</button>
         </div>
         <p class="hint">⏺ La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. 📸 La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">🎤 Serata e duetto</div>
+        <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
+        <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
+        <label class="check"><input type="checkbox" id="ctl-presenter"> 🎙️ Presentatore virtuale</label>
+        <div id="presenter-cfg" hidden>
+          <div class="row-flex wrap" id="pres-names">
+            <button class="btn small" data-nome="Digi">Digi</button>
+            <button class="btn small" data-nome="Kira">Kira</button>
+            <button class="btn small" data-nome="Leo">Leo</button>
+            <button class="btn small" data-nome="Nova">Nova</button>
+          </div>
+          <label class="slider-label">Nome <span class="val" id="val-pres">Digi</span></label>
+          <input type="text" id="ctl-pres-voice" class="text-input" maxlength="14" value="Digi">
+        </div>
+        <div class="row-flex">
+          <button id="btn-coda" class="btn small">📋 Coda (<span id="coda-n">0</span>)</button>
+          <button id="btn-vota" class="btn small" title="Vota il brano appena cantato">👍 Vota brano</button>
+        </div>
+        <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#66C8FF">A</b> e il cantante <b style="color:#FF7A9C">B</b> e i punteggi sono separati.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">🎵 Aiuti per cantare</div>
+        <label class="check"><input type="checkbox" id="ctl-metronomo"> Metronomo (click dal banco GM)</label>
+        <div class="row-flex">
+          <button id="btn-metronomo" class="btn small">🥁 Avvia metronomo</button>
+          <button id="btn-guida" class="btn small">🎼 Guida melodica</button>
+        </div>
+        <label class="slider-label">BPM metronomo <span class="val" id="val-bpm">100</span></label>
+        <input type="range" id="ctl-bpm" min="50" max="200" value="100">
+        <label class="check"><input type="checkbox" id="ctl-guida"> Guida melodica (fischiettio che anticipa le note)</label>
+        <p class="hint">Il metronomo e la guida usano i campioni del banco GM (niente sintetizzatori): il click è un colpo di bacchetta, la guida è il fischietto del banco.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">🎚️ Suono</div>
+        <div class="row-flex wrap" id="eq-presets">
+          <button class="btn small eq" data-eq="piatto">Piatto</button>
+          <button class="btn small eq" data-eq="caldo">Caldo</button>
+          <button class="btn small eq" data-eq="chiaro">Chiaro</button>
+          <button class="btn small eq" data-eq="discoteca">Discoteca</button>
+          <button class="btn small eq" data-eq="compatto">Compatto</button>
+        </div>
+        <label class="slider-label">Calore (gravi) <span class="val" id="val-low">-0 dB</span></label>
+        <input type="range" id="ctl-low" min="-12" max="12" step="1" value="0">
+        <label class="slider-label">Chiarezza (alti) <span class="val" id="val-high">-0 dB</span></label>
+        <input type="range" id="ctl-high" min="-12" max="12" step="1" value="0">
+        <p class="hint">Unico Equalizzatore sul master: agisce sul suono del banco GM, nessuna risorsa aggiuntiva.</p>
+        <label class="slider-label">Pulisci audio (taglio gravi) <span class="val" id="val-clean">spento</span></label>
+        <div class="row-flex wrap" id="clean-presets">
+          <button class="btn small" data-clean="0">Spento</button>
+          <button class="btn small" data-clean="1">+1</button>
+          <button class="btn small" data-clean="2">+2</button>
+          <button class="btn small" data-clean="3">+3</button>
+        </div>
+        <p class="hint">Il taglio gravi toglie il fruscio/ronzio del banco: alza il valore finché l’audio non è pulito.</p>
       </div>
     </aside>
   </div>
@@ -312,12 +396,16 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="time-row"><span id="time-cur">0:00</span><span class="sep">/</span><span id="time-tot">0:00</span></div>
       <div class="controls">
         <button id="btn-rew" class="cbtn" title="Ricomincia (R)">⏮</button>
+        <button id="btn-verse-prev" class="cbtn" title="Verso precedente (tocca anche il lato sinistro del testo)">⏴</button>
         <button id="btn-play" class="cbtn big" title="Play / Pausa (Spazio)">▶</button>
+        <button id="btn-verse-next" class="cbtn" title="Prossimo verso (tocca anche il lato destro del testo)">⏵</button>
         <button id="btn-stop" class="cbtn" title="Stop">⏹</button>
+        <button id="btn-repeat-verse" class="cbtn" title="Ripeti il verso corrente">🔁</button>
       </div>
       <div class="bar-actions">
         <button id="btn-download-lrc" class="btn ghost small">⬇ Testo</button>
         <button id="btn-download-kar" class="btn ghost small" title="Esporta come file .kar (MIDI karaoke)">⬇ .kar</button>
+        <button id="btn-rec-audio" class="btn ghost small" title="Registra solo l'audio del canto">⏺ Audio</button>
         <button id="btn-open-video" class="btn ghost small" title="Associa un video karaoke o una grafica CD+G">🎬 Video / CD+G</button>
       </div>
     </div>
@@ -402,6 +490,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="now-artist" id="catalog-count">1.857 italiani + 500 internazionali + 29 extra</div>
     </div>
     <div class="top-actions">
+      <button id="btn-catalog-serata" class="btn ghost" title="Mostra la coda della serata">🎤 Serata</button>
       <button id="btn-catalog-refresh" class="btn ghost" title="Ricarica il catalogo">↻</button>
     </div>
   </header>
@@ -415,6 +504,10 @@ document.addEventListener("DOMContentLoaded",function(){
         <label class="check"><input type="radio" name="lang" id="lang-int"> 🌍 Internazionali</label>
         <label class="check"><input type="radio" name="lang" id="lang-extra"> 🎁 Varie / Extra</label>
         <label class="check"><input type="checkbox" id="ctl-all"> Mostra anche i brani senza base</label>
+      </div>
+      <div class="row-flex">
+        <button id="btn-coda-2" class="btn small">📋 Coda: <span id="coda-n-2">0</span> brani</button>
+        <label class="check"><input type="checkbox" id="ctl-serata-2"> Modalità serata attiva</label>
       </div>
       <div id="catalog-status" class="sync-status">Caricamento catalogo…</div>
       <p class="hint">I brani con il badge <b>base MIDI</b> usano una base <b>.kar</b>
@@ -438,10 +531,91 @@ document.addEventListener("DOMContentLoaded",function(){
       <div>Combo massima</div><b id="res-combo">—</b>
       <div>Note centrate</div><b id="res-notes">—</b>
     </div>
+    <div class="res-grid" id="res-duetto-grid" hidden>
+      <div style="color:#66C8FF">Cantante A</div><b id="res-a">0</b>
+      <div style="color:#FF7A9C">Cantante B</div><b id="res-b">0</b>
+      <div>Vincitore</div><b id="res-winner">—</b>
+    </div>
+    <div class="row-flex">
+      <input id="res-nome" class="text-input" type="text" maxlength="18" placeholder="Il tuo nome in classifica">
+      <button id="btn-save-class" class="btn small">💾 Salva</button>
+    </div>
+    <div class="row-flex">
+      <button id="btn-vote-up" class="btn small">👍</button>
+      <button id="btn-vote-down" class="btn small">👎</button>
+      <span id="res-voti" class="hint" style="margin:0">0 voti</span>
+      <button id="btn-share-video" class="btn small" hidden>📤 Condividi video</button>
+    </div>
     <div class="modal-actions">
       <button id="btn-retry" class="btn primary">🔁 Riprova</button>
+      <button id="btn-next-song" class="btn" hidden>⏭ Prossimo della coda</button>
       <button id="btn-tolibrary" class="btn ghost">Torna alla libreria</button>
     </div>
+  </div>
+</div>
+
+<!-- ============ CODA / SERATA ============ -->
+<div id="modal-serata" class="modal">
+  <div class="modal-card serata-card">
+    <h2>🎤 Coda della serata</h2>
+    <p class="hint">I brani finiscono qui e partono in sequenza. Aggiungili dal catalogo con il bottone <b>＋</b>.</p>
+    <ul id="coda-list" class="recent-list"></ul>
+    <div class="modal-actions">
+      <button id="btn-serata-start" class="btn primary">▶ Avvia la coda</button>
+      <button id="btn-serata-clear" class="btn ghost">🗑 Svuota</button>
+      <button id="btn-serata-close" class="btn ghost">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PRESENTATORE VIRTUALE ============ -->
+<div id="presentatore" class="presentatore" aria-live="polite" hidden>
+  <div class="pres-avatar" id="pres-avatar">
+    <svg viewBox="0 0 200 220" class="pres-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="pgS" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe3b8"/><stop offset="1" stop-color="#f0a86a"/>
+        </linearGradient>
+        <linearGradient id="pgH" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#245BFF"/><stop offset="1" stop-color="#66C8FF"/>
+        </linearGradient>
+      </defs>
+      <path d="M100 8 C 48 8 30 44 38 78 C 26 96 30 108 44 106 C 40 130 66 132 78 122 L122 122 C 134 132 160 130 156 106 C 170 108 174 96 162 78 C 170 44 152 8 100 8 Z" fill="url(#pgH)"/>
+      <ellipse cx="100" cy="120" rx="58" ry="70" fill="url(#pgS)" stroke="#2b0a1e" stroke-width="3"/>
+      <path d="M68 106 q11 -11 22 0" fill="none" stroke="#2b0a1e" stroke-width="4" stroke-linecap="round"/>
+      <path d="M110 106 q11 -11 22 0" fill="none" stroke="#2b0a1e" stroke-width="4" stroke-linecap="round"/>
+      <path d="M64 90 q13 -7 26 0" fill="none" stroke="#245BFF" stroke-width="4" stroke-linecap="round"/>
+      <path d="M110 90 q13 -7 26 0" fill="none" stroke="#245BFF" stroke-width="4" stroke-linecap="round"/>
+      <path d="M100 120 q-6 12 0 16" fill="none" stroke="#c97b3f" stroke-width="4" stroke-linecap="round"/>
+      <ellipse id="pres-mouth" cx="100" cy="162" rx="22" ry="9" fill="#5b1030" stroke="#2b0a1e" stroke-width="3"/>
+      <circle cx="66" cy="142" r="8" fill="#ff9d9d" opacity=".55"/>
+      <circle cx="134" cy="142" r="8" fill="#ff9d9d" opacity=".55"/>
+      <rect x="34" y="80" width="16" height="26" rx="8" fill="#245BFF" stroke="#2b0a1e" stroke-width="3"/>
+      <rect x="150" y="80" width="16" height="26" rx="8" fill="#245BFF" stroke="#2b0a1e" stroke-width="3"/>
+      <path d="M44 84 a56 66 0 0 1 112 0" fill="none" stroke="#66C8FF" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="pres-bubble">
+    <div class="pres-name">🎙️ Il Presentatore</div>
+    <div class="pres-text" id="pres-text"></div>
+  </div>
+</div>
+
+<!-- ============ FOGLIO AZIONI (mobile) ============ -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <div class="sheet-panel">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Azioni</div>
+    <button class="sheet-item" id="sh-rec"><span>⏺</span> Registra video</button>
+    <button class="sheet-item" id="sh-photo"><span>📸</span> Foto del palco</button>
+    <button class="sheet-item" id="sh-mic"><span>🎙️</span> Microfono</button>
+    <button class="sheet-item" id="sh-full"><span>⛶</span> Schermo intero</button>
+    <button class="sheet-item" id="sh-share"><span>📤</span> Condividi</button>
+    <button class="sheet-item" id="sh-serata"><span>🎤</span> Serata / coda</button>
+    <button class="sheet-item" id="sh-verse"><span>🔁</span> Ripeti verso</button>
+    <button class="sheet-item" id="sh-theme"><span>☾</span> Cambia tema</button>
+    <button class="sheet-item" id="sh-close"><span>✕</span> Chiudi</button>
   </div>
 </div>
 
@@ -463,5 +637,6 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/subs.js"></script>
 <script src="js/cdg.js"></script>
 <script src="js/app.js"></script>
+<script src="js/extra.js"></script>
 </body>
 </html>

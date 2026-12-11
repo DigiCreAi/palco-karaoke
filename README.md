@@ -121,6 +121,18 @@ le pagine e i dati già caricati; le basi `.kar` vengono scaricate al momento.
 | ⬇ **Export .lrc** | Scarica il testo sincronizzato generato |
 | 📚 **Catalogo 2.386 brani** | 1.857 italiani + 500 internazionali + 29 extra: ricerca per titolo/artista; **1.559 brani** hanno il badge **base MIDI**, cioè una base `.kar` (senza voce, con musica e testo sincronizzato); export `.kar` |
 | 🎬 **Video karaoke** | Associa un `.mp4`/`.webm` come sfondo del palco, sincronizzato col brano (audio del video a scelta) |
+| 🎤 **Modalità serata** | **Coda dei brani**: aggiungi un brano dal catalogo con **＋**, parti con **▶ Avvia la coda** e la serata prosegue in sequenza; la coda è salvata nel dispositivo |
+| 👥 **Duetto / squadre** | Le righe si alternano tra il cantante **A** (azzurro) e **B** (rosa) e i punti sono **separati**, con vincitore finale nel risultato |
+| 🏆 **Classifica locale** | Salvataggio del punteggio con nome, stelle e brano; voti 👍/👎 del pubblico; classifica in home |
+| ⏴⏵ **Scorri i versi** | Tocca il lato sinistro/destro del palco (o i tasti ⏴ ⏵) per andare al verso precedente/successivo |
+| 🔁 **Ripeti verso** | Ripete il verso corrente a fine riga: utile per provare un passaggio |
+| 🎙️ **Presentatore virtuale** | Introduce ogni brano con una frase e **ringrazia alla fine**; nome configurabile (Digi, Kira, Leo, Nova) |
+| ⏺ **Registrazione del canto** | Registra **solo l'audio** (base + voce) in `.webm`/`.m4a`, oltre al video del palco |
+| 📤 **Condivisione** | Condividi il video registrato o il link dell'app (Web Share API, con copia negli appunti come riserva) |
+| 🎚️ **Suono: EQ + pulizia** | 5 preset (Piatto, Caldo, Chiaro, Discoteca, Compatto), slider Calore/Chiarezza e **Pulisci audio** (taglio dei gravi che toglie il fruscio/ronzio del banco) |
+| 🥁 **Metronomo e guida** | Click e guida melodica costruiti con i **campioni di percussione del banco GM** (niente oscillatori/sintetizzatori), BPM 50–200 |
+| 🎨 **Temi del palco** | 10 effetti video: Neon, VHS, B/N, Pop, Notte, **Retro, Cinema, Arcobaleno, Soft** |
+| 📱 **Foglio azioni (mobile)** | Su telefono i tasti si raggruppano in un foglio: Registra, Foto, Microfono, Schermo intero, Condividi, Serata, Ripeti verso, tema |
 | 🎨 **CD+G / MP3+G** | Decodifica la grafica CD+G (`.cdg`/`.bin`, 300 pacchetti/s, tile 6×12, palette 16 colori, scroll) e la disegna sul palco sincronizzata; con MP3+G bastano i due file |
 
 ## 📖 Formati

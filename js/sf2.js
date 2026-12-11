@@ -171,7 +171,7 @@ const SF2 = (() => {
          limitatore globale dell'app (un solo stadio evita il "pumping"
          e i fruscii che un doppio compressore introduceva). */
       this.bus = ctx.createGain();
-      this.bus.gain.value = 0.8;
+      this.bus.gain.value = 0.7;
       /* pulizia del segnale: taglio dei molli/continua (rumore di fondo,
          derive di intonazione) e dei soprasuoni generati dal ricampionamento.
          Filtri dolci, non cambiano il suono: tolgono solo il "grezzo". */
@@ -188,6 +188,58 @@ const SF2 = (() => {
       this.lp.connect(this.out);
       this.comp = null;
 
+      /* EQ a due bande sul bus: stesso percorso di limiter per musica,
+         metronomo e guida, così i preset "Suono" valgono sempre */
+      this.low = ctx.createBiquadFilter();
+      this.low.type = 'lowshelf';
+      this.low.frequency.value = 240;
+      this.high = ctx.createBiquadFilter();
+      this.high.type = 'highshelf';
+      this.high.frequency.value = 2400;
+      this.eqGain = ctx.createGain();
+      this.lp.disconnect();
+      this.lp.connect(this.low);
+      this.low.connect(this.high);
+      this.high.connect(this.eqGain);
+      this.eqGain.connect(this.out);
+      this.eqPreset = 'piatto';
+      this.applyEq('piatto');
+      this._init();
+    }
+
+    /* preset EQ: piatto | caldo | chiaro | discoteca | compatto */
+    applyEq(nome) {
+      const t = this.ctx.currentTime;
+      const cfg = {
+        piatto: [0, 0, 0],
+        caldo: [3, -3, 0],
+        chiaro: [-2, 4, 1],
+        discoteca: [4, 0, 1.5],
+        compatto: [2, -6, -1],
+      }[nome] || [0, 0, 0];
+      this.eqPreset = nome;
+      try {
+        this.low.gain.setTargetAtTime(cfg[0], t, 0.05);
+        this.high.gain.setTargetAtTime(cfg[1], t, 0.05);
+        this.eqGain.gain.setTargetAtTime(cfg[2], t, 0.05);
+      } catch (e) { /* noop */ }
+      return nome;
+    }
+
+    /* regolazione manuale: ripulisce il rumore di fondo (<freq Hz) e
+       attenua i soprasuoni >freq Hz; valori in dB, -20…+20 */
+    cleanNoise(hpHz, lpHz) {
+      try {
+        if (hpHz != null) {
+          this.hp.frequency.setTargetAtTime(Math.max(20, Math.min(800, hpHz)), this.ctx.currentTime, 0.1);
+        }
+        if (lpHz != null) {
+          this.lp.frequency.setTargetAtTime(Math.max(2000, Math.min(19000, lpHz)), this.ctx.currentTime, 0.1);
+        }
+      } catch (e) { /* noop */ }
+    }
+
+    _init() {
       this.sf = null;
       this._buffers = [];
       this._loop = [];
@@ -214,6 +266,8 @@ const SF2 = (() => {
       this._schedIdx = 0;
       this._timer = null;
       this._timeout = null;
+      this._bellCache = null;
+      this._bg = null;
     }
 
     /* carica il SoundFont (una sola volta) */
@@ -416,7 +470,20 @@ const SF2 = (() => {
       let atten = (z[48] != null) ? z[48] : 0;
       atten = Math.max(0, Math.min(1440, atten));
       const attGain = Math.pow(10, -atten / 200);
-      const peak = Math.max(0.0005, velGain * attGain * 0.78);
+      /* il GM dà una dinamica disomogenea: compensiamo i registri per
+         evitare che chitarra/piano/basso coprano la melodia della canzone */
+      let zone = 1;
+      if (n.ch === 0) {
+        if (prog === 25) zone = 0.72;          // chitarra acustica
+        else if (prog === 26) zone = 0.7;      // chitarra elettrica jazz
+        else if (prog === 33 || prog === 34) zone = 0.8;   // basso
+        else if (prog === 0) zone = 0.9;       // piano
+        else if (prog === 27) zone = 0.62;     // overdrive
+        else if (prog === 30) zone = 0.6;      // distorsa
+        else if (prog === 56 || prog === 57) zone = 0.66;  // ottoni
+        else if (prog === 41 || prog === 42 || prog === 55) zone = 0.78; // archi
+      }
+      const peak = Math.max(0.0005, velGain * attGain * 0.78 * zone);
       const lvl = Math.max(0.0005, sus);
 
       const g = ctx.createGain();
@@ -573,6 +640,72 @@ const SF2 = (() => {
 
     setRate(r) { this.rate = r; if (this.playing) this.play(this.currentTime()); }
     setKey(k) { this.keySemi = k || 0; if (this.playing) this.play(this.currentTime()); }
+
+    /* ------- campanelli del banco GM (metronomo, guida, conto) -------
+       Usa il soundfont vero, non oscillatori: niente sintetizzatori.
+       I campioni sono decodificati una sola volta e condivisi. */
+    _bellGain() {
+      if (!this._bg) {
+        this._bg = this.ctx.createGain();
+        this._bg.gain.value = 1;
+        this._bg.connect(this.bus);
+      }
+      return this._bg;
+    }
+    _bellBuf(midi, when) {
+      const key = midi + '|' + this._sfUrl;
+      if (this._bellCache && this._bellCache.has(key)) {
+        return { buf: this._bellCache.get(key), age: when - this._t0 };
+      }
+      try {
+        const prog = { bank: 0, prog: 113 };            // percussione: vibraslap
+        const prog2 = { bank: 0, prog: 9 };
+        const zones = this._zonesFor(9, prog, midi, 100)
+          .concat(this._zonesFor(9, prog2, midi, 100));
+        let out = null;
+        for (const z of zones) {
+          const sid = z[53];
+          if (sid == null) continue;
+          const buf = this._buffers[sid];
+          const smp = this.sf.samples[sid];
+          if (!buf || !smp) continue;
+          const n = Math.floor(Math.min(buf.length, 0.9 * this.ctx.sampleRate));
+          if (n < 64) continue;
+          const o = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+          const d = o.getChannelData(0);
+          const src = buf.getChannelData(0);
+          const ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+          for (let i = 0; i < n; i++) {
+            d[i] = ch1 ? (src[i] * 0.62 + ch1[i] * 0.38) : src[i];
+          }
+          out = o;
+          break;
+        }
+        if (!out) return null;
+        if (!this._bellCache) this._bellCache = new Map();
+        this._bellCache.set(key, out);
+        if (this._bellCache.size > 8) this._bellCache.clear();
+        return { buf: out, age: when - this._t0 };
+      } catch (e) { return null; }
+    }
+    bell(midi, when, dur, vol) {
+      if (!this.ready) return false;
+      const t = Math.max(when, this.ctx.currentTime + 0.01);
+      const hit = this._bellBuf(midi, t);
+      if (!hit) return false;
+      const src = this.ctx.createBufferSource();
+      src.buffer = hit.buf;
+      const g = this.ctx.createGain();
+      const peak = Math.max(0.0005, (vol == null ? 0.5 : vol));
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, dur));
+      src.connect(g);
+      g.connect(this._bellGain());
+      src.start(t);
+      src.stop(t + Math.max(0.05, dur) + 0.02);
+      return true;
+    }
   }
 
   return { parse, Sf2Player, tcToSec };

@@ -514,3 +514,163 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
 .dc-brand b { color: var(--primary-dark); }
 
 .livefx { position: absolute; inset: 0; pointer-events: none; }
+
+/* ============================================================
+   AGGIUNTE: Griglia home, foglio azioni, presentatore, serata
+   ============================================================ */
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; }
+.classifica-card { min-height: 120px; }
+.classifica-card .recent-list .empty { color: var(--muted); }
+
+/* --- foglio azioni (mobile) --- */
+.sheet { position: fixed; inset: 0; z-index: 90000; }
+.sheet[hidden] { display: none !important; }
+.sheet[hidden] { display: none; }
+.sheet-backdrop { position: absolute; inset: 0; background: rgba(3, 6, 14, .55); backdrop-filter: blur(4px); }
+.sheet-panel {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: var(--surface); color: var(--text);
+  border-radius: 20px 20px 0 0; padding: 8px 14px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, .5);
+  animation: sheetup .22s ease-out;
+  max-height: 78vh; overflow-y: auto;
+}
+@keyframes sheetup { from { transform: translateY(28px); opacity: .4; } }
+.sheet-handle { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px auto 10px; }
+.sheet-title { font-weight: 800; margin-bottom: 8px; }
+.sheet-item {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 13px 14px; font-size: .98rem; font-weight: 600; margin-bottom: 8px;
+}
+.sheet-item:hover { border-color: var(--primary); color: var(--primary); }
+.sheet-item span { font-size: 1.15rem; width: 26px; text-align: center; }
+.sheet-item:active { border-color: var(--primary); color: var(--primary); }
+/* da telefono il foglio è la casa dei tasti: sempre visibile quando compatto */
+
+/* --- zone di tocco per i versi --- */
+.tap-zone {
+  position: absolute; top: 0; bottom: 0; width: 26%; z-index: 5;
+  cursor: pointer; touch-action: manipulation;
+}
+.tap-left { left: 0; }
+.tap-right { right: 0; }
+.tap-zone:active { background: linear-gradient(90deg, rgba(102,200,255,.12), transparent); }
+
+/* --- presentatore virtuale --- */
+.presentatore {
+  position: fixed; left: 16px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 95000;
+  display: flex; align-items: flex-end; gap: 10px; max-width: min(92vw, 460px);
+  pointer-events: none;
+}
+.presentatore[hidden] { display: none; }
+.pres-avatar { width: 74px; flex-shrink: 0; filter: drop-shadow(0 8px 24px rgba(0,0,0,.55)); animation: presbob 2.4s ease-in-out infinite; }
+.pres-svg { display: block; width: 100%; height: auto; }
+@keyframes presbob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+.pres-bubble {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 16px 16px 16px 4px;
+  padding: 10px 14px; box-shadow: var(--shadow-lg);
+  animation: presin .3s ease-out;
+}
+@keyframes presin { from { transform: translateY(10px); opacity: 0; } }
+.pres-name { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin-bottom: 3px; }
+.pres-text { font-size: .98rem; line-height: 1.35; font-weight: 600; }
+.presentatore.speaking .pres-avatar { animation: presspeak .28s ease-in-out infinite alternate; }
+@keyframes presspeak { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+/* --- duetto: colori dei due cantanti --- */
+#lyr-current.duetto-a .ch { color: #e8f4ff; }
+#lyr-current.duetto-a .ch.sung { color: #38bdf8; }
+#lyr-current.duetto-b .ch { color: #fff0f5; }
+#lyr-current.duetto-b .ch.sung { color: #ff7a9c; }
+.duetto-badge {
+  position: absolute; top: 12px; right: 14px; z-index: 6;
+  font-size: .8rem; font-weight: 800; letter-spacing: .1em;
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(5,8,17,.6); border: 1px solid rgba(102,200,255,.3);
+}
+.duetto-badge.a { color: #66C8FF; }
+.duetto-badge.b { color: #FF7A9C; }
+
+/* --- effetti video extra --- */
+#viz.fx-retro { filter: sepia(.55) saturate(1.5) contrast(1.05); }
+#viz.fx-cinema { filter: contrast(1.35) saturate(.85) brightness(.95); }
+#viz.fx-rainbow { filter: saturate(2.2) hue-rotate(15deg); animation: hue 9s linear infinite; }
+@keyframes hue { to { filter: saturate(2.2) hue-rotate(360deg); } }
+#viz.fx-soft { filter: blur(.6px) brightness(1.08) saturate(1.1); }
+
+/* --- equalizzatore: preset attivo --- */
+.btn.eq { border-radius: 999px; }
+.btn.eq.on { background: var(--grad); color: #fff; border-color: transparent; }
+
+/* --- card serata --- */
+.serata-card { width: min(520px, 100%); text-align: left; }
+.serata-card h2 { margin-top: 0; }
+#coda-list .recent-item { display: flex; align-items: center; gap: 8px; }
+#coda-list .coda-pos { font-weight: 800; color: var(--primary); min-width: 22px; }
+#coda-list .coda-del { margin-left: auto; }
+
+/* --- barra compatta (mobile / orizzontale) --- */
+#btn-more { display: none; }
+body.compact #screen-player .topbar { padding: 6px 8px; gap: 8px; }
+body.compact #screen-player .now-title { font-size: .9rem; }
+body.compact #screen-player .now-artist { font-size: .72rem; }
+body.compact #screen-player .dc-brand { display: none; }
+body.compact #btn-more { display: inline-flex !important; }
+body.compact #btn-rec2, body.compact #btn-photo2,
+body.compact #btn-mic, body.compact #btn-full { display: none !important; }
+body.compact #screen-player .btn { padding: 7px 10px; font-size: .82rem; }
+body.compact .quickbtn { padding: 7px 11px; font-size: .82rem; }
+body.compact .player-bar { padding: 6px 10px 10px; }
+body.compact .cbtn { width: 40px; height: 40px; font-size: .95rem; }
+body.compact .cbtn.big { width: 52px; height: 52px; font-size: 1.2rem; }
+body.compact .bar-actions .btn { padding: 6px 9px; font-size: .76rem; }
+body.compact .logo-sub { display: none; }
+body.compact #screen-player .topbar { flex-wrap: nowrap; }
+
+@media (max-width: 700px) {
+  .presentatore { bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .presentatore .pres-avatar { width: 58px; }
+  .tap-zone { width: 30%; }
+  .bar-actions { display: none; }
+  .bar-actions.keep { display: flex; }
+}
+
+
+/* --- preset "pulisci audio" --- */
+#clean-presets .btn { border-radius: 999px; }
+#clean-presets .btn.on { background: var(--grad); color: #fff; border-color: transparent; }
+
+/* --- coda: voce attiva --- */
+#coda-list .coda-item { display: flex; align-items: center; gap: 8px; }
+#coda-list .coda-item.attiva .coda-tit { color: var(--primary); font-weight: 800; }
+#coda-list .coda-rm { margin-left: auto; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); cursor: pointer; }
+#coda-list .coda-rm:hover { color: #e5484d; border-color: #e5484d; }
+
+/* --- presentatore: nome scelto --- */
+#presenter-cfg { margin-top: 6px; }
+#pres-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#pres-names .btn { border-radius: 999px; padding: 5px 10px; font-size: .8rem; }
+#pres-names .btn.on { background: var(--grad); color: #fff; border-color: transparent; }
+
+/* --- duetto: riga della squadra --- */
+#lyr-current[data-team="A"] { box-shadow: inset 3px 0 0 #38bdf8; }
+#lyr-current[data-team="B"] { box-shadow: inset 3px 0 0 #ff7a9c; }
+
+/* --- bottoni stato (metronomo / guida / ripeti verso) --- */
+.btn.small.on, .cbtn.on { background: var(--grad); color: #fff; border-color: transparent; }
+
+/* --- aggiungi alla coda nel catalogo --- */
+.coda-add { margin-left: 6px; min-width: 34px; }
+
+/* --- classifica --- */
+.class-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.class-nome { font-weight: 600; }
+.class-punti { color: var(--primary); font-weight: 800; white-space: nowrap; }
+.class-empty, .class-more { color: var(--muted); font-size: .86rem; margin: 6px 0; }
+
+/* --- HUD registrazione voce --- */
+#rec-audio-hud { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: #e5484d; font-weight: 700; }
+#rec-audio-hud[hidden] { display: none; }

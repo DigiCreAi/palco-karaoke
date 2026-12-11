@@ -233,14 +233,25 @@
     return S.ctx;
   }
 
+  /* Conto alla rovescia e segnali: usiamo il campione di percussione del
+     banco GM (niente oscillatori/sintetizzatori). Se il banco non è ancora
+     caricato suoniamo il metronomo, altrimenti niente suono. */
   function beep(freq) {
     const ctx = ensureCtx();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.16, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + 0.14);
+    const midi = freq >= 900 ? 81 : 76;   // acuto sul "3", medio sul "2…1"
+    const p = S.player && S.player.bell ? S.player : (S.synth && S.synth.bell ? S.synth : null);
+    if (p && p.bell && S.sfReady) {
+      p.bell(midi, ctx.currentTime + 0.02, 0.16, 0.5);
+      return;
+    }
+    try {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.14, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+      o.connect(g); g.connect(S.master);
+      o.start(); o.stop(ctx.currentTime + 0.13);
+    } catch (e) { /* noop */ }
   }
 
   /* ---------------- schermate ---------------- */
@@ -357,7 +368,9 @@
             : '🎹 Carico il banco TimGM6mb…', 4000);
         }
         await S.player.ensureReady(S.sfUrl);
+        S.sfReady = true;
       } catch (e) {
+        S.sfReady = false;
         toast('SoundFont GM non caricato: ' + (e && e.message ? e.message : e), 4200);
       }
     }
@@ -373,7 +386,9 @@
       midi: isMidi,
       duration,
       lines: opts.lines,
-      pitch: opts.pitch || null,
+      // la guida melodica usa le note del brano (file .kar/track note);
+      // senza note non c'è nulla da anticipare
+      pitch: opts.pitch || (isMidi && opts.midi && opts.midi.pitch ? opts.midi.pitch : null),
       synth: !!opts.synth,
       reale: !!opts.reale,
       lrcText: opts.lrcText || LRC.build(opts.lines, { title: opts.title, artist: opts.artist }),
@@ -390,6 +405,10 @@
     $('ctl-offset').value = 0; $('val-offset').textContent = '0 ms';
     $('ctl-scale').value = 100; $('val-scale').textContent = '100%';
 
+    if (window.EXTRA && window.EXTRA.PRES.on) {
+      window.EXTRA.presShow(window.EXTRA._internals.presFrase('brano', opts.title || ''));
+    }
+    assegnaDuetti();
     buildLyricsDOM();
     resetScore();
     updateNowPlaying();
@@ -507,12 +526,19 @@
       S.player.out.connect(S.master);
       S.player.onend = onSongEnd;
       S.player.onblocked = () => toast('🔇 Audio bloccato dal browser: tocca lo schermo e riproduci.', 3800);
+      // riporta l'EQ scelto nel pannello Suono sul nuovo player
+      try {
+        const eq = (S.eq && S.eq.preset) || 'piatto';
+        S.player.applyEq(eq);
+        if (S.eq && typeof S.eq.hp === 'number') S.player.cleanNoise(S.eq.hp, null);
+      } catch (e) { /* noop */ }
     } else if (!isMidi && !(S.player instanceof Player)) {
       if (S.player) { S.player.stop(); try { S.player.out.disconnect(); } catch (e) { /* noop */ } }
       S.player = new Player(S.ctx);
       S.player.out.connect(S.master);
       S.player.onend = onSongEnd;
     }
+    S.sfReady = false;
   }
 
   async function caricaMidi(file) {
@@ -569,6 +595,8 @@
     updateVideoFrame();
     scoreTick(t);
     tickApplause();
+    // la guida melodica segue il brano anche quando è attiva dal pannello
+    if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     S.raf = requestAnimationFrame(loop);
   }
 
@@ -754,6 +782,7 @@
     if (cur) fillCurrent(-1e9); // reset fill
     const slot = $('lyr-current');
     if (!cur) slot.innerHTML = '<span class="ph">🎤</span>';
+    slot.dataset.team = cur && cur.team ? cur.team : '';
   }
 
   function fillCurrent(et) {
@@ -793,6 +822,10 @@
     bw: 'grayscale(1) contrast(1.15)',
     pop: 'saturate(2.4) contrast(1.05)',
     night: 'brightness(.92) saturate(1.35) hue-rotate(180deg)',
+    retro: 'sepia(.55) saturate(1.5) contrast(1.05)',
+    cinema: 'contrast(1.35) saturate(.85) brightness(.95)',
+    rainbow: 'saturate(2.2) hue-rotate(15deg)',
+    soft: 'blur(.6px) brightness(1.08) saturate(1.1)',
   };
 
   function vizData() {
@@ -994,6 +1027,7 @@
       lastTick: 0, perNote: [],
     };
     if (S.song && S.song.pitch) S.score.perNote = S.song.pitch.map(() => ({ hit: 0, tot: 0 }));
+    S.score.scoreA = 0; S.score.scoreB = 0; S.score.timeA = 0; S.score.timeB = 0;
     setCents(null);
     $('pw-target').textContent = '—';
     $('pw-yours').textContent = '—';
@@ -1002,6 +1036,15 @@
     $('pw-acc').textContent = '—';
     const fb = $('sing-feedback');
     fb.textContent = ''; fb.className = 'sing-feedback';
+  }
+
+  /* squadra del verso corrente (duetto): A righe pari, B righe dispari */
+  function duettoTeamAt(t) {
+    const S2 = S;
+    if (!S2.song || !S2.song.lines || !$('ctl-duetto').checked) return null;
+    let idx = lineIndexAt(t - S2.offsetMs / 1000);
+    if (idx < 0) return null;
+    return idx % 2 === 0 ? 'A' : 'B';
   }
 
   function noteAt(t) {
@@ -1042,7 +1085,10 @@
         sc.hitTime += dt;
         sc.combo++;
         sc.maxCombo = Math.max(sc.maxCombo, sc.combo);
-        sc.score += Math.round(10 + 20 * (1 - ad / 55));
+        const pts = Math.round(10 + 20 * (1 - ad / 55));
+        sc.score += pts;
+        const team = duettoTeamAt(t);
+        if (team) { sc['score' + team] = (sc['score' + team] || 0) + pts; sc['time' + team] = (sc['time' + team] || 0) + dt; }
         if (sc.perNote[idx]) { sc.perNote[idx].hit += dt; sc.perNote[idx].tot += dt; }
       } else {
         sc.combo = 0;
@@ -1092,7 +1138,26 @@
         score: sc.score, combo: sc.maxCombo,
       });
     } else {
+      if (window.EXTRA && window.EXTRA.PRES.on) {
+        window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
+      }
       toast('Fine del brano — grazie per aver cantato! 🎉', 3200);
+    }
+  }
+
+  /* ---------------- duetto a squadre ----------------
+     Le righe si assegnano in sequenza al cantante A o B; i punti sono
+     contati per chi canta quella riga. Se non c'è microfono/pitch il
+     risultato resta vuoto e si mostra solo il riparto dei versi. */
+  function assegnaDuetti() {
+    const lines = S.song && S.song.lines;
+    if (!lines || !lines.length) return;
+    lines.forEach((l, i) => { l.team = (i % 2 === 0) ? 'A' : 'B'; });
+    const b = $('duetto-badge');
+    if (b && $('ctl-duetto') && $('ctl-duetto').checked) {
+      b.hidden = false;
+      b.querySelector('.duetto-a').textContent = 'A';
+      b.querySelector('.duetto-b').textContent = 'B';
     }
   }
 
@@ -1103,6 +1168,26 @@
     $('res-score').textContent = r.score;
     $('res-combo').textContent = r.combo + '×';
     $('res-notes').textContent = `${r.centered} / ${r.total}`;
+    const duetto = $('ctl-duetto') && $('ctl-duetto').checked;
+    const grid = $('res-duetto-grid');
+    if (grid) grid.hidden = !duetto;
+    if (duetto) {
+      const a = sc.scoreA || 0, b = sc.scoreB || 0;
+      $('res-a').textContent = a;
+      $('res-b').textContent = b;
+      $('res-winner').textContent = a === b ? 'Pareggio' : (a > b ? 'Cantante A' : 'Cantante B');
+    }
+    // condivisione video e prossimo brano in coda
+    const btnShare = $('btn-share-video');
+    if (btnShare) btnShare.hidden = false;
+    const btnNext = $('btn-next-song');
+    if (btnNext) {
+      const coda = window.EXTRA && window.EXTRA.SERATA ? window.EXTRA.SERATA.coda : [];
+      btnNext.hidden = !coda.length;
+      btnNext.textContent = coda.length ? '⏭ Prossimo della coda (' + coda.length + ')' : '⏭ Prossimo';
+    }
+    // presentatore: ringrazia alla fine
+    if (window.EXTRA && window.EXTRA.PRES.on) window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
     $('modal-results').classList.add('show');
   }
 
@@ -1589,6 +1674,17 @@
         <span class="cat-meta">${x.y || ''}${x.g ? ' · ' + escapeHtml(x.g) : ''}</span>
         <button class="btn small">${reale ? '▶ Cantala' : 'ℹ Info'}</button>`;
       li.querySelector('button').onclick = () => avviaDalCatalogo(x);
+      // il bottone ＋ aggiunge il brano alla coda della serata
+      const plus = document.createElement('button');
+      plus.className = 'btn small ghost coda-add';
+      plus.type = 'button';
+      plus.textContent = '＋';
+      plus.title = 'Aggiungi alla coda della serata';
+      plus.onclick = (e) => {
+        e.stopPropagation();
+        if (window.EXTRA) window.EXTRA.addToCoda({ id: x.slug || (x.t + '|' + x.a), title: x.t, artist: x.a, slug: x.slug, url: reale ? (x.file || '') : '' });
+      };
+      li.appendChild(plus);
       ul.appendChild(li);
     });
     if (items.length > max) {
@@ -1616,6 +1712,7 @@
       } catch (e) { /* indice assente: il catalogo resta utilizzabile */ }
     }
     c.basiSet = new Set(c.basi.map(b => b.slug));
+    c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
     return c.basi;
   }
 
@@ -1692,6 +1789,17 @@
       lines, pitch: parsed.pitch, lrcText,
     });
     toast('🎹 Base MIDI (senza voce) · ' + parsed.notes.length + ' note', 3600);
+  }
+
+  /* -------- serata: avvia un brano dalla coda (dati dell'indice basi) -------- */
+  async function avviaDaCoda(song) {
+    const c = S.catalog;
+    const slug = song.slug;
+    if (!slug) return;
+    await loadBasi();
+    const b = (c.basiBySlug && c.basiBySlug.get(slug)) || (c.basi || []).find(x => x.slug === slug);
+    if (!b) { toast('Base non trovata per "' + song.title + '".'); return; }
+    await avviaDalCatalogo({ slug, t: song.title, a: song.artist || '', y: song.anno || 0 });
   }
 
   /* ---------------- libreria recente ---------------- */
@@ -1832,6 +1940,11 @@
       const ext = type.includes('mp4') ? 'mp4' : 'webm';
       const blob = new Blob(chunks, { type });
       const nome = (S.song ? S.song.title : 'palco').replace(/[^\w\dàèéìòù -]+/gi, '_');
+      S.lastVideo = { blob, nome, type };
+      const btnShare = $('btn-share-video');
+      if (btnShare) btnShare.hidden = false;
+      const sh = $('sh-share');
+      if (sh) sh.hidden = false;
       scaricaBlob(blob, nome + '-live', type);
       toast('🎬 Video salvato (' + Math.round(blob.size / 1048576) + ' MB)', 3600);
     };
@@ -2225,7 +2338,7 @@
       window.addEventListener('load', () => {
         /* la query ?v= costringe il browser a scaricare il service worker
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v15').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v16').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
@@ -2234,6 +2347,12 @@
   else init();
 
   /* per test/debug da console */
-  window.PALCO = { S, SF2, MIDI };
+  /* API usata dal modulo extra (serata, presentatore, EQ, registrazione) */
+  window.PALCO = {
+    S, SF2, MIDI,
+    toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
+    seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
+    toggleTheme, beep, ensureCtx,
+  };
 
 })();
