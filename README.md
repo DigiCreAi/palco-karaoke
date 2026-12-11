@@ -275,7 +275,14 @@ Il progetto è già pronto per due host statici. I pacchetti sono in
 - **`palco-cloudflare-pages.zip`** (~42 MB): versione **completa**, con tutte
   le basi (1.559 brani) e i cataloghi Drive. Si carica in
   *dash.cloudflare.com → Workers & Pages → Create → Pages → Upload assets*.
-- **`palco-github-pages.zip`** (~12 MB): versione **leggera** (199 basi, niente
+- **`palco-github-pages.zip`** (~40 MB): versione **leggera** (199 basi, niente
   Drive). Si carica su GitHub Pages (repo pubblico → Settings → Pages).
 
 Le istruzioni dettagliate sono in `../karaoke-deploy/LEGGIMI.md`.
+
+## 📄 Licenza
+
+Il codice dell'app è rilasciato sotto **MIT**.
+I banchi strumenti GM hanno licenze proprie: **GeneralUser GS** (GeneralUser GS
+License v2.0, libera anche per uso commerciale) e **TimGM6mb** (GPL-2). Il
+dettaglio è in `soundfont/LIZENZE.txt`.

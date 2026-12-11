@@ -1,0 +1,26 @@
+Banchi strumenti General MIDI inclusi in PALCO
+=============================================
+
+1) GeneralUser-GS.sf2  (32 MB, predefinito)
+   Autore:  S. Christian Collins  —  https://www.schristiancollins.com
+   Versione: 2.0.3
+   Licenza:  GeneralUser GS License v2.0 (testo completo in
+             GeneralUser-GS.LICENSE.txt, nella stessa cartella)
+
+   In sintesi: libero per uso proprio, privato o commerciale, anche dentro
+   programmi software; si può modificare e ridistribuire, a patto di fornire
+   una propria copia (non collegarsi direttamente ai file di download
+   dell'autore). Il testo originale è incluso qui accanto.
+
+2) TimGM6mb.sf2  (5,7 MB)
+   Autore:  Tim Brechbill  —  http://www.timbrechbill.com
+   Licenza: GNU General Public License, versione 2 (GPL-2)
+   Provenienza: banco predefinito di MuseScore 1; la copia usata corrisponde
+   al pacchetto Debian "timgm6mb-soundfont".
+
+   Il testo della GPL-2 non è incluso in questo pacchetto: si applica nella
+   sua integrità al file TimGM6mb.sf2.
+
+Il codice dell'applicazione PALCO è rilasciato sotto licenza MIT (vedi il
+file LICENSE alla radice). Le basi MIDI/KAR e i cataloghi sono opere di terzi
+ed sono inclusi solo per uso privato e didattico.
