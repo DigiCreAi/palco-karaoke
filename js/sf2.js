@@ -431,11 +431,11 @@ const SF2 = (() => {
         if (sid == null) continue;
         const buf = this._buffers[sid];
         if (!buf) continue;
-        this._voice(z, sid, this.sf.samples[sid], buf, n, when, dur);
+        this._voice(z, sid, this.sf.samples[sid], buf, n, when, dur, prog);
       }
     }
 
-    _voice(z, sid, sample, buf, n, when, dur) {
+    _voice(z, sid, sample, buf, n, when, dur, prog) {
       const ctx = this.ctx;
       const key = n.midi + this.keySemi;
       const root = (z[58] != null) ? z[58] : (sample.orig !== 255 ? sample.orig : 60);
@@ -579,7 +579,7 @@ const SF2 = (() => {
       this.offset = Math.max(0, offset);
       this.playing = true;
       this._schedIdx = 0;
-      this._tick();
+      try { this._tick(); } catch (e) { console.warn('scheduler:', e && e.message); }
       if (this._timer) clearTimeout(this._timer);
       const remain = (this.duration - this.offset) / this.rate;
       if (remain > 0) {
@@ -604,7 +604,10 @@ const SF2 = (() => {
         const when = this._t0 + (n.t - this.offset) / this.rate;
         if (when > finestra) break;
         if (n.t + n.dur >= this.offset && when > now - 0.05) {
-          this._scheduleNote(n, when, Math.max(0.05, n.dur / this.rate));
+          /* una nota anomala non deve mai fermare tutto il brano */
+          try {
+            this._scheduleNote(n, when, Math.max(0.05, n.dur / this.rate));
+          } catch (e) { console.warn('nota saltata:', e && e.message, n.midi); }
         }
         this._schedIdx++;
       }

@@ -552,23 +552,26 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
 
 /* --- zone di tocco per i versi --- */
 .tap-zone {
-  /* striscia laterale stretta e bassa: solo l'altezza delle tre righe del
-     testo. Non copre la barra in alto, i controlli in basso né il pannello */
-  position: absolute; bottom: 84px; height: 190px;
-  width: 9%; min-width: 44px; z-index: 5;
+  /* striscia laterale stretta, centrata sulle parole: non copre la barra in
+     alto, i controlli in basso né il pannello */
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 170px; width: 8%; min-width: 42px; z-index: 5;
+  background: transparent; border: 0; padding: 0;
   cursor: pointer; touch-action: manipulation;
 }
 .tap-left { left: 0; }
 .tap-right { right: 0; }
-.tap-zone:active { background: linear-gradient(90deg, rgba(102,200,255,.12), transparent); }
-/* tacca luminosa al centro della striscia: indica dove toccare */
+/* solo un piccolo chevron disegnato: niente barre luminose */
 .tap-zone::after {
   content: ""; position: absolute; top: 50%; left: 50%;
-  width: 3px; height: 40px; transform: translate(-50%, -50%);
-  background: linear-gradient(180deg, rgba(102,200,255,0), rgba(102,200,255,.9), rgba(102,200,255,0));
-  border-radius: 3px; opacity: .75;
+  width: 15px; height: 15px; margin: -8px 0 0 -8px;
+  border: 0 solid rgba(102,200,255,.45);
+  border-top-width: 3px; border-right-width: 3px;
+  border-radius: 2px; transform: rotate(45deg);
 }
-.tap-zone:active::after { height: 60px; opacity: 1; }
+.tap-left::after { transform: rotate(-135deg); }
+.tap-zone:active { background: linear-gradient(90deg, rgba(102,200,255,.10), transparent); }
+.tap-zone:active::after { border-color: #66C8FF; }
 
 /* --- presentatore virtuale --- */
 .presentatore {
@@ -645,7 +648,7 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
 @media (max-width: 700px) {
   .presentatore { bottom: calc(150px + env(safe-area-inset-bottom)); }
   .presentatore .pres-avatar { width: 58px; }
-  .tap-zone { width: 11%; min-width: 48px; height: 170px; bottom: 78px; }
+  .tap-zone { width: 9%; min-width: 44px; height: 150px; }
   /* carattere bold anche da telefono */
   .lyr-slot.current { font-weight: 900; }
   .lyr-slot.prev, .lyr-slot.next { font-weight: 700; }
@@ -744,5 +747,5 @@ body.landscape #btn-mic, body.landscape #btn-full { display: none !important; }
   .lyr-slot.current { font-size: clamp(1.5rem, 6.4vh, 2.5rem); }
   .lyr-slot.prev, .lyr-slot.next { font-size: clamp(.85rem, 2.6vh, 1.15rem); }
   .presentatore { bottom: calc(54px + env(safe-area-inset-bottom)); }
-  .tap-zone { width: 11%; min-width: 46px; height: 140px; bottom: 62px; }
+  .tap-zone { width: 9%; min-width: 42px; height: 130px; }
 }
