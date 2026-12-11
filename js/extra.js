@@ -629,6 +629,8 @@
     /* chiusura foglio al tocco fuori */
     const sheet = $('sheet');
     if (sheet) sheet.addEventListener('click', e => { if (e.target === sheet) chiudiSheet(); });
+    const bd = $('sheet-backdrop');
+    if (bd) bd.addEventListener('click', chiudiSheet);
 
     /* avvio brano dalla coda (evento) */
     window.addEventListener('palco:avvia', async e => {
