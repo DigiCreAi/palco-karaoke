@@ -1,9 +1,18 @@
-/* PALCO — service worker: cache offline per l'installazione PWA */
+/* PALCO — service worker: cache offline per l'installazione PWA.
+   Regole:
+   - all'installazione mettiamo in cache SOLO i file piccoli (interfaccia,
+     script, dati, basi extra). I due SoundFont (32 MB e 5,7 MB) no: se
+     l'installazione fallisce, il service worker non si attiva e l'utente
+     resta con la versione vecchia per sempre. I SoundFont si mettono in
+     cache al primo uso (sotto, cache-first).
+   - index.html, css, js, manifest: prima la RETE (così un aggiornamento si
+     vede subito), in fallback la cache.
+   - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
 const CACHE = 'palco-gh-4';
-const ASSETS = [
-  '.',
+
+const PICCOLI = [
   'index.html',
   'css/style.css',
   'js/lrc.js',
@@ -14,9 +23,8 @@ const ASSETS = [
   'js/midi.js',
   'js/sf2.js',
   'js/subs.js',
-  'soundfont/TimGM6mb.sf2',
-  'soundfont/GeneralUser-GS.sf2',
   'js/cdg.js',
+  'js/icone.js',
   'js/app.js',
   'js/extra.js',
   'data/catalogo.json',
@@ -26,6 +34,8 @@ const ASSETS = [
   'data/catalogo-drive.json',
   'data/basi-drive.json',
   'data/dizionario.txt',
+  'manifest.webmanifest',
+  'icon.svg',
   'basi-extra/balalaika-magica.mid',
   'basi-extra/bambu-balla.mid',
   'basi-extra/benediro-il-signore.mid',
@@ -55,12 +65,15 @@ const ASSETS = [
   'basi-extra/questo-piccolo-grande-amore.mid',
   'basi-extra/se-ci-credi-anche-tu.mid',
   'basi-extra/vorrei-un-mondo-che.mid',
-  'manifest.webmanifest',
-  'icon.svg',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(PICCOLI))
+      .catch(err => { console.warn('SW: cache iniziale parziale', err && err.message); })
+      .then(() => self.skipWaiting())
+  );
 });
 
 /* il pulsante "🔄 Aggiorna" chiede di attivare subito la versione nuova */
@@ -80,15 +93,12 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   let path = '';
   try { path = new URL(e.request.url).pathname; } catch (err) { /* noop */ }
-  /* i file dell'interfaccia vanno preferiti dalla rete: così un aggiornamento
-     si vede subito, senza attendere che scada la cache */
-  /* i file dell'interfaccia e degli script vanno preferiti dalla rete: così un
-     aggiornamento si vede subito, senza attendere che scadi la cache (evita di
-     restare con una versione vecchia di uno script, es. il suono) */
+
+  /* interfaccia e script: prima la rete, cache come riserva */
   const critico = /(\/index\.html|\/sw\.js|\/js\/|\/css\/|\/manifest\.webmanifest)$/.test(path);
   if (critico) {
     e.respondWith(
-      fetch(e.request).then(resp => {
+      fetch(e.request, { cache: 'no-cache' }).then(resp => {
         if (resp && resp.ok && e.request.url.startsWith(self.location.origin)) {
           const copy = resp.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
@@ -98,9 +108,11 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
+
+  /* SoundFont, basi MIDI, dati: prima la cache (sono grandi e rari) */
   e.respondWith(
     caches.match(e.request).then(hit => hit || fetch(e.request).then(resp => {
-      if (resp && resp.ok && (e.request.url.startsWith(self.location.origin))) {
+      if (resp && resp.ok && e.request.url.startsWith(self.location.origin)) {
         const copy = resp.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
       }

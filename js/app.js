@@ -360,18 +360,30 @@
     cancelAnimationFrame(S.raf);
 
     if (isMidi) {
+      const nomi = {
+        'soundfont/GeneralUser-GS.sf2': 'GeneralUser GS (32 MB, solo la prima volta)',
+        'soundfont/TimGM6mb.sf2': 'TimGM6mb (5,7 MB)',
+      };
+      const etichetta = nomi[S.sfUrl] || S.sfUrl;
       try {
         const giaPronto = S.player.ready && S.player._sfUrl === S.sfUrl;
-        if (!giaPronto) {
-          toast(S.sfUrl.indexOf('GeneralUser') >= 0
-            ? '🎹 Carico il banco GeneralUser GS… (32 MB, solo la prima volta)'
-            : '🎹 Carico il banco TimGM6mb…', 4000);
-        }
+        if (!giaPronto) toast('🎹 Carico il banco ' + etichetta + '…', 4000);
         await S.player.ensureReady(S.sfUrl);
         S.sfReady = true;
       } catch (e) {
-        S.sfReady = false;
-        toast('SoundFont GM non caricato: ' + (e && e.message ? e.message : e), 4200);
+        /* se il banco scelto non arriva (rete lenta, file mancante), ripiega
+           sul leggero: meglio un suono meno ricco che il silenzio */
+        const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
+        try {
+          toast('⚠️ ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
+          await S.player.ensureReady(alternativo);
+          S.sfUrl = alternativo;
+          const sf = $('ctl-sf'); if (sf) sf.value = alternativo;
+          S.sfReady = true;
+        } catch (e2) {
+          S.sfReady = false;
+          toast('SoundFont GM non caricato: ' + (e && e.message ? e.message : e), 4200);
+        }
       }
     }
 
@@ -2009,9 +2021,17 @@
         reg.waiting.postMessage({ type: 'SKIP_WAITING' });
         toast('Nuova versione installata ✅', 2200);
         setTimeout(() => location.reload(), 700);
-      } else {
-        toast('Sei già con la versione più recente ✅', 2200);
+        return;
       }
+      /* niente versione in attesa: può essere che il service worker vecchio
+         serva ancora i file dalla cache. Svuotiamo tutto e ricarichiamo. */
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      } catch (e) { /* noop */ }
+      try { await reg.unregister(); } catch (e) { /* noop */ }
+      toast('Cache svuotata: ricarico ✅', 1800);
+      setTimeout(() => location.reload(), 600);
     } catch (e) { location.reload(); }
   }
 
@@ -2349,7 +2369,9 @@
       window.addEventListener('load', () => {
         /* la query ?v= costringe il browser a scaricare il service worker
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v16').catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
+           non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
+        try { navigator.serviceWorker.register('sw.js?v=palco-v20', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
