@@ -410,7 +410,9 @@
   function aggRecAudioBtn() {
     const on = recAudioOn();
     const b = $('btn-rec-audio');
-    if (b) { b.textContent = on ? '⏹ Ferma voce' : '🎙️ Registra voce'; b.classList.toggle('on', on); }
+    if (window.ICONE) window.ICONE.misto('btn-rec-audio', on ? 'stop' : 'mic', on ? 'Ferma voce' : 'Registra voce');
+    else if (b) b.textContent = on ? '■ Ferma voce' : '● Registra voce';
+    if (b) b.classList.toggle('on', on);
     const hud = $('rec-audio-hud');
     if (hud) hud.hidden = !on;
   }
@@ -448,7 +450,9 @@
      Schermo intero, Condividi, Serata e tema. Il foglio si apre con ⋮. */
   function applicaCompattezza() {
     const compatto = window.innerWidth < 760;
+    const orizzontale = window.innerHeight < 560 && window.innerWidth > window.innerHeight;
     document.body.classList.toggle('compact', compatto);
+    document.body.classList.toggle('landscape', orizzontale);
     // primo avvio da telefono: mostriamo una volta il foglio azioni, poi resta chiuso
     if (compatto && !LS.get('palco-sheet-visto', false)) {
       LS.set('palco-sheet-visto', true);
@@ -511,6 +515,7 @@
       else el.requestFullscreen && el.requestFullscreen();
     });
     bindSafe('sh-share', () => { chiudiSheet(); shareVideo(); });
+    bindSafe('sh-voice', () => { chiudiSheet(); toggleRecAudio(); });
     bindSafe('sh-theme', () => { chiudiSheet(); api.toggleTheme && api.toggleTheme(); });
     bindSafe('sh-serata', () => { chiudiSheet(); apriSerata(); });
     bindSafe('sh-verse', () => { chiudiSheet(); toggleRepeat(); });
@@ -655,7 +660,9 @@
     applicaCompattezza();
     window.addEventListener('resize', () => {
       const compatto = window.innerWidth < 760;
+      const orizzontale = window.innerHeight < 560 && window.innerWidth > window.innerHeight;
       document.body.classList.toggle('compact', compatto);
+      document.body.classList.toggle('landscape', orizzontale);
     });
 
     /* coda salvata della serata */

@@ -515,7 +515,8 @@
   }
 
   function updatePlayUI() {
-    $('btn-play').textContent = S.playing ? '⏸' : '▶';
+    if (window.ICONE) window.ICONE.puro('btn-play', S.playing ? 'pause' : 'play');
+    else $('btn-play').textContent = S.playing ? '❚❚' : '▶';
   }
 
   /* ---------------- player audio vs MIDI ---------------- */
@@ -1911,8 +1912,14 @@
   function aggRecBtn() {
     const on = !!S.live.rec;
     const a = $('btn-rec'), b = $('btn-rec2');
-    if (a) a.textContent = on ? '⏹ Ferma' : '⏺ Registra video';
-    if (b) { b.textContent = on ? '⏹ Ferma' : '⏺ Registra'; b.classList.toggle('on', on); }
+    if (window.ICONE) {
+      window.ICONE.misto('btn-rec', on ? 'stop' : 'rec', on ? 'Ferma' : 'Registra video');
+      window.ICONE.misto('btn-rec2', on ? 'stop' : 'rec', on ? 'Ferma' : 'Registra');
+    } else {
+      if (a) a.textContent = on ? '■ Ferma' : '● Registra video';
+      if (b) b.textContent = on ? '■ Ferma' : '● Registra';
+    }
+    if (b) b.classList.toggle('on', on);
   }
 
   function toggleRec() {

@@ -207,7 +207,9 @@ const SF2 = (() => {
       this._init();
     }
 
-    /* preset EQ: piatto | caldo | chiaro | discoteca | compatto */
+    /* preset EQ: piatto | caldo | chiaro | discoteca | compatto.
+       I primi due valori sono dB per i filtri (lowshelf/highshelf); il terzo è
+       il guadagno generale, convertito da dB a lineare (0 dB = 1, non 0!). */
     applyEq(nome) {
       const t = this.ctx.currentTime;
       const cfg = {
@@ -221,7 +223,8 @@ const SF2 = (() => {
       try {
         this.low.gain.setTargetAtTime(cfg[0], t, 0.05);
         this.high.gain.setTargetAtTime(cfg[1], t, 0.05);
-        this.eqGain.gain.setTargetAtTime(cfg[2], t, 0.05);
+        const g = Math.pow(10, cfg[2] / 20);
+        this.eqGain.gain.setTargetAtTime(Math.max(0.0001, g), t, 0.05);
       } catch (e) { /* noop */ }
       return nome;
     }
