@@ -58,7 +58,9 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
+  font-weight: 500;
+  -webkit-font-smoothing: subpixel-antialiased;
+  text-rendering: optimizeLegibility;
   transition: background .25s ease, color .25s ease;
 }
 /* quando il player è aperto il fondale è sempre scuro, anche se la
@@ -650,10 +652,15 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
   .presentatore .pres-avatar { width: 58px; }
   .tap-zone { width: 9%; min-width: 44px; height: 150px; }
   /* carattere bold anche da telefono */
+  /* carattere marcato anche da telefono: niente testo "sottile" */
+  body { font-weight: 600; }
   .lyr-slot.current { font-weight: 900; }
-  .lyr-slot.prev, .lyr-slot.next { font-weight: 700; }
-  .btn, .quickbtn, .sheet-item { font-weight: 700; }
-  .cbtn { font-weight: 700; }
+  .lyr-slot.prev, .lyr-slot.next { font-weight: 800; }
+  .btn, .quickbtn, .sheet-item { font-weight: 800; }
+  .cbtn { font-weight: 800; }
+  #screen-player .now-title { font-weight: 900; }
+  #screen-player .now-artist { font-weight: 700; }
+  .cat-item .cat-title { font-weight: 800; }
   #screen-player .now-title { font-weight: 800; }
   #screen-player .now-artist { font-weight: 700; }
   .bar-actions { display: none; }
@@ -709,6 +716,17 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
 .cbtn svg { width: 19px; height: 19px; }
 .cbtn.big svg { width: 25px; height: 25px; }
 .quickbtn svg { width: 17px; height: 17px; }
+
+/* --- camera sul cantante (anteprima) --- */
+#cam-preview {
+  position: absolute; left: 14px; bottom: 14px; z-index: 6;
+  width: min(26vw, 240px); aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 14px; border: 2px solid rgba(102,200,255,.55);
+  box-shadow: 0 10px 30px rgba(0,0,0,.6);
+  background: #050811; pointer-events: none;
+}
+#cam-preview[hidden] { display: none; }
+.quickbtn.camera.on { border-color: var(--cyan); color: var(--cyan); }
 
 /* ============================================================
    PALCO A TUTTO SCHERMO

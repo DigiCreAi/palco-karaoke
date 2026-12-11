@@ -51,6 +51,7 @@
       mode: 'bars', fx: 'none', face: true, applause: false,
       rec: null, recStart: 0, recChunks: [], apLvl: 0, apPeak: 0, apPeakT: 0,
       faceOpen: 0.15,
+      cam: { stream: null, active: false },
     },
   };
 
@@ -262,6 +263,8 @@
     $('screen-catalog').classList.toggle('active', name === 'catalog');
     if (name === 'player') requestAnimationFrame(resizeViz);
     if (name !== 'sync') stopSyncPlayback();
+    /* la camera resta accesa solo nel palco: niente luce spia altrove */
+    if (name !== 'player' && S.live.cam.active) stopCamera();
     /* il palco è scuro a tutto schermo: il fondale della pagina non deve
        affacciarsi sotto il player */
     document.body.classList.toggle('player-mode', name === 'player');
@@ -1506,10 +1509,18 @@
   }
 
   function scaricaBlob(data, nome, tipo) {
+    const t = tipo || '';
+    const ext = t.indexOf('image/png') >= 0 ? 'png'
+      : t.indexOf('image/jpeg') >= 0 ? 'jpg'
+      : t.indexOf('video/mp4') >= 0 ? 'mp4'
+      : t.indexOf('video/webm') >= 0 ? 'webm'
+      : t.indexOf('audio/midi') >= 0 ? 'kar'
+      : t.indexOf('application/octet-stream') >= 0 ? 'kar'
+      : t.indexOf('text/') >= 0 ? 'txt' : 'bin';
     const blob = new Blob([data], { type: tipo });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = nome.replace(/[^\w\dàèéìòù -]+/gi, '_') + '.kar';
+    a.download = nome.replace(/[^\w\dàèéìòù -]+/gi, '_') + '.' + ext;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -1910,16 +1921,112 @@
     else if (!S.mic.on) toast('Attiva il microfono per misurare gli applausi.', 3000);
   }
 
+  /* ---------------- camera sul cantante ----------------
+     Le foto e i video devono ricordare la serata: riprendono chi canta.
+     La camera (frontale) si attiva con 🎥; senza camera si riprende il palco. */
+  function updateCamButton() {
+    const on = !!(S.live.cam && S.live.cam.active);
+    const b = $('btn-camera');
+    if (b) {
+      b.classList.toggle('on', on);
+      b.title = on ? 'Camera attiva: foto e video riprendono chi canta (tocca per fermare)'
+                   : 'Camera sul cantante: foto e video riprendono chi canta';
+      if (window.ICONE) window.ICONE.misto('btn-camera', 'video', on ? 'Camera ON' : 'Camera');
+      else b.textContent = on ? '🎥 Camera ON' : '🎥 Camera';
+    }
+    const pv = $('cam-preview');
+    if (pv) pv.hidden = !on;
+  }
+
+  async function toggleCamera() {
+    if (S.live.cam.active) { stopCamera(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Camera non supportata da questo browser.', 3600); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true,
+      });
+      S.live.cam.stream = stream;
+      S.live.cam.active = true;
+      const pv = $('cam-preview');
+      if (pv) {
+        pv.srcObject = stream;
+        try { await pv.play(); } catch (e) { /* noop */ }
+      }
+      updateCamButton();
+      toast('🎥 Camera attiva: foto e video riprendono chi canta', 3200);
+    } catch (e) {
+      S.live.cam.stream = null; S.live.cam.active = false;
+      toast('Camera non disponibile: ' + (e && e.message ? e.message : e), 3800);
+    }
+  }
+
+  function stopCamera() {
+    const c = S.live.cam;
+    if (c && c.stream) c.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) { /* noop */ } });
+    S.live.cam.stream = null;
+    S.live.cam.active = false;
+    const pv = $('cam-preview');
+    if (pv) { try { pv.srcObject = null; } catch (e) { /* noop */ } pv.hidden = true; }
+    updateCamButton();
+  }
+
+  /* sovrapposizione con il titolo: rende la foto un "ricordo" */
+  function _titoloSuCanvas(g, w, h) {
+    const tit = (S.song ? S.song.title : 'PALCO') || 'PALCO';
+    const art = (S.song ? S.song.artist : '') || '';
+    const pad = Math.max(18, Math.round(w * 0.028));
+    g.save();
+    g.textBaseline = 'alphabetic';
+    // banda leggibile in basso
+    const bh = Math.round(h * 0.16);
+    const grad = g.createLinearGradient(0, h - bh, 0, h);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,.72)');
+    g.fillStyle = grad;
+    g.fillRect(0, h - bh, w, bh);
+    g.fillStyle = '#ffffff';
+    g.font = '700 ' + Math.round(w * 0.045) + 'px system-ui, sans-serif';
+    g.fillText(tit, pad, h - pad - (art ? Math.round(w * 0.028) : 0));
+    if (art) {
+      g.fillStyle = 'rgba(255,255,255,.82)';
+      g.font = '600 ' + Math.round(w * 0.03) + 'px system-ui, sans-serif';
+      g.fillText(art, pad, h - pad);
+    }
+    g.restore();
+  }
+
   function scattaFoto() {
+    const nome = (S.song ? S.song.title : 'palco').replace(/[^\w\dàèéìòù -]+/gi, '_');
+    /* con la camera attiva la foto è il cantante */
+    const pv = $('cam-preview');
+    if (S.live.cam.active && pv && pv.videoWidth) {
+      const w = pv.videoWidth, h = pv.videoHeight;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      try { g.drawImage(pv, 0, 0, w, h); } catch (e) { /* noop */ }
+      _titoloSuCanvas(g, w, h);
+      try {
+        c.toBlob(b => {
+          if (!b) { toast('Foto non generata.', 2600); return; }
+          scaricaBlob(b, nome + '-serata', 'image/png');
+          toast('📸 Foto del cantante salvata', 2400);
+        }, 'image/png');
+      } catch (e) { toast('Foto non disponibile: ' + e.message, 3000); }
+      return;
+    }
+    /* senza camera: la foto è la scena del palco */
     const rc = $('rec-canvas');
     if (!rc || !rc.width) { toast('Palco non pronto.'); return; }
     updateViz(false);
     try {
       rc.toBlob(b => {
         if (!b) { toast('Foto non generata.'); return; }
-        const nome = (S.song ? S.song.title : 'palco').replace(/[^\w\dàèéìòù -]+/gi, '_');
         scaricaBlob(b, nome + '-palco', 'image/png');
-        toast('📸 Foto salvata', 2200);
+        toast('📸 Foto del palco salvata (attiva 🎥 per ritrare il cantante)', 3000);
       }, 'image/png');
     } catch (e) { toast('Foto non disponibile: ' + e.message, 3000); }
   }
@@ -1947,11 +2054,25 @@
     for (const m of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']) {
       try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) {}
     }
-    let vs;
-    try { vs = rc.captureStream(30); } catch (e) { toast('Cattura del palco non supportata: ' + e.message, 3600); return; }
-    const tracks = [...vs.getVideoTracks()];
-    if (S.recDest && S.recDest.stream) tracks.push(...S.recDest.stream.getAudioTracks());
-    if (S.mic && S.mic.on && S.mic.det && S.mic.det.stream) tracks.push(...S.mic.det.stream.getAudioTracks());
+    /* video: con la camera attiva riprende il cantante, altrimenti il palco */
+    const tracks = [];
+    let descr = 'audio + scena del palco';
+    if (S.live.cam.active && S.live.cam.stream) {
+      tracks.push(...S.live.cam.stream.getVideoTracks());
+      if (S.mic && S.mic.on && S.mic.det && S.mic.det.stream) {
+        tracks.push(...S.mic.det.stream.getAudioTracks());
+      } else {
+        tracks.push(...S.live.cam.stream.getAudioTracks());
+      }
+      descr = 'voce + audio del brano';
+    } else {
+      let vs;
+      try { vs = rc.captureStream(30); } catch (e) { toast('Cattura del palco non supportata: ' + e.message, 3600); return; }
+      tracks.push(...vs.getVideoTracks());
+      if (S.recDest && S.recDest.stream) tracks.push(...S.recDest.stream.getAudioTracks());
+      if (S.mic && S.mic.on && S.mic.det && S.mic.det.stream) tracks.push(...S.mic.det.stream.getAudioTracks());
+    }
+    if (!tracks.some(t => t.kind === 'video')) { toast('Nessun flusso video disponibile.', 3200); return; }
     let rec;
     try {
       rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined);
@@ -1980,7 +2101,7 @@
       const el = $('rec-time');
       if (el) el.textContent = fmtTime((Date.now() - S.live.rec.start) / 1000);
     }, 500);
-    toast('⏺ Registrazione avviata: audio + scena del palco', 2600);
+    toast('⏺ Registrazione avviata: ' + descr + (S.live.cam.active ? ' (riprende il cantante)' : ''), 3000);
   }
 
   function stopRec() {
@@ -2185,6 +2306,7 @@
     /* pulsanti rapidi in alto: stesse funzioni, subito visibili */
     const bRec2 = $('btn-rec2'); if (bRec2) bRec2.onclick = toggleRec;
     const bFoto2 = $('btn-photo2'); if (bFoto2) bFoto2.onclick = scattaFoto;
+    const bCam = $('btn-camera'); if (bCam) bCam.onclick = toggleCamera;
 
     $('btn-download-lrc').onclick = () => {
       if (!S.song) return;
@@ -2371,7 +2493,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v20', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v25', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
@@ -2385,6 +2507,7 @@
     S, SF2, MIDI,
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
+    toggleCamera, stopCamera,
     toggleTheme, beep, ensureCtx,
   };
 

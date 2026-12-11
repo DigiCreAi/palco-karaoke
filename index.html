@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="top-actions">
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
       <button id="btn-theme" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">🔄 Aggiorna · v24</button>
+      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">🔄 Aggiorna · v25</button>
       <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
     </div>
   </header>
@@ -165,7 +165,8 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="top-actions">
       <button id="btn-theme2" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
       <button id="btn-rec2" class="quickbtn rec" title="Avvia o ferma la registrazione video del palco">⏺ Registra</button>
-      <button id="btn-photo2" class="quickbtn photo" title="Scatta una foto del palco">📸 Foto</button>
+      <button id="btn-photo2" class="quickbtn photo" title="Scatta una foto (con la camera sul cantante)">📸 Foto</button>
+      <button id="btn-camera" class="quickbtn camera" title="Camera sul cantante: foto e video riprendono chi canta">🎥 Camera</button>
       <button id="btn-panel" class="btn ghost" title="Pannello impostazioni">🎛️</button>
       <button id="btn-mic" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
       <button id="btn-full" class="btn ghost" title="Schermo intero">⛶</button>
@@ -178,6 +179,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="lyrics-stage" id="lyrics-stage">
       <canvas id="viz"></canvas>
       <canvas id="rec-canvas" width="1280" height="720" aria-hidden="true"></canvas>
+      <video id="cam-preview" playsinline autoplay muted hidden></video>
       <canvas id="video-fx" width="1280" height="720" aria-hidden="true" hidden></canvas>
       <video id="vid" playsinline preload="metadata" crossorigin="anonymous" hidden></video>
       <div id="face" class="face" aria-hidden="true" hidden>

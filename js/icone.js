@@ -85,6 +85,7 @@
     'btn-mic-home': 'mic',
     'btn-rec-audio': 'mic',
     'btn-open-video': 'video',
+    'btn-camera': 'video',
     'btn-download-lrc': 'download',
     'btn-download-kar': 'download',
     'btn-metronomo': 'meta',
