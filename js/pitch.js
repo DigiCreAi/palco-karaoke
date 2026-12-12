@@ -40,11 +40,19 @@ const Pitch = (() => {
       this.buf = null;
     }
 
-    /* start() -> MediaStreamAudioSourceNode (per il monitor) */
-    async start() {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 }
-      });
+    /* start(opts) -> MediaStreamAudioSourceNode (per il monitor).
+       opts: con le cuffie si disattivano i filtri del browser (qualità
+       migliore); con gli altoparlanti servono anti-eco e anti-fruscio. */
+    async start(opts) {
+      const o = opts || {};
+      const audio = {
+        channelCount: 1,
+        echoCancellation: o.echoCancellation !== false,
+        noiseSuppression: o.noiseSuppression !== false,
+        autoGainControl: o.autoGainControl !== false
+      };
+      if (o.deviceId) audio.deviceId = { exact: o.deviceId };
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio });
       this.micSource = this.ctx.createMediaStreamSource(this.stream);
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 2048;

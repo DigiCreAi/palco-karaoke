@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="top-actions">
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
       <button id="btn-theme" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">Aggiorna · v27</button>
+      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">Aggiorna · v28</button>
       <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">Microfono</button>
     </div>
   </header>
@@ -388,6 +388,40 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint">Il taglio gravi toglie il fruscio/ronzio del banco: alza il valore finché l’audio non è pulito.</p>
       </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Microfono pulito</div>
+        <label class="check"><input type="checkbox" id="ctl-cuffie"> Uso le cuffie</label>
+        <p class="hint" id="cuffie-hint">Altoparlanti: anti-eco e anti-fruscio del dispositivo attivi.</p>
+        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
+        <p class="hint">Il monitor passa da highpass 85 Hz, noise gate e compressore: niente fruscio di fondo quando non canti.</p>
+        <label class="slider-label">Volume voce <span class="val" id="val-voce">70%</span></label>
+        <input type="range" id="ctl-voce" min="0" max="150" step="5" value="70">
+        <label class="slider-label">Soglia noise gate <span class="val" id="val-gate">-38 dB</span></label>
+        <input type="range" id="ctl-gate" min="1" max="50" step="1" value="12">
+        <div class="row-flex wrap">
+          <button class="btn small" id="btn-calibra">Calibra rumore</button>
+          <span class="hint" id="gate-stato">gate chiuso</span>
+        </div>
+        <p class="hint">Tieni premuto il silenzio per un secondo: la soglia si regola da sola. Se senti il fruscio della stanza, alza la soglia.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Effetti voce</div>
+        <div class="row-flex wrap" id="fx-presets">
+          <button class="btn small" data-fx="secco">Secco</button>
+          <button class="btn small" data-fx="studio">Studio</button>
+          <button class="btn small" data-fx="arena">Arena</button>
+          <button class="btn small" data-fx="cattedrale">Cattedrale</button>
+          <button class="btn small" data-fx="cyborg">Cyborg</button>
+          <button class="btn small" data-fx="alieno">Alieno</button>
+        </div>
+        <label class="slider-label">Riverbero <span class="val" id="val-riverbero">0%</span></label>
+        <input type="range" id="ctl-riverbero" min="0" max="100" step="5" value="0">
+        <label class="slider-label">Eco <span class="val" id="val-eco">0%</span></label>
+        <input type="range" id="ctl-eco" min="0" max="70" step="5" value="0">
+        <p class="hint">Riverbero a convoluzione ed eco trattati: valgono solo col microfono attivo.</p>
+      </div>
     </aside>
   </div>
 
@@ -695,6 +729,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/subs.js"></script>
 <script src="js/cdg.js"></script>
 <script src="js/icone.js"></script>
+<script src="js/micfx.js"></script>
 <script src="js/app.js"></script>
 <script src="js/extra.js"></script>
 </body>

@@ -672,6 +672,12 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
 #clean-presets .btn { border-radius: 999px; }
 #clean-presets .btn.on { background: var(--grad); color: #fff; border-color: transparent; }
 
+/* --- microfono pulito / effetti voce (porting da sci-fi_karaoke) --- */
+#fx-presets .btn { border-radius: 999px; }
+#fx-presets .btn.on { background: var(--grad); color: #fff; border-color: transparent; }
+#gate-stato { font-size: .78rem; opacity: .75; }
+#gate-stato.on { color: var(--cyan); opacity: 1; font-weight: 700; }
+
 /* --- coda: voce attiva --- */
 #coda-list .coda-item { display: flex; align-items: center; gap: 8px; }
 #coda-list .coda-item.attiva .coda-tit { color: var(--primary); font-weight: 800; }

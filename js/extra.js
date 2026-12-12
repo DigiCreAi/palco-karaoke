@@ -637,6 +637,65 @@
       const v = $('val-high'); if (v) v.textContent = (+high.value > 0 ? '+' : '') + high.value + ' dB';
     });
 
+    /* microfono pulito (porting da sci-fi_karaoke) */
+    const cuffie = $('ctl-cuffie');
+    if (cuffie) cuffie.addEventListener('change', () => {
+      const api2 = A();
+      if (api2 && api2.setCuffie) api2.setCuffie(cuffie.checked);
+    });
+    const vvoc = $('ctl-voce');
+    if (vvoc) vvoc.addEventListener('input', () => {
+      const api2 = A(); const S2 = api2 && api2.S;
+      const v = parseInt(vvoc.value, 10) / 100;
+      if (S2) S2.micVol = v;
+      const c = S2 && S2.mic.chain;
+      if (c && c.setMicVolume) c.setMicVolume(v);
+      const val = $('val-voce'); if (val) val.textContent = vvoc.value + '%';
+    });
+    const gate = $('ctl-gate');
+    if (gate) gate.addEventListener('input', () => {
+      const api2 = A(); const S2 = api2 && api2.S;
+      const thr = Math.max(1, Math.min(50, parseInt(gate.value, 10) || 12)) / 1000;
+      if (S2) S2.gate.threshold = thr;
+      const c = S2 && S2.mic.chain;
+      if (c && c.setThreshold) c.setThreshold(thr);
+      const val = $('val-gate');
+      if (val) val.textContent = Math.round(20 * Math.log10(Math.max(1e-4, thr))) + ' dB';
+    });
+    bindSafe('btn-calibra', () => { const api2 = A(); if (api2 && api2.calibraRumore) api2.calibraRumore(); });
+    document.querySelectorAll('#fx-presets .btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const api2 = A();
+        if (api2 && api2.impostaFx) api2.impostaFx(b.dataset.fx || 'secco');
+        else {
+          const S2 = api2 && api2.S;
+          if (S2 && S2.mic.chain && window.MicFX) { S2.fx.preset = b.dataset.fx; S2.mic.chain.applyPreset(b.dataset.fx); }
+          document.querySelectorAll('#fx-presets .btn').forEach(x => x.classList.toggle('on', x === b));
+        }
+      });
+    });
+    const rev = $('ctl-riverbero'), eco = $('ctl-eco');
+    if (rev) rev.addEventListener('input', () => {
+      const S2 = A() && A().S; const c = S2 && S2.mic.chain;
+      if (c) c.setFx(parseInt(rev.value, 10) / 100, c.fx.echo, c.fx.ring, c.fx.ringHz);
+      const val = $('val-riverbero'); if (val) val.textContent = rev.value + '%';
+    });
+    if (eco) eco.addEventListener('input', () => {
+      const S2 = A() && A().S; const c = S2 && S2.mic.chain;
+      if (c) c.setFx(c.fx.reverb, parseInt(eco.value, 10) / 100, c.fx.ring, c.fx.ringHz);
+      const val = $('val-eco'); if (val) val.textContent = eco.value + '%';
+    });
+    // indicatore del gate: aperto/chiuso in tempo reale
+    setInterval(() => {
+      const api2 = A(); const S2 = api2 && api2.S; const c = S2 && S2.mic.chain;
+      const el = $('gate-stato');
+      if (!el) return;
+      if (!c) { el.textContent = 'microfono spento'; el.classList.remove('on'); return; }
+      const lv = c.level();
+      el.textContent = lv.open ? 'gate aperto' : 'gate chiuso';
+      el.classList.toggle('on', lv.open);
+    }, 120);
+
     /* metronomo / guida / BPM */
     bindSafe('btn-metronomo', () => { if (MET.on) metronomoStop(); else metronomoStart(); });
 

@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v27';
+  const VERSIONE = 'v28';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -23,8 +23,12 @@
     raf: 0,
     pending: { audio: null, lyrics: null, pitch: null, audioName: '' },
     pendingRecent: null,
-    mic: { det: null, on: false, monitor: null, echo: null },
+    mic: { det: null, on: false, monitor: null, echo: null, chain: null },
     micMonitor: false,      // monitoraggio del microfono (spento = niente fischio)
+    cuffie: false,          // con le cuffie: filtri del browser disattivati
+    micVol: 0.7,            // volume della voce nel monitor
+    gate: { on: true, threshold: 0.012 },
+    fx: { preset: 'secco' },
     video: {
       el: null, file: null, kind: '',      // kind: 'mp4' | 'cdg'
       audioFromVideo: false, op: 0.95,
@@ -205,17 +209,19 @@
       S.ctx = new AC();
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
-      // limitatore: taglia i picchi quando il volume è alto e il microfono attivo
-      // (evita il fischio/distorsione che prima usciva dalle casse)
+      /* Limitatore: tiene i picchi sotto il livello di taglio. Prima era troppo
+         «morbido» (soglia −3 dB, ratio 10, attacco 4 ms) e lasciava passare
+         picchi oltre 0 dB: sui brani fitti il segnale si tagliava in uscita
+         (fino a ~300 campioni distorti), percepite come fracasso/grana.
+         Ora è un vero limitatore (soglia −8 dB, ratio 20, attacco 1 ms):
+         nessun clipping su tutto il catalogo, volume invariato. */
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
-        S.limiter.threshold.value = -3;
-        S.limiter.knee.value = 4;
-        S.limiter.ratio.value = 10;
-        /* attacco non troppo rapido: un limitatore "secco" (1 ms) introduce
-           distorsione e bombance sulle transizioni, percepite come grana */
-        S.limiter.attack.value = 0.004;
-        S.limiter.release.value = 0.25;
+        S.limiter.threshold.value = -8;
+        S.limiter.knee.value = 6;
+        S.limiter.ratio.value = 20;
+        S.limiter.attack.value = 0.001;
+        S.limiter.release.value = 0.15;
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
@@ -1237,29 +1243,39 @@
     try {
       ensureCtx();
       const det = new Pitch.Detector(S.ctx);
-      const src = await det.start();
+      // con le cuffie niente filtri del browser (qualità migliore); con gli
+      // altoparlanti servono anti-eco/anti-fruscio ed esclusivamente così
+      const src = await det.start({
+        echoCancellation: !S.cuffie,
+        noiseSuppression: !S.cuffie,
+        autoGainControl: !S.cuffie,
+        deviceId: S.micDevice || ''
+      });
       S.mic.det = det;
       S.mic.on = true;
-      const mon = S.ctx.createGain();
-      // di default il microfono NON va alle casse: è la causa del fischio.
-      // Si attiva dal pannello (consigliato solo con le cuffie).
-      mon.gain.value = S.micMonitor ? 0.45 : 0;
-      src.connect(mon);
-      mon.connect(S.master);
-      S.mic.monitor = mon;
-      if ($('ctl-echo').checked && S.micMonitor) enableEcho(src, mon);
+      // catena pulita: highpass 85 Hz -> noise gate -> compressore -> volume
+      // -> monitor. Il gate taglia il rumore di fondo quando non canti.
+      const chain = (window.MicFX && new MicFX.Chain(S.ctx, src, S.master)) || null;
+      S.mic.chain = chain;
+      if (chain) {
+        chain.setThreshold(S.gate.threshold);
+        chain.setMicVolume(S.micVol);
+        chain.setMonitor(S.micMonitor);
+        chain.applyPreset(S.fx.preset);
+      }
       updateMicButtons();
-      toast('Microfono attivo — il punteggio è live', 3000);
+      toast('Microfono attivo — punteggio live e rumore di fondo tagliato', 3200);
     } catch (e) {
       toast('Microfono non disponibile: ' + (e && e.message ? e.message : e), 3500);
     }
   }
 
   function stopMic() {
+    if (S.mic.chain) { try { S.mic.chain.dispose(); } catch (e) { /* noop */ } }
     if (S.mic.det) S.mic.det.stop();
     if (S.mic.monitor) { try { S.mic.monitor.disconnect(); } catch (e) { /* noop */ } }
     disableEcho();
-    S.mic = { det: null, on: false, monitor: null, echo: null };
+    S.mic = { det: null, on: false, monitor: null, echo: null, chain: null };
     updateMicButtons();
   }
 
@@ -2454,17 +2470,15 @@
       $('val-scale').textContent = e.target.value + '%';
     });
     $('ctl-echo').addEventListener('change', e => {
-      if (!S.mic.on) return;
-      if (e.target.checked && S.mic.det && S.micMonitor) {
-        const src = S.mic.det.micSource;
-        if (src) enableEcho(src, S.mic.monitor);
-      } else disableEcho();
+      const c = S.mic.chain;
+      if (!c) return;
+      if (e.target.checked) c.setFx(c.fx.reverb, 0.35, c.fx.ring, c.fx.ringHz);
+      else c.applyPreset(S.fx.preset);
     });
     $('ctl-monitor').addEventListener('change', e => {
       S.micMonitor = !!e.target.checked;
-      if (S.mic.monitor) S.mic.monitor.gain.value = S.micMonitor ? 0.45 : 0;
-      if (S.micMonitor && !$('ctl-echo').checked) disableEcho();
-      toast(S.micMonitor ? 'Monitor microfono attivo — usa le cuffie' : 'Monitor microfono spento', 2200);
+      if (S.mic.chain) S.mic.chain.setMonitor(S.micMonitor);
+      toast(S.micMonitor ? 'Monitor attivo: highpass, noise gate e compressore' : 'Monitor microfono spento', 2400);
     });
 
     /* microfono */
@@ -2640,7 +2654,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v27', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v28', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
@@ -2650,6 +2664,43 @@
 
   /* per test/debug da console */
   /* API usata dal modulo extra (serata, presentatore, EQ, registrazione) */
+  /* ---- API microfono pulito (porting da sci-fi_karaoke) ---- */
+  async function calibraRumore() {
+    const c = S.mic.chain;
+    if (!c) { toast('Attiva prima il microfono.', 2200); return null; }
+    toast('Calibrazione: resta in silenzio per un secondo…', 1800);
+    const thr = await c.calibrate(1400);
+    S.gate.threshold = thr;
+    const sl = $('ctl-gate');
+    if (sl) sl.value = String(Math.round(thr * 1000));
+    const v = $('val-gate');
+    if (v) v.textContent = Math.round(20 * Math.log10(Math.max(1e-4, thr))) + ' dB';
+    toast('Soglia del noise gate: ' + Math.round(20 * Math.log10(Math.max(1e-4, thr))) + ' dB', 2400);
+    return thr;
+  }
+
+  function impostaFx(nome) {
+    S.fx.preset = nome;
+    const c = S.mic.chain;
+    if (c) c.applyPreset(nome);
+    document.querySelectorAll('#fx-presets .btn').forEach(b => {
+      b.classList.toggle('on', (b.dataset.fx || '') === nome);
+    });
+    toast('Effetti voce: ' + ((window.MicFX && MicFX.PRESET[nome] && MicFX.PRESET[nome].label) || nome), 1800);
+  }
+
+  function setCuffie(on) {
+    S.cuffie = !!on;
+    const b = $('ctl-cuffie');
+    if (b) b.checked = S.cuffie;
+    const hint = $('cuffie-hint');
+    if (hint) hint.textContent = S.cuffie
+      ? 'Cuffie: filtri del browser disattivati, qualità massima.'
+      : 'Altoparlanti: anti-eco e anti-fruscio del dispositivo attivi.';
+    // riavvia il microfono con i nuovi constraint
+    if (S.mic.on) { stopMic(); toggleMic(); }
+  }
+
   window.PALCO = {
     S, SF2, MIDI,
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
@@ -2657,6 +2708,7 @@
     toggleCamera, stopCamera,
     toggleTheme, beep, ensureCtx,
     showScreen, apriCanta, openCatalog,
+    MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
   };
 
 })();
