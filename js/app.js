@@ -9,6 +9,9 @@
 
   const $ = id => document.getElementById(id);
 
+  /* versione dell'app: compare sul pulsante «Aggiorna» */
+  const VERSIONE = 'v26';
+
   /* ---------------- stato ---------------- */
   const S = {
     ctx: null,
@@ -2487,7 +2490,7 @@
 
     /* aggiornamento PWA: forza il controllo di una versione nuova */
     const btnUpd = $('btn-update-app');
-    if (btnUpd) btnUpd.onclick = aggiornaApp;
+    if (btnUpd) { btnUpd.textContent = '🔄 Aggiorna · ' + VERSIONE; btnUpd.onclick = aggiornaApp; }
 
     /* riduzione voce */
     ['orig', 'karaoke', 'acap'].forEach(m => {
