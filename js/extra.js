@@ -746,7 +746,12 @@
       if (badge) badge.hidden = !on;
       const grid = $('res-duetto-grid');
       if (grid) grid.hidden = !on;
+      const bi = $('btn-insieme'), hi = $('insieme-hint');
+      if (bi) bi.hidden = !on;
+      if (hi) hi.hidden = !on;
       document.body.classList.toggle('duetto', on);
+      const api2 = A(); const S2 = api2 && api2.S;
+      if (S2 && S2.lyrIdx != null) { try { api2.renderLyrics(api2.S.lyrIdx); } catch (e) { /* noop */ } }
       TX(on ? ' Duetto a squadre: due punteggi separati' : 'Duetto spento', 2400);
     });
 

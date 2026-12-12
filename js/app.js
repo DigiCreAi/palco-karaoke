@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v28';
+  const VERSIONE = 'v29';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -203,37 +203,59 @@
   }
 
   /* ---------------- audio context ---------------- */
+  /* Curva di saturazione morbida per la guardia anti-clipping: sotto la
+     soglia t il segnale passa identico, sopra si avvicina a 1 senza
+     superarlo mai (tanh). oversample 4x per non generare armoniche aliasing. */
+  function curvaSaturazione(t) {
+    const n = 2048;
+    const c = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = -1 + (2 * i) / (n - 1);
+      const ax = Math.abs(x);
+      c[i] = ax <= t ? x : Math.sign(x) * (t + (1 - t) * Math.tanh((ax - t) / (1 - t)));
+    }
+    return c;
+  }
+
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       S.ctx = new AC();
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
-      /* Limitatore: tiene i picchi sotto il livello di taglio. Prima era troppo
-         «morbido» (soglia −3 dB, ratio 10, attacco 4 ms) e lasciava passare
-         picchi oltre 0 dB: sui brani fitti il segnale si tagliava in uscita
-         (fino a ~300 campioni distorti), percepite come fracasso/grana.
-         Ora è un vero limitatore (soglia −8 dB, ratio 20, attacco 1 ms):
-         nessun clipping su tutto il catalogo, volume invariato. */
+      /* Limitatore morbido: è solo una rete di sicurezza (feedback,
+         picchi evidenti). Non deve comprimere il brano: un limitatore forte
+         schiaccia la dinamica e il suono risulta «artificiale». */
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
-        S.limiter.threshold.value = -8;
-        S.limiter.knee.value = 6;
-        S.limiter.ratio.value = 20;
-        S.limiter.attack.value = 0.001;
-        S.limiter.release.value = 0.15;
+        S.limiter.threshold.value = -2;
+        S.limiter.knee.value = 30;
+        S.limiter.ratio.value = 3;
+        S.limiter.attack.value = 0.02;
+        S.limiter.release.value = 0.6;
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
+      /* Guardia anti-clipping: una saturazione morbida (tanh) che lascia
+         invariato tutto ciò che è sotto la soglia e curva solo i picchi.
+         Prima i brani fitti superavano 0 dB e si tagliavano in uscita
+         (fino a ~1.300 campioni), percepite come fracasso/grana. */
+      try {
+        S.clip = S.ctx.createWaveShaper();
+        S.clip.curve = curvaSaturazione(0.85);
+        S.clip.oversample = '4x';
+        masterOut.connect(S.clip);
+      } catch (e) { S.clip = null; }
+      const masterFinal = S.clip || masterOut;
       S.vizAnalyser = S.ctx.createAnalyser();
       S.vizAnalyser.fftSize = 256;
       S.vizAnalyser.smoothingTimeConstant = 0.82;
-      masterOut.connect(S.vizAnalyser);
+      masterFinal.connect(S.vizAnalyser);
       S.vizAnalyser.connect(S.ctx.destination);
       // uscita per la registrazione video (audio del karaoke)
       try {
         S.recDest = S.ctx.createMediaStreamDestination();
-        masterOut.connect(S.recDest);
+        masterFinal.connect(S.recDest);
       } catch (e) { S.recDest = null; }
       S.player = new Player(S.ctx);
       S.player.out.connect(S.master);
@@ -266,10 +288,26 @@
 
   /* ---------------- schermate ---------------- */
   function showScreen(name) {
+    /* pagina dedicata al voto dell'amico: nessun'altra schermata */
+    if (document.body.classList.contains('vota-mode')) {
+      ['home', 'player', 'sync', 'catalog'].forEach(n => {
+        const el = $('screen-' + n);
+        if (el) el.classList.remove('active');
+      });
+      const v = $('screen-vota');
+      if (v) v.classList.add('active');
+      return;
+    }
     $('screen-home').classList.toggle('active', name === 'home');
     $('screen-player').classList.toggle('active', name === 'player');
     $('screen-sync').classList.toggle('active', name === 'sync');
     $('screen-catalog').classList.toggle('active', name === 'catalog');
+    const scrVota = $('screen-vota');
+    if (scrVota && !document.body.classList.contains('vota-mode')) scrVota.classList.toggle('active', name === 'vota');
+    const scrOnline = $('screen-online');
+    if (scrOnline) scrOnline.classList.toggle('active', name === 'online');
+    const scrRoom = $('screen-room');
+    if (scrRoom) scrRoom.classList.toggle('active', name === 'room');
     if (name === 'player') requestAnimationFrame(resizeViz);
     if (name !== 'sync') stopSyncPlayback();
     /* la camera resta accesa solo nel palco: niente luce spia altrove */
@@ -280,9 +318,20 @@
     syncTabbar(name);
   }
 
+  /* Schermo intero: resta SOLO il palco con il testo. Topbar, pannello,
+     barra dei controlli e tabbar spariscono; un pulsante discreto (e il
+     tasto Esc del browser) permette di uscire. */
+  function syncFullscreen() {
+    const on = !!document.fullscreenElement;
+    document.body.classList.toggle('fs', on);
+    const p = $('screen-player');
+    if (p) p.classList.toggle('fs', on);
+    if (on) syncTabbar('player');
+  }
+
   /* la barra in basso segue la schermata aperta */
   function syncTabbar(name) {
-    const map = { home: 'tab-home', catalog: 'tab-catalog', sync: 'tab-lab' };
+    const map = { home: 'tab-home', catalog: 'tab-catalog', sync: 'tab-lab', online: 'tab-online' };
     const attivo = map[name] || '';
     document.querySelectorAll('#tabbar .tab').forEach(t => {
       t.classList.toggle('on', !!attivo && t.id === attivo);
@@ -763,6 +812,7 @@
     const chars = (line.chars && line.chars.length) ? line.chars : synthChars(line, nextTime);
     const nodes = [];
     let word = null;
+    let wi = 0;
     const closeWord = () => { if (word) { slot.appendChild(word); word = null; } };
     for (const c of chars) {
       for (const ch of c.text) {
@@ -772,7 +822,12 @@
           sp.className = 'sp';
           slot.appendChild(sp);
         } else {
-          if (!word) { word = document.createElement('span'); word.className = 'word'; }
+          if (!word) {
+            word = document.createElement('span');
+            /* parole alterne: servono ai versi «insieme» (blu e rosa) */
+            word.className = 'word' + ((wi % 2) ? ' alt' : '');
+            wi++;
+          }
           const s = document.createElement('span');
           s.className = 'ch';
           s.textContent = ch;
@@ -822,6 +877,33 @@
     const slot = $('lyr-current');
     if (!cur) slot.innerHTML = '<span class="ph">•</span>';
     slot.dataset.team = cur && cur.team ? cur.team : '';
+    /* colori del duetto: A blu, B rosa; le righe «insieme» sono entrambi */
+    const duetto = duettoAttivo();
+    slot.classList.toggle('duetto-a', duetto && !!cur && cur.team === 'A');
+    slot.classList.toggle('duetto-b', duetto && !!cur && cur.team === 'B');
+    slot.classList.toggle('together', duetto && !!cur && !!cur.together);
+  }
+
+  function duettoAttivo() {
+    const c = $('ctl-duetto');
+    return !!(c && c.checked);
+  }
+
+  /* Segna la riga corrente come cantata insieme (duetto): le parole
+     alternano blu e rosa. */
+  function toggleInsieme() {
+    const lines = S.song && S.song.lines;
+    if (!lines || !duettoAttivo()) { toast('Prima attiva il duetto.', 2200); return; }
+    const idx = Math.max(0, S.lyrIdx);
+    if (!lines[idx]) return;
+    lines[idx].together = !lines[idx].together;
+    const b = $('btn-insieme');
+    if (b) {
+      b.classList.toggle('on', !!lines[idx].together);
+      b.textContent = lines[idx].together ? 'Insieme: sì' : 'Insieme: no';
+    }
+    renderLyrics(idx);
+    toast(lines[idx].together ? 'Riga marcata come cantata insieme' : 'Riga di nuovo assegnata in alternanza', 2200);
   }
 
   function fillCurrent(et) {
@@ -2237,25 +2319,66 @@
     } catch (e) { location.reload(); }
   }
 
-  /* ---------- tema chiaro/scuro ---------- */
-  function toggleTheme() {
-    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const next = cur === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('palco-theme', next); } catch (e) {}
+  /* ---------- temi ---------- */
+  const TEMI = {
+    light:     { n: 'Chiaro',      css: 'linear-gradient(120deg,#EEF3FA,#245BFF)', meta: '#EEF3FA' },
+    dark:      { n: 'Scuro',       css: 'linear-gradient(120deg,#050811,#245BFF)', meta: '#050811' },
+    femminile: { n: 'Femminile',   css: 'linear-gradient(120deg,#F8EEF7,#C2257A)', meta: '#F8EEF7' },
+    scifi:     { n: 'Sci-Fi',      css: 'linear-gradient(120deg,#030712,#22D3EE)', meta: '#030712' },
+    anni80:    { n: 'Anni 80-90',  css: 'linear-gradient(120deg,#150A2E,#FF2E88)', meta: '#150A2E' },
+    natale:    { n: 'Natale',      css: 'linear-gradient(120deg,#0B2B1E,#E23B3B)', meta: '#0B2B1E' },
+    capodanno: { n: 'Capodanno',   css: 'linear-gradient(120deg,#0B1026,#FFC400)', meta: '#0B1026' },
+  };
+  function temaCorrente() {
+    const t = document.documentElement.getAttribute('data-theme') || 'light';
+    return TEMI[t] ? t : 'light';
+  }
+  function setTema(nome) {
+    if (!TEMI[nome]) nome = 'light';
+    document.documentElement.setAttribute('data-theme', nome);
+    try { localStorage.setItem('palco-theme', nome); } catch (e) {}
     aggiornaIconaTema();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#050811' : '#EEF3FA');
-    toast(next === 'dark' ? 'Tema scuro' : 'Tema chiaro', 1400);
+    if (meta) meta.setAttribute('content', TEMI[nome].meta);
+    segnaTemaAttivo();
+    toast('Tema: ' + TEMI[nome].n, 1400);
+  }
+  function toggleTheme() {
+    const cur = temaCorrente();
+    setTema(cur === 'dark' ? 'light' : 'dark');
   }
   function aggiornaIconaTema() {
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const t = temaCorrente();
+    const dark = t === 'dark' || t === 'scifi' || t === 'anni80' || t === 'natale' || t === 'capodanno';
     document.querySelectorAll('#btn-theme, #btn-theme2').forEach(b => {
       if (!b) return;
       b.innerHTML = (window.ICONE && ICONE.svg) ? ICONE.svg(dark ? 'sole' : 'luna') : (dark ? '☀' : '☾');
-      b.title = dark ? 'Passa al tema chiaro' : 'Passa al tema scuro';
+      b.title = 'Tema: ' + TEMI[t].n + ' · tocca per chiaro/scuro';
       b.setAttribute('aria-label', b.title);
     });
+  }
+  function apriTemi() {
+    const grid = $('temi-grid');
+    if (!grid) return;
+    if (!grid.dataset.pronto) {
+      grid.innerHTML = '';
+      Object.keys(TEMI).forEach(nome => {
+        const b = document.createElement('button');
+        b.className = 'tema-btn';
+        b.dataset.tema = nome;
+        b.innerHTML = '<span class="tema-anteprima" style="background:' + TEMI[nome].css + '"></span>' +
+                      '<span class="tema-nome">' + TEMI[nome].n + '</span>';
+        b.addEventListener('click', () => setTema(nome));
+        grid.appendChild(b);
+      });
+      grid.dataset.pronto = '1';
+    }
+    segnaTemaAttivo();
+    $('modal-temi').classList.add('show');
+  }
+  function segnaTemaAttivo() {
+    const t = temaCorrente();
+    document.querySelectorAll('#temi-grid .tema-btn').forEach(b => b.classList.toggle('on', b.dataset.tema === t));
   }
 
   function bind() {
@@ -2361,6 +2484,9 @@
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => toast('Schermo intero non disponibile.'));
     };
+    $('btn-fs-exit').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    $('btn-insieme').onclick = toggleInsieme;
     $('btn-panel').onclick = () => {
       if (panelVisibile()) chiudiPanel(); else apriPanel();
     };
@@ -2467,6 +2593,12 @@
     /* tema chiaro/scuro */
     const themeBtns = [$('btn-theme'), $('btn-theme2')].filter(Boolean);
     themeBtns.forEach(b => b.onclick = toggleTheme);
+    const bt = $('btn-temi');
+    if (bt) bt.onclick = apriTemi;
+    const btc = $('btn-temi-chiudi');
+    if (btc) btc.onclick = () => $('modal-temi').classList.remove('show');
+    const mt = $('modal-temi');
+    if (mt) mt.addEventListener('click', e => { if (e.target === mt) mt.classList.remove('show'); });
     aggiornaIconaTema();
 
     /* banco strumenti (la scelta resta salvata) */
@@ -2680,6 +2812,34 @@
     if (S.mic.on) { stopMic(); toggleMic(); }
   }
 
+  function setKey(v) {
+    S.keySemi = v;
+    if (S.player && S.player.setKey) S.player.setKey(v);
+    const k = $('ctl-key');
+    if (k) k.value = String(v);
+    toast('Tonalità: ' + (v > 0 ? '+' : '') + v, 1400);
+  }
+  function setRate(v) {
+    S.rate = Math.max(0.5, Math.min(1.5, v));
+    if (S.player && S.player.setRate) S.player.setRate(S.rate);
+    const r = $('ctl-tempo');
+    if (r) r.value = String(Math.round(S.rate * 100));
+    toast('Tempo: ' + Math.round(S.rate * 100) + '%', 1400);
+  }
+  function playerState() {
+    const t = S.player ? S.player.currentTime() : 0;
+    return {
+      playing: !!S.playing,
+      time: t,
+      dur: S.song ? S.song.duration : 0,
+      title: S.song ? S.song.title : '',
+      artist: S.song ? S.song.artist : '',
+      key: S.keySemi || 0,
+      rate: S.rate || 1,
+      idx: S.lyrIdx == null ? -1 : S.lyrIdx,
+    };
+  }
+
   window.PALCO = {
     S, SF2, MIDI,
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
@@ -2688,6 +2848,10 @@
     toggleTheme, beep, ensureCtx,
     showScreen, apriCanta, openCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
+    renderLyrics, toggleInsieme, duettoAttivo,
+    /* telecomando TV */
+    togglePlay, seekVideo, setKey, setRate, playerState,
+    setTema, temaCorrente, TEMI,
   };
 
 })();

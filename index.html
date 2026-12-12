@@ -40,6 +40,10 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tab-lbl">Serata</span>
     <span class="tab-badge" id="tab-coda-n" hidden>0</span>
   </button>
+  <button class="tab" id="tab-online" data-schermata="online" aria-label="Stanze online">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></g></svg></span>
+    <span class="tab-lbl">Online</span>
+  </button>
   <button class="tab" id="tab-lab" data-schermata="sync" aria-label="Auto-Karaoke Lab">
     <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5"/><path d="M10 3.5v5.2L5.4 18a2 2 0 0 0 1.8 3h9.6a2 2 0 0 0 1.8-3L14 8.7V3.5"/><path d="M7.5 14.5h9"/></g></svg></span>
     <span class="tab-lbl">Lab</span>
@@ -52,9 +56,11 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="logo"><span class="logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg></span> PALCO <span class="logo-sub">Karaoke Studio</span></div>
     <div class="top-actions">
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
+      <button id="btn-temi" class="btn ghost" title="Scegli il tema dell&#39;app">Temi</button>
       <button id="btn-theme" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">Aggiorna · v28</button>
+      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">Aggiorna · v29</button>
       <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">Microfono</button>
+      <button id="btn-online-home" class="btn ghost" title="Stanze online: canta anche con chi è altrove">Online</button>
     </div>
   </header>
 
@@ -334,6 +340,25 @@ document.addEventListener("DOMContentLoaded",function(){
         <div class="pw-title">Serata e duetto</div>
         <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
         <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
+        <button class="btn small" id="btn-insieme" hidden>Insieme</button>
+        <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme: le parole si colorano blu e rosa.</p>
+        <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (giudicato da 3 giudici)</label>
+        <div id="gara-box" hidden>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap">
+            <button class="btn small giudice" data-g="1">Giudice 1</button>
+            <button class="btn small giudice" data-g="2">Giudice 2</button>
+            <button class="btn small giudice" data-g="3">Giudice 3</button>
+          </div>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn small" id="btn-gara-invita">QR invita un amico</button>
+            <button class="btn small" id="btn-gara-verdetto">Verdetto</button>
+          </div>
+          <div class="row-flex" style="gap:6px;margin-top:8px">
+            <input id="gara-codice" class="text-input" placeholder="Codice voto amico" maxlength="24" autocomplete="off">
+            <button class="btn small" id="btn-gara-codice">Registra</button>
+          </div>
+          <p class="hint">Il giudice assegna da 1 a 10 a voce. Il verdetto è la media dei tre. Con «QR invita un amico» chi scannerizza dà il suo voto con un emoji.</p>
+        </div>
         <label class="check"><input type="checkbox" id="ctl-presenter"> Presentatore virtuale</label>
         <div id="presenter-cfg" hidden>
           <div class="row-flex wrap" id="pres-names">
@@ -395,6 +420,8 @@ document.addEventListener("DOMContentLoaded",function(){
         <p class="hint" id="cuffie-hint">Altoparlanti: anti-eco e anti-fruscio del dispositivo attivi.</p>
         <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
         <p class="hint">Il monitor passa da highpass 85 Hz, noise gate e compressore: niente fruscio di fondo quando non canti.</p>
+        <label class="slider-label" for="ctl-mic">Microfono</label>
+        <select class="text-input" id="ctl-mic"><option value="">Predefinito di sistema</option></select>
         <label class="slider-label">Volume voce <span class="val" id="val-voce">70%</span></label>
         <input type="range" id="ctl-voce" min="0" max="150" step="5" value="70">
         <label class="slider-label">Soglia noise gate <span class="val" id="val-gate">-38 dB</span></label>
@@ -458,6 +485,11 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="intro-artist" id="intro-artist"></div>
     </div>
   </div>
+
+  <button id="btn-fs-exit" class="fs-exit" title="Esci dallo schermo intero" aria-label="Esci dallo schermo intero">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg>
+    <span>Esci</span>
+  </button>
 </section>
 
 <!-- ============ SCHERMATA AUTO-KARAOKE LAB ============ -->
@@ -568,6 +600,114 @@ document.addEventListener("DOMContentLoaded",function(){
 </section>
 
 <!-- ============ MODALE RISULTATO ============ -->
+<!-- ============ SCHERMATA STANZE ONLINE ============ -->
+<section id="screen-online" class="screen">
+  <header class="topbar">
+    <div class="logo"><span class="logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></g></svg></span> PALCO <span class="logo-sub">Online</span></div>
+    <div class="top-actions">
+      <button id="btn-online-crea" class="btn primary">Crea una stanza</button>
+      <button id="btn-online-chiudi" class="btn ghost">Chiudi</button>
+    </div>
+  </header>
+  <div class="online-wrap">
+    <div class="panel-card">
+      <div class="pw-title">Entra con un invito</div>
+      <div class="row-flex">
+        <input id="online-nome" class="text-input" placeholder="Il tuo nome" maxlength="18" autocomplete="off">
+        <input id="online-codice" class="text-input" placeholder="Codice stanza" maxlength="12" autocomplete="off">
+        <button id="btn-online-entra" class="btn small">Entra</button>
+      </div>
+      <p class="hint">Chi crea la stanza manda il codice: chi lo riceve entra senza registrarsi.</p>
+    </div>
+    <div class="panel-card">
+      <div class="pw-title">Stanze pubbliche</div>
+      <div id="online-lista" class="online-lista"><div class="hint">Caricamento…</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCHERMATA STANZA ============ -->
+<section id="screen-room" class="screen">
+  <header class="topbar">
+    <div class="now-song">
+      <div class="now-title" id="room-titolo">Stanza</div>
+      <div class="now-artist" id="room-codice">—</div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-room-invita" class="btn ghost">Invita</button>
+      <button id="btn-room-video" class="btn ghost">Video</button>
+      <button id="btn-room-esci" class="btn ghost">Esci</button>
+    </div>
+  </header>
+  <div class="room-wrap">
+    <div class="room-col">
+      <div class="panel-card">
+        <div class="pw-title">Partecipanti · <span id="room-n">0</span></div>
+        <div id="room-partecipanti" class="room-partecipanti"></div>
+      </div>
+      <div class="panel-card" id="room-case-card" hidden>
+        <div class="pw-title">Squadre</div>
+        <div id="room-squadre" class="room-squadre"></div>
+        <div class="row-flex" style="gap:6px;margin-top:8px">
+          <input id="squadra-nome" class="text-input" placeholder="Nome squadra" maxlength="14" autocomplete="off">
+          <button class="btn small" id="btn-squadra-nuova">Crea squadra</button>
+        </div>
+        <p class="hint">Tocca una squadra per schierarti. Puoi crearne quante vuoi, anche da 2-3 persone.</p>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">Voti del pubblico</div>
+        <div id="room-voti" class="room-voti"></div>
+      </div>
+    </div>
+    <div class="room-col room-col-wide">
+      <div class="panel-card">
+        <div class="pw-title">Video in diretta</div>
+        <div id="room-video" class="room-video"><span class="hint">Nessun video: attiva la tua telecamera con «Video». Puoi partecipare anche senza mostrarti.</span></div>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">Chat</div>
+        <div id="room-chat" class="room-chat"></div>
+        <div class="row-flex">
+          <input id="room-mex" class="text-input" placeholder="Scrivi un messaggio" maxlength="140" autocomplete="off">
+          <button id="btn-room-mex" class="btn small">Invia</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODALE CREA STANZA ============ -->
+<div id="modal-crea" class="modal">
+  <div class="modal-card">
+    <h2>Crea una stanza</h2>
+    <label class="campo"><span>Nome della stanza</span><input id="crea-nome" class="text-input" maxlength="30" placeholder="Serata con gli amici"></label>
+    <div class="seg" id="crea-tipo">
+      <button class="seg-btn on" data-t="pubblica">Pubblica</button>
+      <button class="seg-btn" data-t="privata">Privata</button>
+      <button class="seg-btn" data-t="gruppi">A gruppi</button>
+    </div>
+    <label class="campo"><span>Brano in programma (facoltativo)</span><input id="crea-brano" class="text-input" maxlength="60" placeholder="Vita spericolata"></label>
+    <p class="hint">Pubblica: appare nell'elenco. Privata: entra solo chi ha il codice. A gruppi: più squadre (anche da 2-3 persone) con punteggi.</p>
+    <div class="modal-actions">
+      <button id="btn-crea-annulla" class="btn ghost">Annulla</button>
+      <button id="btn-crea-ok" class="btn primary">Crea e entra</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE INVITO STANZA ============ -->
+<div id="modal-invito" class="modal">
+  <div class="modal-card qr-card">
+    <h2>Invita nella stanza</h2>
+    <div class="qr-box"><canvas id="invito-qr" width="280" height="280"></canvas></div>
+    <div class="qr-link"><input id="invito-url" class="text-input" readonly><button id="btn-invito-copia" class="btn small">Copia</button></div>
+    <p class="hint">Codice stanza: <b id="invito-codice">—</b></p>
+    <div class="modal-actions">
+      <button id="btn-invito-chiudi" class="btn primary">Chiudi</button>
+    </div>
+  </div>
+</div>
+
 <div id="modal-results" class="modal">
   <div class="modal-card">
     <h2>Risultato</h2>
@@ -714,6 +854,111 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="toast" class="toast" role="status"></div>
 
 <input type="file" id="file-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm,.kar,.mid,.midi,.cdg,.bin" hidden>
+<!-- ============ SCHERMATA VOTO (amico invitato dal QR) ============ -->
+<section id="screen-vota" class="screen vota-screen">
+  <div class="vota-card">
+    <div class="pw-title">Hai un voto per questa performance</div>
+    <h2 id="vota-brano">—</h2>
+    <p class="hint">Tocca un&#39;emoji per dare il tuo voto.</p>
+    <div class="vota-emoji" id="vota-emoji">
+      <button class="vota-btn" data-e="1" aria-label="Voto 1">&#128545;</button>
+      <button class="vota-btn" data-e="2" aria-label="Voto 2">&#128533;</button>
+      <button class="vota-btn" data-e="3" aria-label="Voto 3">&#128528;</button>
+      <button class="vota-btn" data-e="4" aria-label="Voto 4">&#128525;</button>
+      <button class="vota-btn" data-e="5" aria-label="Voto 5">&#128526;</button>
+    </div>
+    <div id="vota-ok" class="vota-ok" hidden>
+      <div class="vota-big" id="vota-big">&#128526;</div>
+      <div class="vota-codice">Codice voto: <b id="vota-codice">—</b></div>
+      <p class="hint">Mostra questo codice a chi gestisce la serata, oppure tieni aperta la pagina: il voto arriva in automatico se la TV è online.</p>
+      <button class="btn ghost" id="btn-vota-ricarica">Invia di nuovo</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODALE GIUDICE ============ -->
+<div id="modal-giudice" class="modal">
+  <div class="modal-card">
+    <h2 id="giudice-titolo">Giudice</h2>
+    <div class="vota-emoji giudice-10" id="giudice-voti">
+      <button class="vota-btn" data-v="1">1</button>
+      <button class="vota-btn" data-v="2">2</button>
+      <button class="vota-btn" data-v="3">3</button>
+      <button class="vota-btn" data-v="4">4</button>
+      <button class="vota-btn" data-v="5">5</button>
+      <button class="vota-btn" data-v="6">6</button>
+      <button class="vota-btn" data-v="7">7</button>
+      <button class="vota-btn" data-v="8">8</button>
+      <button class="vota-btn" data-v="9">9</button>
+      <button class="vota-btn" data-v="10">10</button>
+    </div>
+    <p class="hint">Il voto va da 1 a 10. Il verdetto è la media dei tre giudici.</p>
+    <div class="modal-actions">
+      <button id="btn-giudice-azzera" class="btn ghost">Azzera il giudice</button>
+      <button id="btn-giudice-chiudi" class="btn primary">Fatto</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE QR INVITO ============ -->
+<div id="modal-qr" class="modal">
+  <div class="modal-card qr-card">
+    <h2>Invita un amico a votare</h2>
+    <div class="qr-box"><canvas id="qr-canvas" width="280" height="280"></canvas></div>
+    <p class="hint">Chi scansiona il codice dà il suo voto con un&#39;emoji.</p>
+    <div class="qr-link"><input id="qr-url" class="text-input" readonly><button id="btn-qr-copia" class="btn small">Copia</button></div>
+    <div class="modal-actions">
+      <button id="btn-qr-chiudi" class="btn primary">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE VERDETTO ============ -->
+<div id="modal-verdetto" class="modal">
+  <div class="modal-card">
+    <h2>Verdetto</h2>
+    <div id="verdetto-corpo"></div>
+    <div class="modal-actions">
+      <button id="btn-verdetto-salva" class="btn primary">In classifica</button>
+      <button id="btn-verdetto-chiudi" class="btn ghost">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TELECOMANDO (pagina ?ctrl=1) ============ -->
+<div id="tv-remote" class="tv-remote" hidden>
+  <div class="tr-top">
+    <div class="tr-title" id="tr-titolo">In attesa della TV…</div>
+    <div class="tr-stato" id="tr-stato">—</div>
+  </div>
+  <div class="tr-grid">
+    <button class="tr-btn" data-c="prev" aria-label="Verso precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-8 6 8 6z"/><path d="M6 6h2v12H6z"/></g></svg></button>
+    <button class="tr-btn" data-c="seek-" aria-label="Indietro 10 secondi"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5"/><path d="M4 11h4v2H4z"/></g></svg></button>
+    <button class="tr-btn tr-play" data-c="toggle" aria-label="Play o pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M7 5l12 7-12 7z"/></g></svg></button>
+    <button class="tr-btn" data-c="seek+" aria-label="Avanti 10 secondi"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5"/><path d="M16 11h4v2h-4z"/></g></svg></button>
+    <button class="tr-btn" data-c="next" aria-label="Verso successivo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l8 6-8 6z"/><path d="M16 6h2v12h-2z"/></g></svg></button>
+  </div>
+  <div class="tr-grid tr-small">
+    <button class="tr-btn" data-c="tone-" aria-label="Tono sù">Tono −</button>
+    <button class="tr-btn" data-c="tone+" aria-label="Tono giù">Tono +</button>
+    <button class="tr-btn" data-c="tempo-" aria-label="Tempo più lento">Tempo −</button>
+    <button class="tr-btn" data-c="tempo+" aria-label="Tempo più veloce">Tempo +</button>
+    <button class="tr-btn" data-c="ui" aria-label="Cambia ciò che mostra la TV">Schermo</button>
+  </div>
+  <div class="tr-note">Comanda la TV aperta con ?tv=1. Se i due dispositivi usano browser diversi, il collegamento automatico non è disponibile: apri la TV da un computer e usa lo stesso browser.</div>
+</div>
+
+<!-- ============ MODALE TEMI ============ -->
+<div id="modal-temi" class="modal">
+  <div class="modal-card">
+    <h2>Temi</h2>
+    <div class="temi-grid" id="temi-grid"></div>
+    <div class="modal-actions">
+      <button id="btn-temi-chiudi" class="btn primary">Fatto</button>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="file-lyrics" accept=".lrc,.txt,.text,text/plain" hidden>
 <input type="file" id="file-pitch" accept=".txt,.json,.pitch,text/plain" hidden>
 <input type="file" id="file-sync-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" hidden>
@@ -732,5 +977,11 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/micfx.js"></script>
 <script src="js/app.js"></script>
 <script src="js/extra.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/vendor/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/gara.js"></script>
+<script src="js/online.js"></script>
+<script src="js/tv.js"></script>
 </body>
 </html>
