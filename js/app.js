@@ -1273,29 +1273,8 @@
   function stopMic() {
     if (S.mic.chain) { try { S.mic.chain.dispose(); } catch (e) { /* noop */ } }
     if (S.mic.det) S.mic.det.stop();
-    if (S.mic.monitor) { try { S.mic.monitor.disconnect(); } catch (e) { /* noop */ } }
-    disableEcho();
     S.mic = { det: null, on: false, monitor: null, echo: null, chain: null };
     updateMicButtons();
-  }
-
-  function enableEcho(src, mon) {
-    disableEcho();
-    const ctx = S.ctx;
-    const delay = ctx.createDelay(1); delay.delayTime.value = 0.27;
-    const fb = ctx.createGain(); fb.gain.value = 0.34;
-    const wet = ctx.createGain(); wet.gain.value = 0.5;
-    src.connect(delay);
-    delay.connect(fb); fb.connect(delay);
-    delay.connect(wet); wet.connect(mon);
-    S.mic.echo = { delay, fb, wet };
-  }
-
-  function disableEcho() {
-    const e = S.mic.echo;
-    if (!e) return;
-    try { e.delay.disconnect(); e.fb.disconnect(); e.wet.disconnect(); } catch (err) { /* noop */ }
-    S.mic.echo = null;
   }
 
   /* ---------------- riduzione voce (mid/side) ---------------- */
