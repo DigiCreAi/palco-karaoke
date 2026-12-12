@@ -25,6 +25,27 @@ document.addEventListener("DOMContentLoaded",function(){
 <body>
 <div class="stage-bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 
+<!-- ============ BARRA DI NAVIGAZIONE IN BASSO (mobile) ============ -->
+<nav id="tabbar" class="tabbar" aria-label="Navigazione principale">
+  <button class="tab" id="tab-home" data-schermata="home" aria-label="Home">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6L12 4l8 6.6"/><path d="M6 9.6V20h12V9.6"/><path d="M10 20v-5h4v5"/></g></svg></span>
+    <span class="tab-lbl">Home</span>
+  </button>
+  <button class="tab" id="tab-catalog" data-schermata="catalog" aria-label="Libreria">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.2A2 2 0 0 1 6.5 3.2H19.5v15.3H6.7a2.2 2.2 0 0 0-2.2 2.2z"/><path d="M4.5 18.4a2.2 2.2 0 0 1 2.2-2.1h12.8"/></g></svg></span>
+    <span class="tab-lbl">Libreria</span>
+  </button>
+  <button class="tab" id="tab-serata" data-schermata="serata" aria-label="Serata e coda">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.6" cy="5" r="1.4"/><circle cx="4.6" cy="12" r="1.4"/><circle cx="4.6" cy="19" r="1.4"/></g></svg></span>
+    <span class="tab-lbl">Serata</span>
+    <span class="tab-badge" id="tab-coda-n" hidden>0</span>
+  </button>
+  <button class="tab" id="tab-lab" data-schermata="sync" aria-label="Auto-Karaoke Lab">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5"/><path d="M10 3.5v5.2L5.4 18a2 2 0 0 0 1.8 3h9.6a2 2 0 0 0 1.8-3L14 8.7V3.5"/><path d="M7.5 14.5h9"/></g></svg></span>
+    <span class="tab-lbl">Lab</span>
+  </button>
+</nav>
+
 <!-- ============ SCHERMATA LIBRERIA ============ -->
 <section id="screen-home" class="screen active">
   <header class="topbar">
@@ -203,7 +224,6 @@ document.addEventListener("DOMContentLoaded",function(){
           <ellipse id="tongue" cx="100" cy="154" rx="14" ry="4" fill="rgba(255,61,138,.42)"/>
         </svg>
       </div>
-      </div>
       <div id="applause" class="applause" aria-hidden="true">
         <div class="applause-label">👏 Applausi</div>
         <div class="applause-bar"><div id="applause-fill"></div><div id="applause-peak"></div></div>
@@ -221,9 +241,9 @@ document.addEventListener("DOMContentLoaded",function(){
       <div id="countdown" class="countdown" aria-hidden="true"></div>
       <button id="tap-prev" class="tap-zone tap-left" title="Verso precedente" aria-label="Verso precedente"></button>
       <button id="tap-next" class="tap-zone tap-right" title="Prossimo verso" aria-label="Prossimo verso"></button>
-    </div>
+  </div>
 
-    <aside class="side-panel" id="side-panel">
+  <aside class="side-panel" id="side-panel">
       <button id="btn-panel-close" class="panel-close" title="Chiudi pannello" aria-label="Chiudi pannello">✕</button>
       <div class="panel-card">
         <div class="pw-title">🎤 Voce</div>
@@ -373,6 +393,8 @@ document.addEventListener("DOMContentLoaded",function(){
     </aside>
   </div>
 
+  
+
   <footer class="player-bar">
     <div class="progress" id="progress">
       <div class="progress-fill" id="progress-fill"></div>
@@ -484,7 +506,14 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="catalog-main">
     <div class="card catalog-tools">
       <input id="catalog-search" class="text-input" type="search" placeholder="Cerca titolo o artista…">
-      <div class="row-flex">
+      <div class="chips-row filters" id="catalog-filters">
+        <button type="button" class="chip-btn on" data-f="tutti">Tutti</button>
+        <button type="button" class="chip-btn" data-f="ita">Italiani</button>
+        <button type="button" class="chip-btn" data-f="int">Internazionali</button>
+        <button type="button" class="chip-btn" data-f="base">Con base MIDI</button>
+        <button type="button" class="chip-btn" data-f="info">Senza base</button>
+      </div>
+      <div class="row-flex lang-row">
         <label class="check"><input type="radio" name="lang" id="lang-all" checked> Tutti</label>
         <label class="check"><input type="radio" name="lang" id="lang-ita"> 🇮🇹 Italiani</label>
         <label class="check"><input type="radio" name="lang" id="lang-int"> 🌍 Internazionali</label>
@@ -495,7 +524,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <button id="btn-coda-2" class="btn small">📋 Coda: <span id="coda-n-2">0</span> brani</button>
         <label class="check"><input type="checkbox" id="ctl-serata-2"> Modalità serata attiva</label>
       </div>
-      <div id="catalog-status" class="sync-status">Caricamento catalogo…</div>
+      <div class="row-flex"><span id="catalog-trovati" class="hint">—</span><span id="catalog-status" class="sync-status">Caricamento catalogo…</span></div>
       <p class="hint">I brani con il badge <b>base MIDI</b> usano una base <b>.kar</b>
         (senza voce, con musica e testo sincronizzato) verificata brano per brano. Per gli altri
         carica il tuo <code>.kar</code>/<code>.mid</code> con il pulsante <b>Apri brano</b>.</p>
@@ -603,6 +632,50 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="sheet-item" id="sh-verse"><span>🔁</span> Ripeti verso</button>
     <button class="sheet-item" id="sh-theme"><span>☾</span> Cambia tema</button>
     <button class="sheet-item" id="sh-close"><span>✕</span> Chiudi</button>
+  </div>
+</div>
+
+<!-- ============ MODALE «CHI SALE SUL PALCO?» ============ -->
+<div id="modal-canta" class="modal" role="dialog" aria-modal="true" aria-labelledby="canta-title">
+  <div class="modal-card canta-card">
+    <div class="canta-kicker">🎤 Chi sale sul palco?</div>
+    <h2 id="canta-title">—</h2>
+    <div class="canta-artist" id="canta-artist">—</div>
+
+    <div class="seg" id="canta-mode">
+      <button type="button" class="seg-btn on" data-mode="solo">Solo</button>
+      <button type="button" class="seg-btn" data-mode="duetto">Duetto</button>
+    </div>
+
+    <div class="canta-field">
+      <label class="slider-label">Cantante <span class="val" style="color:#66C8FF">A</span></label>
+      <div class="chips-row" id="canta-a-chips">
+        <button type="button" class="chip-btn on" data-nome="Digi">Digi</button>
+        <button type="button" class="chip-btn" data-nome="Kira">Kira</button>
+        <button type="button" class="chip-btn" data-nome="Leo">Leo</button>
+        <button type="button" class="chip-btn" data-nome="Nova">Nova</button>
+      </div>
+      <input id="canta-a-nome" class="text-input" type="text" maxlength="14" value="Digi" autocomplete="off">
+    </div>
+
+    <div class="canta-field" id="canta-b-field" hidden>
+      <label class="slider-label">Cantante <span class="val" style="color:#FF7A9C">B</span></label>
+      <div class="chips-row" id="canta-b-chips">
+        <button type="button" class="chip-btn" data-nome="Digi">Digi</button>
+        <button type="button" class="chip-btn on" data-nome="Kira">Kira</button>
+        <button type="button" class="chip-btn" data-nome="Leo">Leo</button>
+        <button type="button" class="chip-btn" data-nome="Nova">Nova</button>
+      </div>
+      <input id="canta-b-nome" class="text-input" type="text" maxlength="14" value="Kira" autocomplete="off">
+    </div>
+
+    <p class="hint" id="canta-hint">In duetto le righe si alternano tra i due cantanti, con punteggi separati.</p>
+
+    <div class="modal-actions">
+      <button id="btn-canta-start" class="btn primary">▶ Canta ora</button>
+      <button id="btn-canta-coda" class="btn">＋ In coda</button>
+      <button id="btn-canta-annulla" class="btn ghost">Annulla</button>
+    </div>
   </div>
 </div>
 

@@ -54,6 +54,51 @@
     return f.replace('{N}', PRES.name).replace('{T}', testo || '');
   }
 
+  /* ---- voce del presentatore (sintesi vocale) ---- */
+  const VOCE = {
+    Digi: { pitch: 0.82, rate: 1.0 },
+    Kira: { pitch: 1.38, rate: 1.06 },
+    Leo: { pitch: 1.0, rate: 1.0 },
+    Nova: { pitch: 1.24, rate: 1.03 },
+  };
+  let _vociCache = null;
+  function caricaVoci() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      const v = window.speechSynthesis.getVoices();
+      if (v && v.length) _vociCache = v;
+    } catch (e) { /* noop */ }
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    caricaVoci();
+    try { window.speechSynthesis.onvoiceschanged = caricaVoci; } catch (e) { /* noop */ }
+  }
+
+  /* parla la frase; restituisce la durata stimata in ms (0 se nessuna voce) */
+  function presParla(testo) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return 0;
+    try {
+      const t = String(testo)
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+        .replace(/\s+/g, ' ').trim();
+      if (!t) return 0;
+      const u = new SpeechSynthesisUtterance(t);
+      const cfg = VOCE[PRES.name] || { pitch: 1, rate: 1 };
+      u.lang = PRES.voice || 'it-IT';
+      u.pitch = Math.max(0, Math.min(2, cfg.pitch));
+      u.rate = Math.max(0.5, Math.min(2, cfg.rate));
+      u.volume = 1;
+      let voci = _vociCache;
+      if (!voci || !voci.length) { try { voci = window.speechSynthesis.getVoices(); } catch (e) { voci = null; } }
+      const it = (voci || []).filter(v => (v.lang || '').toLowerCase().indexOf('it') === 0);
+      if (it.length) u.voice = it[0];
+      else if (voci && voci.length) u.voice = voci[0];
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+      return Math.max(1600, t.length * 62);
+    } catch (e) { return 0; }
+  }
+
   function presShow(testo) {
     if (!PRES.on) return;
     const el = $('presentatore');
@@ -61,26 +106,33 @@
     el.classList.add('show');
     el.hidden = false;
     if ($('pres-text')) $('pres-text').textContent = testo;
-    // bocca che parla: due momenti di apertura
+    // la voce: se il browser la ha, la frase si ascolta davvero
+    const dur = presParla(testo);
+    // bocca che parla: segue la voce (o una durata stimata)
     const mouth = $('pres-mouth');
     if (mouth) {
+      const fine = Date.now() + (dur || (1200 + Math.min(1800, testo.length * 22)));
       let n = 0;
       clearTimeout(PRES._mouthT);
       const tick = () => {
+        if (Date.now() >= fine) { mouth.setAttribute('ry', 2.6); return; }
         mouth.setAttribute('ry', (n % 2 ? 7 : 2.6));
         n++;
-        if (n < 7) PRES._mouthT = setTimeout(tick, 120);
-        else mouth.setAttribute('ry', 2.6);
+        PRES._mouthT = setTimeout(tick, 110);
       };
       tick();
     }
     clearTimeout(PRES.timer);
-    PRES.timer = setTimeout(presHide, 2600 + Math.min(2400, testo.length * 28));
+    PRES.timer = setTimeout(presHide, dur ? dur + 800 : 2600 + Math.min(2400, testo.length * 28));
   }
   function presHide() {
     const el = $('presentatore');
     if (el) { el.classList.remove('show'); el.hidden = true; }
     clearTimeout(PRES.timer);
+    clearTimeout(PRES._mouthT);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
+    }
   }
 
   /* ---------------- SERATA (coda) ---------------- */
@@ -93,6 +145,28 @@
     const a = $('coda-n'), b = $('coda-n-2');
     if (a) a.textContent = n;
     if (b) b.textContent = n;
+    /* anche il contatore nella barra in basso */
+    const tb = $('tab-coda-n');
+    if (tb) { tb.textContent = n; tb.hidden = n <= 0; }
+  }
+
+  /* nomi dei due cantanti (duetto): appaiono sul badge del palco e nel
+     risultato, così la serata sa chi è chi */
+  function setCantanti(a, b) {
+    SERATA.cantanti = { a: a || 'Cantante A', b: b || 'Cantante B' };
+    const badge = $('duetto-badge');
+    if (badge) {
+      const ea = badge.querySelector('.duetto-a');
+      const eb = badge.querySelector('.duetto-b');
+      if (ea) ea.textContent = SERATA.cantanti.a;
+      if (eb) eb.textContent = SERATA.cantanti.b;
+    }
+    const grid = $('res-duetto-grid');
+    if (grid) {
+      const divs = grid.querySelectorAll('div');
+      if (divs[0]) divs[0].textContent = SERATA.cantanti.a;
+      if (divs[1]) divs[1].textContent = SERATA.cantanti.b;
+    }
   }
 
   function renderCoda() {
@@ -453,11 +527,8 @@
     const orizzontale = window.innerHeight < 560 && window.innerWidth > window.innerHeight;
     document.body.classList.toggle('compact', compatto);
     document.body.classList.toggle('landscape', orizzontale);
-    // primo avvio da telefono: mostriamo una volta il foglio azioni, poi resta chiuso
-    if (compatto && !LS.get('palco-sheet-visto', false)) {
-      LS.set('palco-sheet-visto', true);
-      apriSheet();
-    }
+    /* il foglio azioni si apre con il pulsante ⋮: non lo forziamo più al primo
+       avvio, così la barra in basso resta subito utilizzabile */
   }
   function apriSheet() { const s = $('sheet'); if (s) { s.hidden = false; s.classList.add('open'); s.setAttribute('aria-hidden', 'false'); } }
   function chiudiSheet() { const s = $('sheet'); if (s) { s.classList.remove('open'); s.hidden = true; s.setAttribute('aria-hidden', 'true'); } }
@@ -709,7 +780,7 @@
   window.EXTRA = {
     PRES, SERATA, CLASS, MET, VERSI, REC,
     bind, renderCoda, addToCoda, apriSerata, chiudiSerata, serataStart, serataNext, serataClear,
-    renderClassifica, presShow, presHide,
+    renderClassifica, presShow, presHide, setCantanti,
     versoPrev, versoNext, toggleRepeat, guidaTick,
     metronomoStart, metronomoStop, toggleGuida, setBpm,
     toggleRecAudio, stopRecAudio, shareVideo,

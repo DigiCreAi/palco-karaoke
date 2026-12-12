@@ -767,3 +767,97 @@ body.landscape #btn-mic, body.landscape #btn-full { display: none !important; }
   .presentatore { bottom: calc(54px + env(safe-area-inset-bottom)); }
   .tap-zone { width: 9%; min-width: 42px; height: 130px; }
 }
+
+/* ============================================================
+   NAVIGAZIONE MOBILE — barra in basso, palco a tutto schermo
+   ============================================================ */
+#tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  display: none; align-items: stretch; justify-content: space-around;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 30px rgba(15, 26, 42, .10);
+  backdrop-filter: blur(14px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab {
+  position: relative; flex: 1 1 0;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: 0; padding: 9px 4px 8px;
+  color: var(--muted); font-size: .68rem; font-weight: 800;
+  letter-spacing: .02em;
+  transition: color .15s ease;
+}
+.tab svg { width: 23px; height: 23px; display: block; }
+.tab:hover { color: var(--primary); }
+.tab.on { color: var(--primary); }
+.tab.on::before {
+  content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 34px; height: 3px; border-radius: 0 0 4px 4px; background: var(--grad);
+}
+.tab-badge {
+  position: absolute; top: 6px; left: 50%; margin-left: 6px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: var(--grad); color: #fff;
+  font-size: .62rem; font-weight: 800; line-height: 17px; text-align: center;
+}
+.tab-badge[hidden] { display: none; }
+
+/* il palco è a tutto schermo: la barra in basso lascia spazio al player */
+body.player-mode #tabbar { display: none !important; }
+
+@media (max-width: 900px) {
+  #tabbar { display: flex; }
+  #screen-home.active { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #screen-catalog.active, #screen-sync.active { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+  /* il catalogo scorre con la pagina: la barra in basso resta sempre a portata */
+  #screen-catalog .catalog-main { overflow: visible; padding-bottom: 4px; }
+  #screen-catalog .catalog-list { max-height: none; overflow: visible; }
+  /* i filtri rapidi sostituiscono i radio lingua */
+  .catalog-tools { padding: 14px; }
+  .catalog-tools .lang-row, .catalog-tools .hint { display: none; }
+  .catalog-tools .row-flex { margin-top: 8px; }
+  .catalog-list { gap: 0; }
+  .cat-item { padding: 12px 6px; }
+}
+
+/* ---------- filtri rapidi ---------- */
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip-btn {
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+  border-radius: 999px; padding: 7px 13px;
+  font-size: .82rem; font-weight: 700;
+  transition: border-color .12s, color .12s, background .12s, transform .12s;
+}
+.chip-btn:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+.chip-btn.on { background: var(--grad); color: #fff; border-color: transparent; }
+
+/* ---------- modale «Chi sale sul palco?» ---------- */
+.canta-card { width: min(470px, 100%); text-align: left; }
+.canta-card h2 { margin: 2px 0 2px; font-size: 1.5rem; text-align: left; }
+.canta-kicker {
+  font-size: .74rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--primary); margin-bottom: 10px;
+}
+.canta-artist { color: var(--muted); font-size: .92rem; margin-bottom: 16px; }
+.seg {
+  display: flex; gap: 0; margin: 4px 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; overflow: hidden;
+  background: var(--surface-2);
+}
+.seg-btn {
+  flex: 1; border: 0; background: none; color: var(--muted);
+  padding: 10px 12px; font-size: .92rem; font-weight: 800;
+  transition: background .15s, color .15s;
+}
+.seg-btn.on { background: var(--grad); color: #fff; }
+.canta-field { margin-bottom: 12px; }
+.canta-field .text-input { width: 100%; margin-top: 8px; }
+.canta-card .modal-actions { margin-top: 16px; }
+.canta-card .hint { margin-top: 12px; margin-bottom: 0; }
+@media (max-width: 700px) {
+  .canta-card { padding: 20px; }
+  .canta-card h2 { font-size: 1.3rem; }
+}

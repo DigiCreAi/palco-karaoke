@@ -268,6 +268,16 @@
     /* il palco è scuro a tutto schermo: il fondale della pagina non deve
        affacciarsi sotto il player */
     document.body.classList.toggle('player-mode', name === 'player');
+    syncTabbar(name);
+  }
+
+  /* la barra in basso segue la schermata aperta */
+  function syncTabbar(name) {
+    const map = { home: 'tab-home', catalog: 'tab-catalog', sync: 'tab-lab' };
+    const attivo = map[name] || '';
+    document.querySelectorAll('#tabbar .tab').forEach(t => {
+      t.classList.toggle('on', !!attivo && t.id === attivo);
+    });
   }
 
   /* ---------------- file pending (home) ---------------- */
@@ -1662,6 +1672,76 @@
     return [];
   }
 
+  /* ---------------- modale «Chi sale sul palco?» ---------------- */
+  const CANTA = { song: null, mode: 'solo' };
+
+  function segnaChip(id, nome) {
+    document.querySelectorAll('#' + id + ' .chip-btn').forEach(b => {
+      b.classList.toggle('on', b.dataset.nome === nome);
+    });
+  }
+
+  /* evidenzia il filtro rapido che corrisponde alle scelte del catalogo */
+  function segnaFiltri() {
+    const c = S.catalog;
+    let attivo = 'tutti';
+    if (!c.showAll) attivo = 'base';
+    else if (c.lang !== 'all') attivo = c.lang;
+    document.querySelectorAll('#catalog-filters .chip-btn').forEach(b => {
+      b.classList.toggle('on', b.dataset.f === attivo);
+    });
+  }
+
+  /* Apre la scelta del cantante prima di far partire il brano. */
+  function apriCanta(song) {
+    if (!song) return;
+    CANTA.song = song;
+    CANTA.mode = 'solo';
+    $('canta-title').textContent = song.t || song.title || '';
+    $('canta-artist').textContent = song.a || song.artist || '';
+    const haBase = !!(S.catalog.basiSet && S.catalog.basiSet.has(song.slug));
+    $('btn-canta-start').style.display = haBase ? '' : 'none';
+    $('btn-canta-coda').style.display = haBase ? '' : 'none';
+    $('canta-hint').textContent = haBase
+      ? 'In duetto le righe si alternano tra i due cantanti, con punteggi separati.'
+      : 'Questo brano non ha una base MIDI verificata: cantalo caricando il tuo file .kar.';
+    document.querySelectorAll('#canta-mode .seg-btn').forEach(b => {
+      b.classList.toggle('on', b.dataset.mode === 'solo');
+    });
+    $('canta-b-field').hidden = true;
+    if (!$('canta-a-nome').value) $('canta-a-nome').value = 'Digi';
+    if (!$('canta-b-nome').value) $('canta-b-nome').value = 'Kira';
+    segnaChip('canta-a-chips', $('canta-a-nome').value.trim());
+    segnaChip('canta-b-chips', $('canta-b-nome').value.trim());
+    $('modal-canta').classList.add('show');
+  }
+
+  function avviaConScelta() {
+    const s = CANTA.song;
+    if (!s) return;
+    const duetto = CANTA.mode === 'duetto';
+    const a = ($('canta-a-nome').value || '').trim() || 'Cantante A';
+    const b = ($('canta-b-nome').value || '').trim() || 'Cantante B';
+    S.cantanti = { a, b, duetto };
+    $('modal-canta').classList.remove('show');
+    const d = $('ctl-duetto');
+    if (d) {
+      d.checked = duetto;
+      d.dispatchEvent(new Event('change'));
+    }
+    if (window.EXTRA && window.EXTRA.setCantanti) {
+      try { window.EXTRA.setCantanti(a, b); } catch (e) { /* noop */ }
+    }
+    const badge = $('duetto-badge');
+    if (badge) {
+      const ea = badge.querySelector('.duetto-a');
+      const eb = badge.querySelector('.duetto-b');
+      if (ea) ea.textContent = a;
+      if (eb) eb.textContent = b;
+    }
+    avviaDalCatalogo(s);
+  }
+
   function openCatalog() {
     showScreen('catalog');
     renderCatalog();
@@ -1686,6 +1766,8 @@
     ul.innerHTML = '';
     if (!c.loaded) { ul.innerHTML = '<li class="cat-empty">Caricamento…</li>'; return; }
     const items = catalogFiltered();
+    const tot = $('catalog-trovati');
+    if (tot) tot.textContent = items.length.toLocaleString('it-IT') + (items.length === 1 ? ' brano' : ' brani');
     if (!items.length) { ul.innerHTML = '<li class="cat-empty">Nessun brano trovato.</li>'; return; }
     const max = 300;
     items.slice(0, max).forEach(x => {
@@ -1701,7 +1783,7 @@
         </span>
         <span class="cat-meta">${x.y || ''}${x.g ? ' · ' + escapeHtml(x.g) : ''}</span>
         <button class="btn small">${reale ? '▶ Cantala' : 'ℹ Info'}</button>`;
-      li.querySelector('button').onclick = () => avviaDalCatalogo(x);
+      li.querySelector('button').onclick = () => { if (reale) apriCanta(x); else avviaDalCatalogo(x); };
       // il bottone ＋ aggiunge il brano alla coda della serata
       const plus = document.createElement('button');
       plus.className = 'btn small ghost coda-add';
@@ -2440,9 +2522,65 @@
     };
     $('catalog-search').addEventListener('input', e => { S.catalog.q = e.target.value; renderCatalog(); });
     ['all', 'ita', 'int', 'extra'].forEach(l => {
-      $('lang-' + l).addEventListener('change', e => { if (e.target.checked) { S.catalog.lang = l; renderCatalog(); } });
+      $('lang-' + l).addEventListener('change', e => { if (e.target.checked) { S.catalog.lang = l; segnaFiltri(); renderCatalog(); } });
     });
-    $('ctl-all').addEventListener('change', e => { S.catalog.showAll = e.target.checked; renderCatalog(); });
+    $('ctl-all').addEventListener('change', e => { S.catalog.showAll = e.target.checked; segnaFiltri(); renderCatalog(); });
+
+    /* filtri rapidi sopra la lista */
+    document.querySelectorAll('#catalog-filters .chip-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const f = b.dataset.f;
+        if (f === 'tutti') { S.catalog.showAll = false; S.catalog.lang = 'all'; }
+        else if (f === 'base') { S.catalog.showAll = false; S.catalog.lang = 'all'; }
+        else if (f === 'info') { S.catalog.showAll = true; S.catalog.lang = 'all'; }
+        else { S.catalog.lang = f; }
+        ['all', 'ita', 'int', 'extra'].forEach(l => { const r = $('lang-' + l); if (r) r.checked = (S.catalog.lang === l); });
+        segnaFiltri();
+        renderCatalog();
+      });
+    });
+
+    /* ---------- barra di navigazione in basso ---------- */
+    document.querySelectorAll('#tabbar .tab').forEach(t => {
+      t.addEventListener('click', () => {
+        const sc = t.dataset.schermata;
+        if (sc === 'serata') {
+          if (window.EXTRA) window.EXTRA.apriSerata();
+          return;
+        }
+        if (sc === 'sync') { openSync(); return; }
+        if (sc === 'catalog') { openCatalog(); return; }
+        showScreen('home');
+      });
+    });
+
+    /* ---------- modale «Chi sale sul palco?» ---------- */
+    document.querySelectorAll('#canta-mode .seg-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        CANTA.mode = b.dataset.mode === 'duetto' ? 'duetto' : 'solo';
+        document.querySelectorAll('#canta-mode .seg-btn').forEach(x => x.classList.toggle('on', x === b));
+        $('canta-b-field').hidden = CANTA.mode !== 'duetto';
+      });
+    });
+    [['canta-a-chips', 'canta-a-nome'], ['canta-b-chips', 'canta-b-nome']].forEach(([cid, iid]) => {
+      document.querySelectorAll('#' + cid + ' .chip-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const v = b.dataset.nome || '';
+          $(iid).value = v;
+          segnaChip(cid, v);
+        });
+      });
+      $(iid).addEventListener('input', () => segnaChip(cid, $(iid).value.trim()));
+    });
+    $('btn-canta-annulla').onclick = () => $('modal-canta').classList.remove('show');
+    $('btn-canta-coda').onclick = () => {
+      const s = CANTA.song;
+      $('modal-canta').classList.remove('show');
+      if (s && window.EXTRA) {
+        window.EXTRA.addToCoda({ id: s.slug || (s.t + '|' + s.a), title: s.t, artist: s.a, slug: s.slug, url: s.url || '' });
+      }
+    };
+    $('btn-canta-start').onclick = () => avviaConScelta();
 
     /* modale */
     $('btn-retry').onclick = () => {
@@ -2509,6 +2647,7 @@
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
     toggleTheme, beep, ensureCtx,
+    showScreen, apriCanta, openCatalog,
   };
 
 })();
