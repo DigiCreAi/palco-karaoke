@@ -2631,7 +2631,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v25', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v26', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
