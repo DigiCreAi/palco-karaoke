@@ -1,0 +1,1752 @@
+[
+ {
+  "t": "Over the Rainbow",
+  "a": "Judy Garland",
+  "y": 1939,
+  "g": "Musical",
+  "l": "int"
+ },
+ {
+  "t": "Singin' in the Rain",
+  "a": "Gene Kelly",
+  "y": 1952,
+  "g": "Musical",
+  "l": "int"
+ },
+ {
+  "t": "Moon River",
+  "a": "Audrey Hepburn",
+  "y": 1961,
+  "g": "Musical",
+  "l": "int"
+ },
+ {
+  "t": "The Sound of Music",
+  "a": "Julie Andrews",
+  "y": 1959,
+  "g": "Musical",
+  "l": "int"
+ },
+ {
+  "t": "My Favorite Things",
+  "a": "Julie Andrews",
+  "y": 1959,
+  "g": "Musical",
+  "l": "int"
+ },
+ {
+  "t": "What a Wonderful World",
+  "a": "Louis Armstrong",
+  "y": 1967,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "La Vie en rose (Armstrong)",
+  "a": "Louis Armstrong",
+  "y": 1950,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "Summertime",
+  "a": "Ella Fitzgerald",
+  "y": 1960,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "Fly Me to the Moon (Sinatra)",
+  "a": "Frank Sinatra",
+  "y": 1964,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "New York, New York",
+  "a": "Frank Sinatra",
+  "y": 1980,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Mack the Knife",
+  "a": "Bobby Darin",
+  "y": 1959,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Beyond the Sea",
+  "a": "Bobby Darin",
+  "y": 1959,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Unforgettable",
+  "a": "Nat King Cole",
+  "y": 1951,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "Mona Lisa",
+  "a": "Nat King Cole",
+  "y": 1950,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "Smile",
+  "a": "Nat King Cole",
+  "y": 1954,
+  "g": "Jazz",
+  "l": "int"
+ },
+ {
+  "t": "That's Amore",
+  "a": "Dean Martin",
+  "y": 1953,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Volare (Nel blu dipinto di blu)",
+  "a": "Dean Martin",
+  "y": 1958,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Sway",
+  "a": "Dean Martin",
+  "y": 1954,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Riders in the Sky",
+  "a": "Vaughn Monroe",
+  "y": 1949,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Ghost Riders in the Sky",
+  "a": "The Outlaws",
+  "y": 1980,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Dreams",
+  "a": "Fleetwood Mac",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "The Chain",
+  "a": "Fleetwood Mac",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Go Your Own Way",
+  "a": "Fleetwood Mac",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Landslide",
+  "a": "Fleetwood Mac",
+  "y": 1975,
+  "g": "Folk",
+  "l": "int"
+ },
+ {
+  "t": "Rumours",
+  "a": "Fleetwood Mac",
+  "y": 1977,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Sharp Dressed Man",
+  "a": "ZZ Top",
+  "y": 1983,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "La Grange",
+  "a": "ZZ Top",
+  "y": 1973,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Highway to Hell",
+  "a": "AC/DC",
+  "y": 1979,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Back in Black",
+  "a": "AC/DC",
+  "y": 1980,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Thunderstruck",
+  "a": "AC/DC",
+  "y": 1990,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Livin' on a Prayer",
+  "a": "Bon Jovi",
+  "y": 1986,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Wanted Dead or Alive",
+  "a": "Bon Jovi",
+  "y": 1986,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "It's My Life",
+  "a": "Bon Jovi",
+  "y": 2000,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Pour Some Sugar on Me",
+  "a": "Def Leppard",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Welcome to the Jungle",
+  "a": "Guns N' Roses",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Paradise City",
+  "a": "Guns N' Roses",
+  "y": 1987,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "The Unforgiven",
+  "a": "Metallica",
+  "y": 1991,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Master of Puppets",
+  "a": "Metallica",
+  "y": 1986,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "One",
+  "a": "Metallica",
+  "y": 1988,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "The Trooper",
+  "a": "Iron Maiden",
+  "y": 1983,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Fear of the Dark",
+  "a": "Iron Maiden",
+  "y": 1992,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Breaking the Law",
+  "a": "Judas Priest",
+  "y": 1980,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Paranoid",
+  "a": "Black Sabbath",
+  "y": 1970,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Iron Man",
+  "a": "Black Sabbath",
+  "y": 1970,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Crazy Train",
+  "a": "Ozzy Osbourne",
+  "y": 1980,
+  "g": "Metal",
+  "l": "int"
+ },
+ {
+  "t": "Smoke on the Water",
+  "a": "Deep Purple",
+  "y": 1972,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Child in Time",
+  "a": "Deep Purple",
+  "y": 1970,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Sultans of Swing",
+  "a": "Dire Straits",
+  "y": 1978,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Money for Nothing",
+  "a": "Dire Straits",
+  "y": 1985,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Brothers in Arms",
+  "a": "Dire Straits",
+  "y": 1985,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Purple Haze",
+  "a": "Jimi Hendrix",
+  "y": 1967,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "All Along the Watchtower",
+  "a": "Jimi Hendrix",
+  "y": 1968,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Hey Joe",
+  "a": "Jimi Hendrix",
+  "y": 1966,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Me and Bobby McGee",
+  "a": "Janis Joplin",
+  "y": 1971,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Piece of My Heart",
+  "a": "Janis Joplin",
+  "y": 1968,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Hotel California (Live)",
+  "a": "Eagles",
+  "y": 1976,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Desperado",
+  "a": "Eagles",
+  "y": 1973,
+  "g": "Rock",
+  "l": "int"
+ },
+ {
+  "t": "Lyin' Eyes",
+  "a": "Eagles",
+  "y": 1975,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "On the Road Again",
+  "a": "Willie Nelson",
+  "y": 1980,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Always on My Mind",
+  "a": "Willie Nelson",
+  "y": 1982,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Friends in Low Places",
+  "a": "Garth Brooks",
+  "y": 1990,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "The Dance",
+  "a": "Garth Brooks",
+  "y": 1989,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Man! I Feel Like a Woman!",
+  "a": "Shania Twain",
+  "y": 1997,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "You're Still the One",
+  "a": "Shania Twain",
+  "y": 1997,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "From This Moment On",
+  "a": "Shania Twain",
+  "y": 1997,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Jolene (Live)",
+  "a": "Dolly Parton",
+  "y": 1974,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "I Will Always Love You (Parton)",
+  "a": "Dolly Parton",
+  "y": 1974,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "The Gambler",
+  "a": "Kenny Rogers",
+  "y": 1978,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Islands in the Stream",
+  "a": "Kenny Rogers & Dolly Parton",
+  "y": 1983,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "Crazy",
+  "a": "Gnarls Barkley",
+  "y": 2006,
+  "g": "Soul",
+  "l": "int"
+ },
+ {
+  "t": "Grace Kelly",
+  "a": "Mika",
+  "y": 2007,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Wake Me Up",
+  "a": "Avicii",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Levels",
+  "a": "Avicii",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Don't You Worry Child",
+  "a": "Swedish House Mafia",
+  "y": 2012,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Titanium",
+  "a": "David Guetta ft. Sia",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Clarity",
+  "a": "Zedd",
+  "y": 2012,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Stay",
+  "a": "Zedd & Alessia Cara",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Something Just Like This",
+  "a": "The Chainsmokers & Coldplay",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Happier",
+  "a": "Marshmello ft. Bastille",
+  "y": 2018,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "One Kiss",
+  "a": "Calvin Harris & Dua Lipa",
+  "y": 2018,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "This Is What You Came For",
+  "a": "Calvin Harris ft. Rihanna",
+  "y": 2016,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Rather Be",
+  "a": "Clean Bandit",
+  "y": 2014,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Shivers",
+  "a": "Ed Sheeran",
+  "y": 2021,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Bad Habits",
+  "a": "Ed Sheeran",
+  "y": 2021,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "As It Was",
+  "a": "Harry Styles",
+  "y": 2022,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Watermelon Sugar",
+  "a": "Harry Styles",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Adore You",
+  "a": "Harry Styles",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Late Night Talking",
+  "a": "Harry Styles",
+  "y": 2022,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Anti-Hero",
+  "a": "Taylor Swift",
+  "y": 2022,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Shake It Off",
+  "a": "Taylor Swift",
+  "y": 2014,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Blank Space",
+  "a": "Taylor Swift",
+  "y": 2014,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Love Story",
+  "a": "Taylor Swift",
+  "y": 2008,
+  "g": "Country",
+  "l": "int"
+ },
+ {
+  "t": "All Too Well",
+  "a": "Taylor Swift",
+  "y": 2012,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Cruel Summer",
+  "a": "Taylor Swift",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Bad Romance",
+  "a": "Lady Gaga",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Poker Face",
+  "a": "Lady Gaga",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Shallow",
+  "a": "Lady Gaga & Bradley Cooper",
+  "y": 2018,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Born This Way",
+  "a": "Lady Gaga",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Roar",
+  "a": "Katy Perry",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Firework",
+  "a": "Katy Perry",
+  "y": 2010,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Teenage Dream",
+  "a": "Katy Perry",
+  "y": 2010,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Dark Horse",
+  "a": "Katy Perry",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Umbrella",
+  "a": "Rihanna",
+  "y": 2007,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "We Found Love",
+  "a": "Rihanna ft. Calvin Harris",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Diamonds",
+  "a": "Rihanna",
+  "y": 2012,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Stay",
+  "a": "Rihanna ft. Mikky Ekko",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Single Ladies",
+  "a": "Beyoncé",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Halo",
+  "a": "Beyoncé",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Crazy in Love",
+  "a": "Beyoncé ft. Jay-Z",
+  "y": 2003,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Irreplaceable",
+  "a": "Beyoncé",
+  "y": 2006,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Toxic",
+  "a": "Britney Spears",
+  "y": 2003,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "...Baby One More Time",
+  "a": "Britney Spears",
+  "y": 1998,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Oops!... I Did It Again",
+  "a": "Britney Spears",
+  "y": 2000,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Womanizer",
+  "a": "Britney Spears",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Wannabe",
+  "a": "Spice Girls",
+  "y": 1996,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Spice Up Your Life",
+  "a": "Spice Girls",
+  "y": 1997,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Say You'll Be There",
+  "a": "Spice Girls",
+  "y": 1996,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I Want It That Way",
+  "a": "Backstreet Boys",
+  "y": 1999,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Everybody (Backstreet's Back)",
+  "a": "Backstreet Boys",
+  "y": 1997,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "As Long As You Love Me",
+  "a": "Backstreet Boys",
+  "y": 1997,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Incomplete",
+  "a": "Backstreet Boys",
+  "y": 2005,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Bye Bye Bye",
+  "a": "NSYNC",
+  "y": 2000,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "It's Gonna Be Me",
+  "a": "NSYNC",
+  "y": 2000,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Genie in a Bottle",
+  "a": "Christina Aguilera",
+  "y": 1999,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Beautiful",
+  "a": "Christina Aguilera",
+  "y": 2002,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Fighter",
+  "a": "Christina Aguilera",
+  "y": 2002,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Ain't No Other Man",
+  "a": "Christina Aguilera",
+  "y": 2006,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Since U Been Gone",
+  "a": "Kelly Clarkson",
+  "y": 2004,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Because of You",
+  "a": "Kelly Clarkson",
+  "y": 2004,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Stronger",
+  "a": "Kelly Clarkson",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Behind These Hazel Eyes",
+  "a": "Kelly Clarkson",
+  "y": 2005,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Complicated",
+  "a": "Avril Lavigne",
+  "y": 2002,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Sk8er Boi",
+  "a": "Avril Lavigne",
+  "y": 2002,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I'm with You",
+  "a": "Avril Lavigne",
+  "y": 2002,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Girlfriend",
+  "a": "Avril Lavigne",
+  "y": 2007,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "What the Hell",
+  "a": "Avril Lavigne",
+  "y": 2011,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I Kissed a Girl",
+  "a": "Katy Perry",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Hot n Cold",
+  "a": "Katy Perry",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "The Climb",
+  "a": "Miley Cyrus",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Wrecking Ball",
+  "a": "Miley Cyrus",
+  "y": 2013,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Party in the U.S.A.",
+  "a": "Miley Cyrus",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Flowers",
+  "a": "Miley Cyrus",
+  "y": 2023,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "7 Rings",
+  "a": "Ariana Grande",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Thank U, Next",
+  "a": "Ariana Grande",
+  "y": 2018,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Positions",
+  "a": "Ariana Grande",
+  "y": 2020,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Into You",
+  "a": "Ariana Grande",
+  "y": 2016,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "God Is a Woman",
+  "a": "Ariana Grande",
+  "y": 2018,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "No Tears Left to Cry",
+  "a": "Ariana Grande",
+  "y": 2018,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Levitating",
+  "a": "Dua Lipa",
+  "y": 2020,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Don't Start Now",
+  "a": "Dua Lipa",
+  "y": 2019,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "New Rules",
+  "a": "Dua Lipa",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Physical",
+  "a": "Dua Lipa",
+  "y": 2020,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Break My Heart",
+  "a": "Dua Lipa",
+  "y": 2020,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Espresso",
+  "a": "Sabrina Carpenter",
+  "y": 2024,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Please Please Please",
+  "a": "Sabrina Carpenter",
+  "y": 2024,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Good as Hell",
+  "a": "Lizzo",
+  "y": 2016,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "About Damn Time",
+  "a": "Lizzo",
+  "y": 2022,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Truth Hurts",
+  "a": "Lizzo",
+  "y": 2017,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Juice",
+  "a": "Lizzo",
+  "y": 2019,
+  "g": "Funk",
+  "l": "int"
+ },
+ {
+  "t": "Say So",
+  "a": "Doja Cat",
+  "y": 2020,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Kiss Me More",
+  "a": "Doja Cat ft. SZA",
+  "y": 2021,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Need to Know",
+  "a": "Doja Cat",
+  "y": 2021,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Paint The Town Red",
+  "a": "Doja Cat",
+  "y": 2023,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Bodak Yellow",
+  "a": "Cardi B",
+  "y": 2017,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "I Like It",
+  "a": "Cardi B, Bad Bunny & J Balvin",
+  "y": 2018,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "WAP",
+  "a": "Cardi B ft. Megan Thee Stallion",
+  "y": 2020,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Savage",
+  "a": "Megan Thee Stallion",
+  "y": 2020,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Hot Girl Summer",
+  "a": "Megan Thee Stallion",
+  "y": 2019,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "SICKO MODE",
+  "a": "Travis Scott",
+  "y": 2018,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Goosebumps",
+  "a": "Travis Scott ft. Kendrick Lamar",
+  "y": 2016,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "HUMBLE.",
+  "a": "Kendrick Lamar",
+  "y": 2017,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "DNA.",
+  "a": "Kendrick Lamar",
+  "y": 2017,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Alright",
+  "a": "Kendrick Lamar",
+  "y": 2015,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Not Like Us",
+  "a": "Kendrick Lamar",
+  "y": 2024,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Lose Yourself",
+  "a": "Eminem",
+  "y": 2002,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Stan",
+  "a": "Eminem ft. Dido",
+  "y": 2000,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Without Me",
+  "a": "Eminem",
+  "y": 2002,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "The Real Slim Shady",
+  "a": "Eminem",
+  "y": 2000,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Rap God",
+  "a": "Eminem",
+  "y": 2013,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Lose Yourself (8 Mile)",
+  "a": "Eminem",
+  "y": 2002,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Empire State of Mind",
+  "a": "Jay-Z ft. Alicia Keys",
+  "y": 2009,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "99 Problems",
+  "a": "Jay-Z",
+  "y": 2003,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "N.Y. State of Mind",
+  "a": "Nas",
+  "y": 1994,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "The World Is Yours",
+  "a": "Nas",
+  "y": 1994,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Juicy",
+  "a": "The Notorious B.I.G.",
+  "y": 1994,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Big Poppa",
+  "a": "The Notorious B.I.G.",
+  "y": 1994,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Hypnotize",
+  "a": "The Notorious B.I.G.",
+  "y": 1997,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "California Love",
+  "a": "2Pac ft. Dr. Dre",
+  "y": 1995,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Dear Mama",
+  "a": "2Pac",
+  "y": 1995,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Changes",
+  "a": "2Pac",
+  "y": 1998,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Hit 'Em Up",
+  "a": "2Pac",
+  "y": 1996,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Nuthin' but a 'G' Thang",
+  "a": "Dr. Dre ft. Snoop Dogg",
+  "y": 1992,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Still D.R.E.",
+  "a": "Dr. Dre ft. Snoop Dogg",
+  "y": 1999,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Gin and Juice",
+  "a": "Snoop Dogg",
+  "y": 1993,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Drop It Like It's Hot",
+  "a": "Snoop Dogg ft. Pharrell",
+  "y": 2004,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Sabotage",
+  "a": "Beastie Boys",
+  "y": 1994,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Fight for Your Right",
+  "a": "Beastie Boys",
+  "y": 1986,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Intergalactic",
+  "a": "Beastie Boys",
+  "y": 1998,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Ms. Jackson",
+  "a": "Outkast",
+  "y": 2000,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Hey Ya!",
+  "a": "Outkast",
+  "y": 2003,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Rosa Parks",
+  "a": "Outkast",
+  "y": 1998,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Lose Control",
+  "a": "Missy Elliott",
+  "y": 2005,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Work It",
+  "a": "Missy Elliott",
+  "y": 2002,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Get Ur Freak On",
+  "a": "Missy Elliott",
+  "y": 2001,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Waterfalls",
+  "a": "TLC",
+  "y": 1994,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "No Scrubs",
+  "a": "TLC",
+  "y": 1999,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Creep",
+  "a": "TLC",
+  "y": 1994,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Say My Name",
+  "a": "Destiny's Child",
+  "y": 1999,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Survivor",
+  "a": "Destiny's Child",
+  "y": 2001,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Bootylicious",
+  "a": "Destiny's Child",
+  "y": 2001,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Bills, Bills, Bills",
+  "a": "Destiny's Child",
+  "y": 1999,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "End of the Road",
+  "a": "Boyz II Men",
+  "y": 1992,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "I'll Make Love to You",
+  "a": "Boyz II Men",
+  "y": 1994,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "On Bended Knee",
+  "a": "Boyz II Men",
+  "y": 1994,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Water Runs Dry",
+  "a": "Boyz II Men",
+  "y": 1995,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Un-Break My Heart",
+  "a": "Toni Braxton",
+  "y": 1996,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Breathe Again",
+  "a": "Toni Braxton",
+  "y": 1993,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "You're Makin' Me High",
+  "a": "Toni Braxton",
+  "y": 1996,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Fallin'",
+  "a": "Alicia Keys",
+  "y": 2001,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "No One",
+  "a": "Alicia Keys",
+  "y": 2007,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "If I Ain't Got You",
+  "a": "Alicia Keys",
+  "y": 2003,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Girl on Fire",
+  "a": "Alicia Keys",
+  "y": 2012,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Empire State of Mind (Part II)",
+  "a": "Alicia Keys",
+  "y": 2010,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Sweet Dreams",
+  "a": "Beyoncé",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Love on Top",
+  "a": "Beyoncé",
+  "y": 2011,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Listen",
+  "a": "Beyoncé",
+  "y": 2006,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "If I Were a Boy",
+  "a": "Beyoncé",
+  "y": 2008,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Unthinkable",
+  "a": "Beyoncé",
+  "y": 2014,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Where Is the Love?",
+  "a": "Black Eyed Peas",
+  "y": 2003,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "I Gotta Feeling",
+  "a": "Black Eyed Peas",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Boom Boom Pow",
+  "a": "Black Eyed Peas",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Let's Get It Started",
+  "a": "Black Eyed Peas",
+  "y": 2004,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "My Humps",
+  "a": "Black Eyed Peas",
+  "y": 2005,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Meet Me Halfway",
+  "a": "Black Eyed Peas",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Rock That Body",
+  "a": "Black Eyed Peas",
+  "y": 2009,
+  "g": "Pop",
+  "l": "int"
+ },
+ {
+  "t": "Dilemma",
+  "a": "Nelly & Kelly Rowland",
+  "y": 2002,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Hot in Herre",
+  "a": "Nelly",
+  "y": 2002,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Ride wit Me",
+  "a": "Nelly",
+  "y": 2001,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Just a Dream",
+  "a": "Nelly",
+  "y": 2010,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "In da Club",
+  "a": "50 Cent",
+  "y": 2003,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Candy Shop",
+  "a": "50 Cent ft. Olivia",
+  "y": 2005,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "21 Questions",
+  "a": "50 Cent ft. Nate Dogg",
+  "y": 2003,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Many Men",
+  "a": "50 Cent",
+  "y": 2003,
+  "g": "Hip Hop",
+  "l": "int"
+ },
+ {
+  "t": "Yeah!",
+  "a": "Usher ft. Lil Jon & Ludacris",
+  "y": 2004,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Burn",
+  "a": "Usher",
+  "y": 2004,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "U Got It Bad",
+  "a": "Usher",
+  "y": 2001,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Nice & Slow",
+  "a": "Usher",
+  "y": 1997,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Confessions Part II",
+  "a": "Usher",
+  "y": 2004,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "Love in This Club",
+  "a": "Usher ft. Young Jeezy",
+  "y": 2008,
+  "g": "R&B",
+  "l": "int"
+ },
+ {
+  "t": "OMG",
+  "a": "Usher ft. will.i.am",
+  "y": 2010,
+  "g": "Pop",
+  "l": "int"
+ }
+]

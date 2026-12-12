@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-gh-7';
+const CACHE = 'palco-cf-7';
 
 const PICCOLI = [
   'index.html',
