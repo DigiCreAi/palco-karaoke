@@ -31,19 +31,19 @@
     names: ['Digi', 'Kira', 'Leo', 'Nova'],
     frasi: {
       intro: [
-        'Ciao a tutti, benvenuti al karaoke! 🎤 Io sono {N}.',
-        'Una serata, una canzone: preparate la voce! 🎶',
-        'Chi canta, vive due volte. Si parte! ✨',
+        'Ciao a tutti, benvenuti al karaoke! Io sono {N}.',
+        'Una serata, una canzone: preparate la voce!',
+        'Chi canta, vive due volte. Si parte!',
       ],
       brano: [
-        'E adesso: {T}. Che spettacolo! 🎤',
-        'Parole loro, musica nostra: {T}. Forza! 🎶',
-        'Tra luci e applausi arriva {T}. Si canta! ✨',
+        'E adesso: {T}. Che spettacolo!',
+        'Parole loro, musica nostra: {T}. Forza!',
+        'Tra luci e applausi arriva {T}. Si canta!',
       ],
       fine: [
-        'Bravissimi! Grazie per questa canzone. 🎉',
-        'Che voce! Mi raccomodo, si riparte presto. 👏',
-        'Grazie di cuore, a presto con un’altra canzone! 💙',
+        'Bravissimi! Grazie per questa canzone.',
+        'Che voce! Mi raccomodo, si riparte presto.',
+        'Grazie di cuore, a presto con un’altra canzone!',
       ],
     },
   };
@@ -202,7 +202,7 @@
       artist: song.artist, url: song.url || '', bpm: song.bpm || 0,
     });
     serataSave();
-    TX('➕ In coda: ' + song.title, 2000);
+    TX('In coda: ' + song.title, 2000);
   }
 
   function apriSerata() { renderCoda(); $('modal-serata').classList.add('show'); }
@@ -216,7 +216,7 @@
     renderCoda();
     chiudiSerata();
     await avviaBranoCoda(s);
-    TX('🎤 Serata: si canta ' + s.title, 2800);
+    TX('Serata: si canta ' + s.title, 2800);
   }
 
   async function avviaBranoCoda(s) {
@@ -334,7 +334,7 @@
     VERSI.repeat = !VERSI.repeat;
     const b = $('btn-repeat-verse');
     if (b) { b.classList.toggle('on', VERSI.repeat); b.title = VERSI.repeat ? 'Ripeti il verso: attivo' : 'Ripeti il verso'; }
-    TX(VERSI.repeat ? '🔁 Ripeti verso attivo' : 'Ripeti verso spento', 2000);
+    TX(VERSI.repeat ? 'Ripeti verso attivo' : 'Ripeti verso spento', 2000);
   }
 
   /* ---------------- METRONOMO + GUIDA ---------------- */
@@ -369,7 +369,7 @@
     if (S.player && !S.player.bell && S.player.ensureReady) {
       // il banco non è ancora caricato: lo carichiamo (serve per il metronomo)
       S.sfReady = false;
-      TX('🎹 Preparo il banco per il metronomo…', 2400);
+      TX('Preparo il banco per il metronomo…', 2400);
       S.player.ensureReady(A().S.sfUrl).then(() => { A().S.sfReady = true; }).catch(() => { A().S.sfReady = false; });
     }
     if (!p) { TX('Il metronomo usa il banco GM: avvia un brano MIDI (o la demo) e riprova.', 4200); return; }
@@ -380,7 +380,7 @@
     metronomoTick();
     const b = $('btn-metronomo');
     if (b) { b.classList.add('on'); b.title = 'Metronomo attivo'; }
-    TX('🥁 Metronomo ' + MET.bpm + ' BPM', 2000);
+    TX('Metronomo ' + MET.bpm + ' BPM', 2000);
   }
 
   function metronomoStop() {
@@ -395,7 +395,7 @@
     const val = $('val-bpm');
     if (val) val.textContent = MET.bpm + ' BPM';
     if (MET.on) { MET.on = false; metronomoStart(); }
-    TX('🥁 ' + MET.bpm + ' BPM', 1200);
+    TX('' + MET.bpm + ' BPM', 1200);
   }
 
   function toggleGuida() {
@@ -403,7 +403,7 @@
     const b = $('btn-guida');
     if (b) { b.classList.toggle('on', MET.guida); b.title = MET.guida ? 'Guida melodica attiva' : 'Guida melodica'; }
     if (MET.guida) guidaTick();
-    TX(MET.guida ? '🎼 Guida melodica attiva' : 'Guida melodica spenta', 2000);
+    TX(MET.guida ? ' Guida melodica attiva' : 'Guida melodica spenta', 2000);
   }
 
   /* la guida anticipa la nota del brano con il fischietto del banco GM:
@@ -460,7 +460,7 @@
       const blob = new Blob(REC.chunks, { type });
       const nome = ripetiTesto(S.song ? S.song.title : 'canto');
       api.scaricaBlob(blob, nome + '-canto', type);
-      TX('🎙️ Registrazione salvata (' + Math.round(blob.size / 1048576 * 10) / 10 + ' MB)', 3400);
+      TX('Registrazione salvata ('+ Math.round(blob.size / 1048576 * 10) / 10 + ' MB)', 3400);
     };
     REC.rec = rec;
     REC.start = Date.now();
@@ -496,7 +496,7 @@
     const api = A();
     const S = api && api.S;
     const t = S && S.song ? S.song.title : 'PALCO karaoke';
-    const text = 'Ho cantato "' + t + '" con PALCO — Karaoke Studio 🎤 ' + location.origin;
+    const text = 'Ho cantato "' + t + '" con PALCO — Karaoke Studio  ' + location.origin;
     // se c'è un video appena registrato, lo mandiamo come file
     const last = S && S.lastVideo;
     if (last && last.blob && navigator.canShare && navigator.canShare({ files: [new File([last.blob], last.nome + '.webm', { type: last.type })] })) {
@@ -515,7 +515,7 @@
     }
     try {
       await navigator.clipboard.writeText(text);
-      TX('🔗 Testo copiato: incollalo dove vuoi', 2600);
+      TX('Testo copiato: incollalo dove vuoi', 2600);
     } catch (e) { TX('Condivisione non disponibile qui.', 2600); }
   }
 
@@ -541,7 +541,7 @@
     if (!S.eq) S.eq = {};
     S.eq.preset = nome;
     document.querySelectorAll('#eq-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.eq === nome));
-    TX('🎚️ Suono: ' + nome, 1600);
+    TX('Suono: ' + nome, 1600);
   }
 
   function setClean(v) {
@@ -556,14 +556,14 @@
     document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.clean === String(v)));
     const val = $('val-clean');
     if (val) val.textContent = v > 0 ? '+' + v : 'spento';
-    TX(v > 0 ? '🧹 Pulizia audio: +' + v : '🧹 Pulizia audio: spenta', 1800);
+    TX(v > 0 ? ' Pulizia audio: +' + v : ' Pulizia audio: spenta', 1800);
   }
 
   function toggleSerata(on) {
     SERATA.attiva = on;
     const b = $('btn-serata-start');
     if (on && !SERATA.coda.length) apriSerata();
-    if (on) TX('🎤 Modalità serata attiva: i brani seguono la coda', 2600);
+    if (on) TX('Modalità serata attiva: i brani seguono la coda', 2600);
     else TX('Serata spenta', 1800);
   }
 
@@ -658,7 +658,7 @@
       PRES.on = pres.checked;
       const cfg = $('presenter-cfg');
       if (cfg) cfg.hidden = !PRES.on;
-      if (PRES.on) { presShow(presFrase('intro', '')); TX('🎙️ Presentatore attivo', 2200); }
+      if (PRES.on) { presShow(presFrase('intro', '')); TX('Presentatore attivo', 2200); }
       else presHide();
     });
     document.querySelectorAll('#pres-names .btn').forEach(b => {
@@ -688,7 +688,7 @@
       const grid = $('res-duetto-grid');
       if (grid) grid.hidden = !on;
       document.body.classList.toggle('duetto', on);
-      TX(on ? '👥 Duetto a squadre: due punteggi separati' : 'Duetto spento', 2400);
+      TX(on ? ' Duetto a squadre: due punteggi separati' : 'Duetto spento', 2400);
     });
 
     /* voto classifica */
@@ -697,7 +697,7 @@
       const api2 = A(); const S2 = api2 && api2.S;
       const titolo = S2 && S2.song ? S2.song.title : '';
       CLASS.add({ nome: 'Pubblico', brano: titolo, punti: 10, stelle: 3, data: new Date().toISOString().slice(0, 10), voti: 1 });
-      TX('👍 Voto del pubblico registrato per ' + titolo, 2200);
+      TX('Voto del pubblico registrato per ' + titolo, 2200);
     });
     bindSafe('btn-vote-up', () => votaUltimo(1));
     bindSafe('btn-vote-down', () => votaUltimo(-1));
@@ -764,7 +764,7 @@
       voti: 0,
     });
     $('modal-results').classList.remove('show');
-    TX('🏆 Risultato in classifica', 2400);
+    TX('Risultato in classifica', 2400);
   }
 
   function votaUltimo(dir) {
@@ -773,7 +773,7 @@
     const v = CLASS.voci[i];
     const el = $('res-voti');
     if (el) el.textContent = (v ? (v.voti || 0) : 0) + ' voti';
-    if (v) TX((dir > 0 ? '👍 ' : '👎 ') + v.nome + ': ' + (v.voti || 0), 1800);
+    if (v) TX((dir > 0 ? ' ' : ' ') + v.nome + ': ' + (v.voti || 0), 1800);
   }
 
   /* ---------------- API pubblica ---------------- */

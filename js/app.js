@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v26';
+  const VERSIONE = 'v27';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -93,14 +93,14 @@
     const v = vidEl();
     if (isCdg) {
       V.kind = 'cdg';
-      toast('🎨 Decodifica CD+G…', 2200);
+      toast('Decodifica CD+G…', 2200);
       file.arrayBuffer().then(ab => {
         try {
           V.cdg = CDG.decode(ab);
           V.cdg.last = -1;
           $('video-fx').hidden = false;
           drawVideoLayer($('video-fx').getContext('2d'), $('video-fx').width, $('video-fx').height);
-          toast('✅ CD+G: grafica pronta (300 pacchetti/s)', 2600);
+          toast('CD+G: grafica pronta (300 pacchetti/s)', 2600);
         } catch (e) {
           toast('CD+G non leggibile: ' + (e.message || e), 3600);
         }
@@ -115,7 +115,7 @@
       v.setAttribute('playsinline', 'playsinline');
       v.onloadedmetadata = () => { if (S.playing) syncVideo(); };
       v.onerror = () => toast('Video non leggibile da questo browser.', 3200);
-      toast('🎬 Video associato: ' + file.name, 2600);
+      toast('Video associato: ' + file.name, 2600);
     }
   }
 
@@ -306,13 +306,13 @@
     const mk = (label, ok, remove) => {
       const c = document.createElement('span');
       c.className = 'chip' + (ok ? '' : ' warn');
-      c.innerHTML = `${ok ? '✅' : '⏳'} ${escapeHtml(label)} <button title="Rimuovi" aria-label="Rimuovi">✕</button>`;
+      c.innerHTML = `${ok ? '●' : '○'} ${escapeHtml(label)} <button title="Rimuovi" aria-label="Rimuovi">✕</button>`;
       c.querySelector('button').onclick = e => { e.stopPropagation(); remove(); renderPending(); };
       box.appendChild(c);
     };
     if (S.pending.audioName) mk(S.pending.audioName, true, () => { S.pending.audio = null; S.pending.audioName = ''; });
     if (S.pending.lyrics) mk(S.pending.lyrics.name, true, () => { S.pending.lyrics = null; });
-    if (S.pending.pitch) mk('🎯 ' + S.pending.pitch.name, true, () => { S.pending.pitch = null; });
+    if (S.pending.pitch) mk('Track note · ' + S.pending.pitch.name, true, () => { S.pending.pitch = null; });
     if (!S.pending.audio && !S.pending.lyrics && !S.pending.pitch) {
       box.innerHTML = '<span class="chip missing">In attesa di file…</span>';
     }
@@ -383,7 +383,7 @@
       const etichetta = nomi[S.sfUrl] || S.sfUrl;
       try {
         const giaPronto = S.player.ready && S.player._sfUrl === S.sfUrl;
-        if (!giaPronto) toast('🎹 Carico il banco ' + etichetta + '…', 4000);
+        if (!giaPronto) toast('Carico il banco ' + etichetta + '…', 4000);
         await S.player.ensureReady(S.sfUrl);
         S.sfReady = true;
       } catch (e) {
@@ -391,7 +391,7 @@
            sul leggero: meglio un suono meno ricco che il silenzio */
         const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
         try {
-          toast('⚠️ ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
+          toast('Attenzione: ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
           await S.player.ensureReady(alternativo);
           S.sfUrl = alternativo;
           const sf = $('ctl-sf'); if (sf) sf.value = alternativo;
@@ -554,7 +554,7 @@
       S.player = new SF2.Sf2Player(S.ctx);
       S.player.out.connect(S.master);
       S.player.onend = onSongEnd;
-      S.player.onblocked = () => toast('🔇 Audio bloccato dal browser: tocca lo schermo e riproduci.', 3800);
+      S.player.onblocked = () => toast('Audio bloccato dal browser: tocca lo schermo e riproduci.', 3800);
       // riporta l'EQ scelto nel pannello Suono sul nuovo player
       try {
         const eq = (S.eq && S.eq.preset) || 'piatto';
@@ -599,7 +599,7 @@
     if (!lines.length) {
       toast('MIDI senza testo sincronizzato: carica un .lrc o usa il Lab.', 4200);
     } else {
-      toast('🎹 MIDI caricato: ' + lines.length + ' righe di testo', 3000);
+      toast('MIDI caricato: ' + lines.length + ' righe di testo', 3000);
     }
     await startSong({ title, artist, midi: parsed, lines, pitch: parsed.pitch, lrcText });
   }
@@ -608,7 +608,7 @@
     $('now-title').textContent = S.song ? S.song.title : '—';
     $('now-artist').textContent = S.song
       ? (S.song.artist || '') + (S.song.synth
-        ? (S.song.reale ? '  ·  🎹 base MIDI · banco GM (senza voce)' : '  ·  🎹 base MIDI · banco GM (senza voce)')
+        ? (S.song.reale ? ' · base MIDI · banco GM (senza voce)' : ' · base MIDI · banco GM (senza voce)')
         : '')
       : '—';
     $('time-tot').textContent = fmtTime(S.song ? S.song.duration : 0);
@@ -814,7 +814,7 @@
     setSlot('lyr-next', next, next ? (lines[idx + 2] ? lines[idx + 2].time : null) : null);
     if (cur) fillCurrent(-1e9); // reset fill
     const slot = $('lyr-current');
-    if (!cur) slot.innerHTML = '<span class="ph">🎤</span>';
+    if (!cur) slot.innerHTML = '<span class="ph">•</span>';
     slot.dataset.team = cur && cur.team ? cur.team : '';
   }
 
@@ -1139,9 +1139,9 @@
     setCents(diff);
 
     if (diff == null) fb.className = 'sing-feedback';
-    else if (Math.abs(diff) <= 25) { fb.textContent = '✨ Perfetto!'; fb.className = 'sing-feedback show good'; }
-    else if (Math.abs(diff) <= 55) { fb.textContent = '👍 Bene'; fb.className = 'sing-feedback show ok'; }
-    else { fb.textContent = '🎵 Cerca il tono'; fb.className = 'sing-feedback show bad'; }
+    else if (Math.abs(diff) <= 25) { fb.textContent = 'Perfetto!'; fb.className = 'sing-feedback show good'; }
+    else if (Math.abs(diff) <= 55) { fb.textContent = 'Bene'; fb.className = 'sing-feedback show ok'; }
+    else { fb.textContent = 'Cerca il tono'; fb.className = 'sing-feedback show bad'; }
   }
 
   function setCents(diff) {
@@ -1174,7 +1174,7 @@
       if (window.EXTRA && window.EXTRA.PRES.on) {
         window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
       }
-      toast('Fine del brano — grazie per aver cantato! 🎉', 3200);
+      toast('Fine del brano — grazie per aver cantato! ', 3200);
     }
   }
 
@@ -1217,7 +1217,7 @@
     if (btnNext) {
       const coda = window.EXTRA && window.EXTRA.SERATA ? window.EXTRA.SERATA.coda : [];
       btnNext.hidden = !coda.length;
-      btnNext.textContent = coda.length ? '⏭ Prossimo della coda (' + coda.length + ')' : '⏭ Prossimo';
+      btnNext.textContent = coda.length ? 'Prossimo della coda (' + coda.length + ')' : 'Prossimo';
     }
     // presentatore: ringrazia alla fine
     if (window.EXTRA && window.EXTRA.PRES.on) window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
@@ -1226,9 +1226,10 @@
 
   /* ---------------- microfono ---------------- */
   function updateMicButtons() {
-    const label = S.mic.on ? '🎙️ Microfono attivo ✕' : '🎙️ Microfono';
-    $('btn-mic').textContent = label;
-    $('btn-mic-home').textContent = label;
+    const label = S.mic.on ? 'Microfono attivo ✕' : 'Microfono';
+    const set = (id) => { const b = $(id); if (!b) return;
+      const sp = b.querySelector('.lbl'); if (sp) sp.textContent = label; else b.textContent = label; };
+    set('btn-mic'); set('btn-mic-home');
   }
 
   async function toggleMic() {
@@ -1248,7 +1249,7 @@
       S.mic.monitor = mon;
       if ($('ctl-echo').checked && S.micMonitor) enableEcho(src, mon);
       updateMicButtons();
-      toast('Microfono attivo 🎙️ — il punteggio è live', 3000);
+      toast('Microfono attivo — il punteggio è live', 3000);
     } catch (e) {
       toast('Microfono non disponibile: ' + (e && e.message ? e.message : e), 3500);
     }
@@ -1333,8 +1334,8 @@
     S.player.seek(t);
     if (wasPlaying) { S.player.play(t); S.raf = requestAnimationFrame(loop); }
     updateNowPlaying();
-    toast(mode === 'karaoke' ? '🎤 Versione karaoke: voce ridotta'
-        : mode === 'acap' ? '🎙️ Acappella: solo voce' : '🔊 Audio originale');
+    toast(mode === 'karaoke' ? 'Versione karaoke: voce ridotta'
+        : mode === 'acap' ? 'Acappella: solo voce' : 'Audio originale');
   }
 
   /* ---------------- auto-karaoke lab ---------------- */
@@ -1386,16 +1387,16 @@
   function runAnalysis() {
     const s = S.sync;
     if (!s.buffer) return Promise.resolve(null);
-    $('sync-analysis').textContent = '🔍 Analisi in corso…';
+    $('sync-analysis').textContent = 'Analisi in corso…';
     return new Promise(res => setTimeout(() => {
       try {
         s.analysis = Sync.analyze(s.buffer);
         const { segments, onsets, duration } = s.analysis;
         $('sync-analysis').innerHTML =
-          `✅ Durata <b>${fmtTime(duration)}</b> · <b>${segments.length}</b> segmenti vocali · <b>${onsets.length}</b> onsets rilevati`;
+          `Durata <b>${fmtTime(duration)}</b> · <b>${segments.length}</b> segmenti vocali · <b>${onsets.length}</b> onsets rilevati`;
         res(s.analysis);
       } catch (e) {
-        $('sync-analysis').textContent = '❌ Errore analisi: ' + (e.message || e);
+        $('sync-analysis').textContent = 'Errore analisi: ' + (e.message || e);
         res(null);
       }
     }, 40));
@@ -1414,7 +1415,7 @@
     const q = s.result.quality === 'alta' ? ' · sincronia ottima'
       : s.result.quality === 'media' ? ' · sincronia buona'
       : ' · sincronia approssimativa: valuta il tap guidato';
-    toast(`✅ ${s.result.length} righe allineate automaticamente` + q, 4200);
+    toast(`${s.result.length} righe allineate automaticamente` + q, 4200);
   }
 
   function startTap() {
@@ -1430,7 +1431,7 @@
     s.playing = true;
     $('sync-tap-panel').hidden = false;
     $('sync-tap-status').innerHTML =
-      `🎧 Premi <b>TAP</b> all'inizio della riga:<br><b>1/${lines.length} — ${escapeHtml(lines[0])}</b>`;
+      `Premi <b>TAP</b> all'inizio della riga:<br><b>1/${lines.length} — ${escapeHtml(lines[0])}</b>`;
   }
 
   function tapNow() {
@@ -1440,7 +1441,7 @@
     const n = s.taps.length;
     if (n >= s.lines.length) { finishTap(); return; }
     $('sync-tap-status').innerHTML =
-      `⏱ Tap ${n} a <b>${fmtTime(s.taps[n - 1])}</b> · prossima: <b>${n + 1}/${s.lines.length} — ${escapeHtml(s.lines[n])}</b>`;
+      `Tap ${n} a <b>${fmtTime(s.taps[n - 1])}</b> · prossima: <b>${n + 1}/${s.lines.length} — ${escapeHtml(s.lines[n])}</b>`;
   }
 
   function undoTap() {
@@ -1473,11 +1474,11 @@
     if (!s.result) return;
     const lrc = LRC.build(s.result, { title: s.name || 'Karaoke', artist: 'Auto-Karaoke Lab' });
     s.lrcText = lrc;
-    const q = s.result.quality === 'alta' ? '🟢 ottima'
-      : s.result.quality === 'media' ? '🟡 buona'
-      : '🔴 approssimativa — prova il tap guidato';
+    const q = s.result.quality === 'alta' ? 'ottima'
+      : s.result.quality === 'media' ? 'buona'
+      : 'approssimativa — prova il tap guidato';
     $('sync-result').innerHTML =
-      `✅ <b>${s.result.length}</b> righe allineate parola per parola · sincronia ${q}`;
+      `<b>${s.result.length}</b> righe allineate parola per parola · sincronia ${q}`;
     $('sync-lrc').textContent = lrc;
     $('sync-use').disabled = false;
     $('sync-download').disabled = false;
@@ -1542,7 +1543,7 @@
     if (!S.song) return;
     scaricaBlob(exportKarBytes(S.song.title, S.song.artist, S.song.lines, S.song.pitch),
       S.song.title || 'karaoke', 'audio/midi');
-    toast('File .kar esportato 🎹');
+    toast('File .kar esportato');
   }
 
   function exportKarLab() {
@@ -1550,7 +1551,7 @@
     if (!s.result) return;
     scaricaBlob(exportKarBytes($('sync-title').value.trim() || s.name, $('sync-artist').value.trim(), s.result, null),
       $('sync-title').value.trim() || s.name || 'karaoke', 'audio/midi');
-    toast('File .kar esportato 🎹');
+    toast('File .kar esportato ');
   }
 
   /* ---------------- download testo da internet ---------------- */
@@ -1608,13 +1609,13 @@
     const btn = $('sync-fetch');
     btn.disabled = true;
     const label = btn.textContent;
-    btn.textContent = '🌐 Ricerca in corso…';
+    btn.textContent = 'Ricerca in corso…';
     try {
       const pulito = await fetchLyrics(artist, title);
       $('sync-lyrics').value = pulito;
       btn.disabled = false;
       btn.textContent = label;
-      toast('✅ Testo scaricato: ' + pulito.split('\n').length + ' righe', 3200);
+      toast('Testo scaricato: ' + pulito.split('\n').length + ' righe', 3200);
       if (S.sync.buffer && S.sync.analysis) await syncAuto();
     } catch (e) {
       btn.disabled = false;
@@ -1667,11 +1668,11 @@
         $('catalog-count').textContent = `${c.items.length} brani · ${ita} italiani + ${c.items.length - ita - extra} internazionali + ${extra} extra`;
         await loadBasi();
         const nBasi = (c.basi || []).length;
-        $('catalog-status').textContent = `✅ Catalogo pronto: ${c.items.length} brani · ${nBasi} basi MIDI verificate.`;
+        $('catalog-status').textContent = `Catalogo pronto: ${c.items.length} brani · ${nBasi} basi MIDI verificate.`;
         return c.items;
       } catch (e) { lastErr = e; }
     }
-    $('catalog-status').textContent = '❌ Catalogo non disponibile (' + (lastErr && lastErr.message ? lastErr.message : lastErr) + ').';
+    $('catalog-status').textContent = 'Catalogo non disponibile (' + (lastErr && lastErr.message ? lastErr.message : lastErr) + ').';
     return [];
   }
 
@@ -1776,16 +1777,16 @@
     items.slice(0, max).forEach(x => {
       const li = document.createElement('li');
       li.className = 'cat-item';
-      const ico = x.l === 'ita' ? '🇮🇹' : (x.l === 'extra' ? '🎁' : '🌍');
+      const ico = x.l === 'ita' ? 'ITA' : (x.l === 'extra' ? 'Extra' : 'Int');
       const reale = c.basiSet && c.basiSet.has(x.slug);
       li.innerHTML = `
         <span class="cat-ico">${ico}</span>
         <span class="cat-body">
-          <span class="cat-title">${escapeHtml(x.t)}${reale ? ' <span class="cat-badge">base MIDI</span>' : ''}</span>
+          <span class="cat-title"><span class="cat-txt">${escapeHtml(x.t)}</span></span>
           <span class="cat-artist">${escapeHtml(x.a)}</span>
-        </span>
+        </span>${reale ? '<span class="cat-badge">base MIDI</span>' : ''}
         <span class="cat-meta">${x.y || ''}${x.g ? ' · ' + escapeHtml(x.g) : ''}</span>
-        <button class="btn small">${reale ? '▶ Cantala' : 'ℹ Info'}</button>`;
+        <button class="btn small">${reale ? 'Cantala' : 'Info'}</button>`;
       li.querySelector('button').onclick = () => { if (reale) apriCanta(x); else avviaDalCatalogo(x); };
       // il bottone ＋ aggiunge il brano alla coda della serata
       const plus = document.createElement('button');
@@ -1841,7 +1842,7 @@
       return;
     }
     c.busy = song.slug;
-    toast('🎵 Carico la base MIDI di "' + song.t + '"…');
+    toast(' Carico la base MIDI di "' + song.t + '"…');
     mostraIntro(song.t, song.a);           // titolo a piena pagina subito
     let parsed;
     try {
@@ -1901,7 +1902,7 @@
       title: song.t, artist: song.a, midi: parsed, synth: true, reale: true,
       lines, pitch: parsed.pitch, lrcText,
     });
-    toast('🎹 Base MIDI (senza voce) · ' + parsed.notes.length + ' note', 3600);
+    toast('Base MIDI (senza voce) · ' + parsed.notes.length + ' note', 3600);
   }
 
   /* -------- serata: avvia un brano dalla coda (dati dell'indice basi) -------- */
@@ -1965,16 +1966,16 @@
     if (S.demoBusy) return;
     clearVideo();
     S.demoBusy = true;
-    $('demo-status').textContent = '🎼 Generazione della demo (sintesi audio)…';
+    $('demo-status').textContent = ' Generazione della demo (sintesi audio)…';
     try {
       const d = await Demo.load();
-      $('demo-status').textContent = '✅ Demo pronta';
+      $('demo-status').textContent = ' Demo pronta';
       await startSong({
         title: d.title, artist: d.artist, buffer: d.buffer,
         lines: d.lines, pitch: d.pitch, lrcText: d.lrcText,
       });
     } catch (e) {
-      $('demo-status').textContent = '❌ Errore: ' + (e && e.message ? e.message : e);
+      $('demo-status').textContent = 'Errore: ' + (e && e.message ? e.message : e);
     }
     S.demoBusy = false;
   }
@@ -2008,7 +2009,7 @@
 
   /* ---------------- camera sul cantante ----------------
      Le foto e i video devono ricordare la serata: riprendono chi canta.
-     La camera (frontale) si attiva con 🎥; senza camera si riprende il palco. */
+     La camera (frontale) si attiva con la telecamera; senza camera si riprende il palco. */
   function updateCamButton() {
     const on = !!(S.live.cam && S.live.cam.active);
     const b = $('btn-camera');
@@ -2017,7 +2018,7 @@
       b.title = on ? 'Camera attiva: foto e video riprendono chi canta (tocca per fermare)'
                    : 'Camera sul cantante: foto e video riprendono chi canta';
       if (window.ICONE) window.ICONE.misto('btn-camera', 'video', on ? 'Camera ON' : 'Camera');
-      else b.textContent = on ? '🎥 Camera ON' : '🎥 Camera';
+      else b.textContent = on ? 'Camera ON' : 'Camera';
     }
     const pv = $('cam-preview');
     if (pv) pv.hidden = !on;
@@ -2041,7 +2042,7 @@
         try { await pv.play(); } catch (e) { /* noop */ }
       }
       updateCamButton();
-      toast('🎥 Camera attiva: foto e video riprendono chi canta', 3200);
+      toast(' Camera attiva: foto e video riprendono chi canta', 3200);
     } catch (e) {
       S.live.cam.stream = null; S.live.cam.active = false;
       toast('Camera non disponibile: ' + (e && e.message ? e.message : e), 3800);
@@ -2098,7 +2099,7 @@
         c.toBlob(b => {
           if (!b) { toast('Foto non generata.', 2600); return; }
           scaricaBlob(b, nome + '-serata', 'image/png');
-          toast('📸 Foto del cantante salvata', 2400);
+          toast(' Foto del cantante salvata', 2400);
         }, 'image/png');
       } catch (e) { toast('Foto non disponibile: ' + e.message, 3000); }
       return;
@@ -2111,7 +2112,7 @@
       rc.toBlob(b => {
         if (!b) { toast('Foto non generata.'); return; }
         scaricaBlob(b, nome + '-palco', 'image/png');
-        toast('📸 Foto del palco salvata (attiva 🎥 per ritrare il cantante)', 3000);
+        toast('Foto del palco salvata (attiva la camera per ritrare il cantante)', 3000);
       }, 'image/png');
     } catch (e) { toast('Foto non disponibile: ' + e.message, 3000); }
   }
@@ -2175,7 +2176,7 @@
       const sh = $('sh-share');
       if (sh) sh.hidden = false;
       scaricaBlob(blob, nome + '-live', type);
-      toast('🎬 Video salvato (' + Math.round(blob.size / 1048576) + ' MB)', 3600);
+      toast('Video salvato (' + Math.round(blob.size / 1048576) + ' MB)', 3600);
     };
     rec.onerror = e => toast('Errore registrazione: ' + (e.error && e.error.message || e.message || 'sconosciuto'), 3600);
     S.live.rec = { rec, chunks, start: Date.now(), timer: null };
@@ -2186,7 +2187,7 @@
       const el = $('rec-time');
       if (el) el.textContent = fmtTime((Date.now() - S.live.rec.start) / 1000);
     }, 500);
-    toast('⏺ Registrazione avviata: ' + descr + (S.live.cam.active ? ' (riprende il cantante)' : ''), 3000);
+    toast('Registrazione avviata: ' + descr + (S.live.cam.active ? ' (riprende il cantante)' : ''), 3000);
   }
 
   function stopRec() {
@@ -2217,7 +2218,7 @@
   /* aggiornamento manuale della PWA: chiede al service worker di
      controllare il server e, se c'è una versione nuova, la attiva */
   async function aggiornaApp() {
-    toast('🔄 Controllo la versione dell’app…');
+    toast(' Controllo la versione dell’app…');
     if (!('serviceWorker' in navigator)) { location.reload(); return; }
     try {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -2225,7 +2226,7 @@
       await reg.update();
       if (reg.waiting) {
         reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-        toast('Nuova versione installata ✅', 2200);
+        toast('Nuova versione installata', 2200);
         setTimeout(() => location.reload(), 700);
         return;
       }
@@ -2236,7 +2237,7 @@
         await Promise.all(keys.map(k => caches.delete(k)));
       } catch (e) { /* noop */ }
       try { await reg.unregister(); } catch (e) { /* noop */ }
-      toast('Cache svuotata: ricarico ✅', 1800);
+      toast('Cache svuotata: ricarico', 1800);
       setTimeout(() => location.reload(), 600);
     } catch (e) { location.reload(); }
   }
@@ -2250,13 +2251,13 @@
     aggiornaIconaTema();
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', next === 'dark' ? '#050811' : '#EEF3FA');
-    toast(next === 'dark' ? '🌙 Tema scuro' : '☀️ Tema chiaro', 1400);
+    toast(next === 'dark' ? 'Tema scuro' : 'Tema chiaro', 1400);
   }
   function aggiornaIconaTema() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     document.querySelectorAll('#btn-theme, #btn-theme2').forEach(b => {
       if (!b) return;
-      b.textContent = dark ? '☀️' : '☾';
+      b.innerHTML = (window.ICONE && ICONE.svg) ? ICONE.svg(dark ? 'sole' : 'luna') : (dark ? '☀' : '☾');
       b.title = dark ? 'Passa al tema chiaro' : 'Passa al tema scuro';
       b.setAttribute('aria-label', b.title);
     });
@@ -2304,7 +2305,7 @@
       const v = vidEl();
       if (v) v.muted = e.target.checked;
       S.video.audioFromVideo = !e.target.checked;
-      toast(e.target.checked ? '🔇 Audio del video disattivato: resta la base del brano' : '🔊 Audio del video attivo', 2200);
+      toast(e.target.checked ? ' Audio del video disattivato: resta la base del brano' : ' Audio del video attivo', 2200);
     });
     $('ctl-video-op').addEventListener('input', e => {
       S.video.op = (+e.target.value) / 100;
@@ -2463,7 +2464,7 @@
       S.micMonitor = !!e.target.checked;
       if (S.mic.monitor) S.mic.monitor.gain.value = S.micMonitor ? 0.45 : 0;
       if (S.micMonitor && !$('ctl-echo').checked) disableEcho();
-      toast(S.micMonitor ? 'Monitor microfono attivo — usa le cuffie 🎧' : 'Monitor microfono spento', 2200);
+      toast(S.micMonitor ? 'Monitor microfono attivo — usa le cuffie' : 'Monitor microfono spento', 2200);
     });
 
     /* microfono */
@@ -2485,12 +2486,17 @@
       S.sfUrl = e.target.value;
       try { localStorage.setItem('palco-sf', S.sfUrl); } catch (err) {}
       const nome = e.target.value.indexOf('GeneralUser') >= 0 ? 'GeneralUser GS' : 'TimGM6mb';
-      toast('🎹 Banco strumenti: ' + nome + ' — vale dal prossimo brano', 2600);
+      toast(' Banco strumenti: ' + nome + ' — vale dal prossimo brano', 2600);
     });
 
     /* aggiornamento PWA: forza il controllo di una versione nuova */
     const btnUpd = $('btn-update-app');
-    if (btnUpd) { btnUpd.textContent = '🔄 Aggiorna · ' + VERSIONE; btnUpd.onclick = aggiornaApp; }
+    if (btnUpd) {
+      btnUpd.innerHTML = ((window.ICONE && ICONE.svg) ? ICONE.svg('refresh') : '') +
+                         '<span class="lbl">Aggiorna · ' + VERSIONE + '</span>';
+      btnUpd.classList.add('ico');
+      btnUpd.onclick = aggiornaApp;
+    }
 
     /* riduzione voce */
     ['orig', 'karaoke', 'acap'].forEach(m => {
@@ -2622,7 +2628,7 @@
   /* ---------------- avvio ---------------- */
   function init() {
     bind();
-    chiudiPanel();          // palco a tutto schermo: il pannello si apre con 🎛️
+    chiudiPanel();          // palco a tutto schermo: il pannello si apre con l'ingranaggio
     renderPending();
     buildRecent();
     showScreen('home');
@@ -2634,7 +2640,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v26', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v27', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }

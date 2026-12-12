@@ -49,68 +49,66 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- ============ SCHERMATA LIBRERIA ============ -->
 <section id="screen-home" class="screen active">
   <header class="topbar">
-    <div class="logo"><span class="logo-ico">🎤</span> PALCO <span class="logo-sub">Karaoke Studio</span></div>
+    <div class="logo"><span class="logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg></span> PALCO <span class="logo-sub">Karaoke Studio</span></div>
     <div class="top-actions">
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
       <button id="btn-theme" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">🔄 Aggiorna · v26</button>
-      <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
+      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">Aggiorna · v26</button>
+      <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">Microfono</button>
     </div>
   </header>
 
   <div class="hero">
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· v26</b></div>
     <h1>Canta come un professionista.</h1>
     <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
        tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
   </div>
 
   <div class="card sync-banner">
+    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5"/><path d="M10 3.5v5.2L5.4 18a2 2 0 0 0 1.8 3h9.6a2 2 0 0 0 1.8-3L14 8.7V3.5"/><path d="M7.5 14.5h9"/></g></svg></span>
     <div>
-      <h2>✨ Auto-Karaoke Lab</h2>
-      <p>Carica una canzone <b>cantata</b> e trasformala in karaoke: <b>riduzione voce</b> (tira fuori l'instrumentale),
-         <b>allineamento automatico del testo</b> (analisi degli onsets vocali) oppure <b>tap guidato</b> battendo le righe a tempo. Il .lrc generato è pronto per il player.</p>
+      <h2>Auto-Karaoke Lab</h2>
+      <p>Carica una canzone cantata e trasformala in karaoke con riduzione voce, allineamento automatico o tap guidato.</p>
     </div>
     <button id="btn-open-sync" class="btn primary">Apri il Lab →</button>
   </div>
 
   <div class="card sync-banner catalog-banner">
+    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.2A2 2 0 0 1 6.5 3.2H19.5v15.3H6.7a2.2 2.2 0 0 0-2.2 2.2z"/><path d="M4.5 18.4a2.2 2.2 0 0 1 2.2-2.1h12.8"/></g></svg></span>
     <div>
-      <h2>📚 Catalogo 2.386 brani</h2>
-      <p><b>1.857 italiani + 500 internazionali + 29 extra</b>. Cerca un brano: la <b>base MIDI senza voce</b>
-         è un vero file <b>.kar</b> (basi verificate brano per brano, con musica e testo) che il browser suona con il
-         <b>banco GM</b>, con testo sincronizzato parola per parola; in alternativa il <b>testo</b> arriva da internet.
-         Puoi anche <b>scaricare il file .kar</b>.</p>
+      <h2>Catalogo 2.386 brani</h2>
+      <p>1.857 italiani, 500 internazionali e 29 extra: la base MIDI senza voce è un vero file .kar con musica e testo.</p>
     </div>
     <button id="btn-open-catalog" class="btn primary">Apri il catalogo →</button>
   </div>
 
   <div class="card sync-banner serata-banner">
+    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.6" cy="5" r="1.4"/><circle cx="4.6" cy="12" r="1.4"/><circle cx="4.6" cy="19" r="1.4"/></g></svg></span>
     <div>
-      <h2>🎤 Modalità serata e duetto</h2>
-      <p>Organizza la serata: <b>coda dei brani</b>, <b>votazione</b> del pubblico e <b>classifica</b> locale.
-         In <b>duetto</b> le righe si alternano tra due cantanti con punteggi separati. E se lo attivi,
-         il <b>presentatore virtuale</b> introduce ogni brano e ringrazia alla fine.</p>
+      <h2>Modalità serata e duetto</h2>
+      <p>Coda dei brani, votazione del pubblico, classifica locale, duetto e presentatore virtuale.</p>
     </div>
-    <button id="btn-open-serata" class="btn primary">🎤 Apri la serata →</button>
+    <button id="btn-open-serata" class="btn primary">Apri la serata →</button>
   </div>
 
   <div class="home-grid">
     <div class="card dropzone" id="dropzone" tabindex="0">
       <div class="dz-inner">
-        <div class="dz-icon">🎵</div>
+        <div class="dz-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></svg></div>
         <h2>Trascina qui i file</h2>
         <p>Audio (<code>.mp3 .wav .ogg .m4a .flac</code>), MIDI (<code>.kar .mid</code>), video (<code>.mp4 .webm</code>), CD+G (<code>.cdg .bin</code>) e testo (<code>.lrc .srt .vtt</code>)<br>Track note (<code>.txt</code>, opzionale)</p>
         <div class="dz-buttons">
-          <button id="btn-pick-audio" class="btn">🎵 Audio</button>
-          <button id="btn-pick-lyrics" class="btn">📝 Testo .lrc</button>
-          <button id="btn-pick-pitch" class="btn">🎯 Track note</button>
+          <button id="btn-pick-audio" class="btn">Audio</button>
+          <button id="btn-pick-lyrics" class="btn">Testo .lrc</button>
+          <button id="btn-pick-pitch" class="btn">Track note</button>
         </div>
         <div id="loaded-files" class="chips"></div>
       </div>
     </div>
 
     <div class="card demo-card">
-      <h2>🎼 Demo inclusa</h2>
+      <h2>Demo inclusa</h2>
       <div class="demo-title">Luce nella Notte</div>
       <div class="demo-artist">Palco Studio · canzone originale con track note per il punteggio</div>
       <button id="btn-demo" class="btn primary big-cta">▶ Avvia la demo</button>
@@ -119,23 +117,23 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
 
     <div class="card library-card">
-      <h2>📚 Libreria recente</h2>
+      <h2>Libreria recente</h2>
       <ul id="recent-list" class="recent-list"></ul>
       <p class="hint">Le canzoni recenti vengono ricaricate ri-selezionando il file audio.</p>
     </div>
 
     <div class="card classifica-card">
-      <h2>🏆 Classifica</h2>
+      <h2>Classifica</h2>
       <ul id="classifica-list" class="recent-list"></ul>
       <p class="hint">I migliori punteggi del questo dispositivo, brano per brano. Si aggiunge dal risultato del brano.</p>
     </div>
   </div>
 
   <section class="card formats">
-    <h2>📖 Formati supportati</h2>
+    <h2 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4"/><path d="M9 12h6M9 15.5h6"/></g></svg> Formati supportati</h2>
     <div class="fmt-cols">
       <div>
-        <h3>Testo: .lrc · .srt · .vtt</h3>
+        <h3 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4"/><path d="M9 12h6M9 15.5h6"/></g></svg> Testo: .lrc · .srt · .vtt</h3>
         <pre>[ti:Titolo]
 [ar:Artista]
 [00:12.50]Prima riga
@@ -144,7 +142,7 @@ document.addEventListener("DOMContentLoaded",function(){
           Sono accettati anche i sottotitoli <b>.srt</b> e <b>.vtt</b> (convertiti automaticamente).</p>
       </div>
       <div>
-        <h3>Track note (punteggio)</h3>
+        <h3 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></svg> Track note (punteggio)</h3>
         <pre># inizio fine nota (secondi)
 2.50 3.00 60
 3.00 3.50 64
@@ -155,16 +153,16 @@ document.addEventListener("DOMContentLoaded",function(){
   </section>
 
   <section class="card formats">
-    <h2>🎹 File .kar / .mid (MIDI karaoke)</h2>
+    <h2 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></svg> File .kar / .mid (MIDI karaoke)</h2>
     <p>Trascina un <code>.kar</code>/<code>.mid</code> tra i file audio: viene <b>riprodotto con un banco strumenti General MIDI</b>
       (piano, archi, chitarra, batteria…) e il <b>testo sincronizzato</b> contenuto nel file viene letto automaticamente.
       Le note del file diventano anche la <b>track per il punteggio</b> dell'intonazione.
-      Il pulsante <b>⬇ .kar</b> nel player <b>esporta</b> il brano corrente come vero file karaoke MIDI
+      Il pulsante <b>.kar</b> nel player <b>esporta</b> il brano corrente come vero file karaoke MIDI
       (testo + melodia guida), apribile in VanBasco, Karafun e simili.</p>
   </section>
 
   <section class="card formats">
-    <h2>🎬 Video karaoke e CD+G</h2>
+    <h2 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="13" height="13" rx="3"/><path d="M16 10.5l5-2.5v8l-5-2.5"/></g></svg> Video karaoke e CD+G</h2>
     <p>Associa al brano un <b>video karaoke</b> (<code>.mp4</code> · <code>.webm</code>): viene mostrato come sfondo
       del palco, sincronizzato con la riproduzione (audio del video a scelta, oppure muto se preferisci la tua base).
       Con <b>MP3+G</b> trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code>: il browser decodifica la
@@ -172,7 +170,7 @@ document.addEventListener("DOMContentLoaded",function(){
       Utile per le basi MIDI scaricate dai siti di karaoke italiani.</p>
   </section>
 
-  <footer class="foot">PALCO è un prodotto di <b>DigiCreAi</b> · gira interamente nel browser: nessun upload, nessun server. 🎶</footer>
+  <footer class="foot">PALCO è un prodotto di <b>DigiCreAi</b> · gira interamente nel browser: nessun upload, nessun server.</footer>
 </section>
 
 <!-- ============ SCHERMATA PLAYER ============ -->
@@ -185,12 +183,12 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
     <div class="top-actions">
       <button id="btn-theme2" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-rec2" class="quickbtn rec" title="Avvia o ferma la registrazione video del palco">⏺ Registra</button>
-      <button id="btn-photo2" class="quickbtn photo" title="Scatta una foto (con la camera sul cantante)">📸 Foto</button>
-      <button id="btn-camera" class="quickbtn camera" title="Camera sul cantante: foto e video riprendono chi canta">🎥 Camera</button>
-      <button id="btn-panel" class="btn ghost" title="Pannello impostazioni">🎛️</button>
-      <button id="btn-mic" class="btn ghost" title="Attiva/disattiva microfono">🎙️ Microfono</button>
-      <button id="btn-full" class="btn ghost" title="Schermo intero">⛶</button>
+      <button id="btn-rec2" class="quickbtn rec ico" title="Avvia o ferma la registrazione video del palco"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></g></svg><span class="lbl">Registra</span></button>
+      <button id="btn-photo2" class="quickbtn photo ico" title="Scatta una foto (con la camera sul cantante)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></g></svg><span class="lbl">Foto</span></button>
+      <button id="btn-camera" class="quickbtn camera ico" title="Camera sul cantante: foto e video riprendono chi canta"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></g></svg><span class="lbl">Camera</span></button>
+      <button id="btn-panel" class="btn ghost ico" title="Pannello impostazioni" aria-label="Pannello impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/></g></svg></button>
+      <button id="btn-mic" class="btn ghost" title="Attiva/disattiva microfono"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg><span class="lbl">Microfono</span></button>
+      <button id="btn-full" class="btn ghost ico" title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></g></svg></button>
       <button id="btn-more" class="quickbtn" title="Altre azioni">⋮</button>
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
     </div>
@@ -225,12 +223,12 @@ document.addEventListener("DOMContentLoaded",function(){
         </svg>
       </div>
       <div id="applause" class="applause" aria-hidden="true">
-        <div class="applause-label">👏 Applausi</div>
+        <div class="applause-label">Applausi</div>
         <div class="applause-bar"><div id="applause-fill"></div><div id="applause-peak"></div></div>
         <div id="applause-val" class="applause-val">0</div>
       </div>
       <div id="rec-hud" class="rec-hud" aria-hidden="true"><span class="rec-dot"></span> REC <span id="rec-time">0:00</span></div>
-      <div id="rec-audio-hud" class="rec-hud" aria-hidden="true" hidden><span class="rec-dot"></span> 🎙️ VOCE <span id="rec-audio-time">0:00</span></div>
+      <div id="rec-audio-hud" class="rec-hud" aria-hidden="true" hidden><span class="rec-dot"></span> VOCE <span id="rec-audio-time">0:00</span></div>
       <div id="duetto-badge" class="duetto-badge" hidden>A <span class="duetto-a">A</span> · B <span class="duetto-b">B</span></div>
       <div class="lyrics">
         <div class="lyr-slot prev" id="lyr-prev"></div>
@@ -244,16 +242,16 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 
   <aside class="side-panel" id="side-panel">
-      <button id="btn-panel-close" class="panel-close" title="Chiudi pannello" aria-label="Chiudi pannello">✕</button>
+      <button id="btn-panel-close" class="panel-close" title="Chiudi pannello" aria-label="Chiudi pannello"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg></button>
       <div class="panel-card">
-        <div class="pw-title">🎤 Voce</div>
+        <div class="pw-title">Voce</div>
         <label class="check"><input type="radio" name="voice" id="voice-orig" checked> Originale</label>
         <label class="check"><input type="radio" name="voice" id="voice-karaoke"> Karaoke (riduci voce)</label>
         <label class="check"><input type="radio" name="voice" id="voice-acap"> Acappella (solo voce)</label>
         <p class="hint">La riduzione voce usa il trattamento mid/side: funziona con i brani stereo (la voce al centro viene annullata).</p>
       </div>
       <div class="panel-card">
-        <div class="pw-title">🎯 Intonazione live</div>
+        <div class="pw-title">Intonazione live</div>
         <div class="pw-note">
           <div><span>Target</span><b id="pw-target">—</b></div>
           <div><span>Tua</span><b id="pw-yours">—</b></div>
@@ -267,21 +265,21 @@ document.addEventListener("DOMContentLoaded",function(){
         <label class="check"><input type="checkbox" id="ctl-score" checked> Punteggio live</label>
         <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
         <label class="check"><input type="checkbox" id="ctl-echo"> Eco sul monitor</label>
-        <p class="hint">🎧 Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
+        <p class="hint">Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
       </div>
 
       <div class="panel-card">
-        <div class="pw-title">🎬 Video e grafica</div>
+        <div class="pw-title">Video e grafica</div>
         <label class="check"><input type="checkbox" id="ctl-video-mute" checked> Silenzia il video</label>
         <label class="slider-label" for="ctl-video-op">Opacità grafica <span class="val" id="val-video-op">95%</span></label>
         <input type="range" id="ctl-video-op" min="20" max="100" value="95">
-        <button id="btn-clear-video" class="btn ghost small">✕ Togli video / CD+G</button>
+        <button id="btn-clear-video" class="btn ghost small">Togli video / CD+G</button>
         <p class="hint">Se associ un video karaoke (MP4/WebM) o un file <b>CD+G</b>, l'immagine viene mostrata dietro i testi.
           <b>MP3+G</b>: trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code> — la grafica parte col brano.</p>
       </div>
 
       <div class="panel-card">
-        <div class="pw-title">🎛️ Regolazioni</div>
+        <div class="pw-title">Regolazioni</div>
         <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
         <input type="range" id="ctl-volume" min="0" max="100" value="90">
         <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
@@ -302,7 +300,7 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
 
       <div class="panel-card">
-        <div class="pw-title">🎆 Palco live</div>
+        <div class="pw-title">Palco live</div>
         <label class="slider-label" for="ctl-viz">Visualizzatore</label>
         <select id="ctl-viz" class="text-input">
           <option value="bars">Spettro a barre</option>
@@ -326,17 +324,17 @@ document.addEventListener("DOMContentLoaded",function(){
         </select>
         <label class="check"><input type="checkbox" id="ctl-applause"> Applausometro</label>
         <div class="row-flex">
-          <button id="btn-photo" class="btn small">📸 Foto</button>
-          <button id="btn-rec" class="btn small">⏺ Registra video</button>
+          <button id="btn-photo" class="btn small">Foto</button>
+          <button id="btn-rec" class="btn small">Registra video</button>
         </div>
-        <p class="hint">⏺ La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. 📸 La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
+        <p class="hint">La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
       </div>
 
       <div class="panel-card">
-        <div class="pw-title">🎤 Serata e duetto</div>
+        <div class="pw-title">Serata e duetto</div>
         <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
         <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
-        <label class="check"><input type="checkbox" id="ctl-presenter"> 🎙️ Presentatore virtuale</label>
+        <label class="check"><input type="checkbox" id="ctl-presenter"> Presentatore virtuale</label>
         <div id="presenter-cfg" hidden>
           <div class="row-flex wrap" id="pres-names">
             <button class="btn small" data-nome="Digi">Digi</button>
@@ -348,18 +346,18 @@ document.addEventListener("DOMContentLoaded",function(){
           <input type="text" id="ctl-pres-voice" class="text-input" maxlength="14" value="Digi">
         </div>
         <div class="row-flex">
-          <button id="btn-coda" class="btn small">📋 Coda (<span id="coda-n">0</span>)</button>
-          <button id="btn-vota" class="btn small" title="Vota il brano appena cantato">👍 Vota brano</button>
+          <button id="btn-coda" class="btn small">Coda (<span id="coda-n">0</span>)</button>
+          <button id="btn-vota" class="btn small" title="Vota il brano appena cantato">Vota brano</button>
         </div>
         <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#66C8FF">A</b> e il cantante <b style="color:#FF7A9C">B</b> e i punteggi sono separati.</p>
       </div>
 
       <div class="panel-card">
-        <div class="pw-title">🎵 Aiuti per cantare</div>
+        <div class="pw-title">Aiuti per cantare</div>
         <label class="check"><input type="checkbox" id="ctl-metronomo"> Metronomo (click dal banco GM)</label>
         <div class="row-flex">
-          <button id="btn-metronomo" class="btn small">🥁 Avvia metronomo</button>
-          <button id="btn-guida" class="btn small">🎼 Guida melodica</button>
+          <button id="btn-metronomo" class="btn small">Avvia metronomo</button>
+          <button id="btn-guida" class="btn small">Guida melodica</button>
         </div>
         <label class="slider-label">BPM metronomo <span class="val" id="val-bpm">100</span></label>
         <input type="range" id="ctl-bpm" min="50" max="200" value="100">
@@ -368,7 +366,7 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
 
       <div class="panel-card">
-        <div class="pw-title">🎚️ Suono</div>
+        <div class="pw-title">Suono</div>
         <div class="row-flex wrap" id="eq-presets">
           <button class="btn small eq" data-eq="piatto">Piatto</button>
           <button class="btn small eq" data-eq="caldo">Caldo</button>
@@ -403,25 +401,25 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="player-row">
       <div class="time-row"><span id="time-cur">0:00</span><span class="sep">/</span><span id="time-tot">0:00</span></div>
       <div class="controls">
-        <button id="btn-rew" class="cbtn" title="Ricomincia (R)">⏮</button>
-        <button id="btn-verse-prev" class="cbtn" title="Verso precedente (tocca anche il lato sinistro del testo)">⏴</button>
+        <button id="btn-rew" class="cbtn" title="Ricomincia (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></g></svg></button>
+        <button id="btn-verse-prev" class="cbtn" title="Verso precedente (tocca anche il lato sinistro del testo)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6z"/></g></svg></button>
         <button id="btn-play" class="cbtn big" title="Play / Pausa (Spazio)">▶</button>
-        <button id="btn-verse-next" class="cbtn" title="Prossimo verso (tocca anche il lato destro del testo)">⏵</button>
-        <button id="btn-stop" class="cbtn" title="Stop">⏹</button>
-        <button id="btn-repeat-verse" class="cbtn" title="Ripeti il verso corrente">🔁</button>
+        <button id="btn-verse-next" class="cbtn" title="Prossimo verso (tocca anche il lato destro del testo)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6z"/></g></svg></button>
+        <button id="btn-stop" class="cbtn" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/></g></svg></button>
+        <button id="btn-repeat-verse" class="cbtn" title="Ripeti il verso corrente"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M20 6H8a5 5 0 0 0-5 5v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a5 5 0 0 0 5-5v-1"/></g></svg></button>
       </div>
       <div class="bar-actions">
-        <button id="btn-download-lrc" class="btn ghost small">⬇ Testo</button>
-        <button id="btn-download-kar" class="btn ghost small" title="Esporta come file .kar (MIDI karaoke)">⬇ .kar</button>
-        <button id="btn-rec-audio" class="btn ghost small" title="Registra solo l'audio del canto">⏺ Audio</button>
-        <button id="btn-open-video" class="btn ghost small" title="Associa un video karaoke o una grafica CD+G">🎬 Video / CD+G</button>
+        <button id="btn-download-lrc" class="btn ghost small ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></g></svg><span class="lbl">Testo</span></button>
+        <button id="btn-download-kar" class="btn ghost small ico" title="Esporta come file .kar (MIDI karaoke)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></g></svg><span class="lbl">.kar</span></button>
+        <button id="btn-rec-audio" class="btn ghost small" title="Registra solo l'audio del canto">Audio</button>
+        <button id="btn-open-video" class="btn ghost small" title="Associa un video karaoke o una grafica CD+G">Video / CD+G</button>
       </div>
     </div>
   </footer>
 
   <div id="song-intro" class="song-intro hide" aria-hidden="true">
     <div class="intro-inner">
-      <div class="intro-kicker">🎤 PALCO</div>
+      <div class="intro-kicker">Palco</div>
       <div class="intro-title" id="intro-title"></div>
       <div class="intro-artist" id="intro-artist"></div>
     </div>
@@ -433,7 +431,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <header class="topbar">
     <button id="btn-sync-back" class="btn ghost">← Libreria</button>
     <div class="now-song">
-      <div class="now-title">✨ Auto-Karaoke Lab</div>
+      <div class="now-title">Auto-Karaoke Lab</div>
       <div class="now-artist">Da una canzone cantata a karaoke: analisi, riduzione voce, allineamento testo</div>
     </div>
     <div class="top-actions"></div>
@@ -443,7 +441,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="card">
       <h2>1 · Brano cantato</h2>
       <div class="row-flex">
-        <button id="sync-pick-audio" class="btn">🎵 Scegli brano</button>
+        <button id="sync-pick-audio" class="btn">Scegli brano</button>
         <span id="sync-audio-name" class="chip missing">nessun file</span>
       </div>
       <div id="sync-analysis" class="sync-status">Carica un brano per analizzare voci e battiti.</div>
@@ -451,7 +449,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="row-flex wrap">
         <input id="sync-artist" class="text-input" type="text" placeholder="Artista" autocomplete="off">
         <input id="sync-title" class="text-input" type="text" placeholder="Titolo" autocomplete="off">
-        <button id="sync-fetch" class="btn">🌐 Scarica testo da internet</button>
+        <button id="sync-fetch" class="btn ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><path d="M12 4c3 3 3 13 0 16c-3-3-3-13 0-16z"/></g></svg><span class="lbl">Scarica testo da internet</span></button>
       </div>
       <p class="hint">Cerca il testo in rete (lyrics.ovh): basta il titolo, ma con <b>artista + titolo</b> è molto più preciso.
         Oppure incolla il testo qui sotto: <b>una riga per verso</b>, nell'ordine in cui viene cantato.</p>
@@ -461,16 +459,16 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="card">
       <h2>3 · Allinea il testo</h2>
       <div class="row-flex wrap">
-        <button id="sync-auto" class="btn primary">✨ Allineamento automatico</button>
-        <button id="sync-tap-start" class="btn">👆 Tap guidato</button>
+        <button id="sync-auto" class="btn primary">Allineamento automatico</button>
+        <button id="sync-tap-start" class="btn">Tap guidato</button>
       </div>
       <p class="hint">Automatico: rileva i segmenti vocali e distribuisce le parole sulle singole note.
         Tap guidato: ascolti il brano e premi <b>TAP</b> all'inizio di ogni riga, poi perfezioni il risultato.</p>
       <div id="sync-tap-panel" hidden>
-        <button id="sync-tap-btn" class="btn primary big-cta">👆 TAP — inizia la riga</button>
+        <button id="sync-tap-btn" class="btn primary big-cta">TAP — inizia la riga</button>
         <div class="row-flex" style="margin-top:10px">
           <button id="sync-tap-undo" class="btn ghost small">↩ Annulla tap</button>
-          <button id="sync-tap-end" class="btn ghost small">⏹ Fine</button>
+          <button id="sync-tap-end" class="btn ghost small">Fine</button>
         </div>
         <div id="sync-tap-status" class="sync-status"></div>
       </div>
@@ -482,8 +480,8 @@ document.addEventListener("DOMContentLoaded",function(){
       <pre id="sync-lrc">Il testo .lrc generato apparirà qui.</pre>
       <div class="row-flex wrap">
         <button id="sync-use" class="btn primary" disabled>▶ Cantala ora</button>
-        <button id="sync-download" class="btn ghost" disabled>⬇ Scarica .lrc</button>
-        <button id="sync-download-kar" class="btn ghost" disabled title="Esporta come file .kar (MIDI karaoke)">⬇ .kar</button>
+        <button id="sync-download" class="btn ghost ico" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></g></svg><span class="lbl">Scarica .lrc</span></button>
+        <button id="sync-download-kar" class="btn ghost ico" disabled title="Esporta come file .kar (MIDI karaoke)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></g></svg><span class="lbl">.kar</span></button>
       </div>
     </div>
   </div>
@@ -494,11 +492,11 @@ document.addEventListener("DOMContentLoaded",function(){
   <header class="topbar">
     <button id="btn-catalog-back" class="btn ghost">← Libreria</button>
     <div class="now-song">
-      <div class="now-title">📚 Catalogo brani</div>
+      <div class="now-title">Catalogo brani</div>
       <div class="now-artist" id="catalog-count">1.857 italiani + 500 internazionali + 29 extra</div>
     </div>
     <div class="top-actions">
-      <button id="btn-catalog-serata" class="btn ghost" title="Mostra la coda della serata">🎤 Serata</button>
+      <button id="btn-catalog-serata" class="btn ghost" title="Mostra la coda della serata">Serata</button>
       <button id="btn-catalog-refresh" class="btn ghost" title="Ricarica il catalogo">↻</button>
     </div>
   </header>
@@ -515,13 +513,13 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div class="row-flex lang-row">
         <label class="check"><input type="radio" name="lang" id="lang-all" checked> Tutti</label>
-        <label class="check"><input type="radio" name="lang" id="lang-ita"> 🇮🇹 Italiani</label>
-        <label class="check"><input type="radio" name="lang" id="lang-int"> 🌍 Internazionali</label>
-        <label class="check"><input type="radio" name="lang" id="lang-extra"> 🎁 Varie / Extra</label>
+        <label class="check"><input type="radio" name="lang" id="lang-ita"> Italiani</label>
+        <label class="check"><input type="radio" name="lang" id="lang-int"> Internazionali</label>
+        <label class="check"><input type="radio" name="lang" id="lang-extra"> Varie / Extra</label>
         <label class="check"><input type="checkbox" id="ctl-all"> Mostra anche i brani senza base</label>
       </div>
       <div class="row-flex">
-        <button id="btn-coda-2" class="btn small">📋 Coda: <span id="coda-n-2">0</span> brani</button>
+        <button id="btn-coda-2" class="btn small">Coda: <span id="coda-n-2">0</span> brani</button>
         <label class="check"><input type="checkbox" id="ctl-serata-2"> Modalità serata attiva</label>
       </div>
       <div class="row-flex"><span id="catalog-trovati" class="hint">—</span><span id="catalog-status" class="sync-status">Caricamento catalogo…</span></div>
@@ -538,7 +536,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- ============ MODALE RISULTATO ============ -->
 <div id="modal-results" class="modal">
   <div class="modal-card">
-    <h2>🎤 Risultato</h2>
+    <h2>Risultato</h2>
     <div class="stars" id="res-stars">★★★</div>
     <div class="res-grid">
       <div>Precisione</div><b id="res-acc">—</b>
@@ -553,17 +551,17 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
     <div class="row-flex">
       <input id="res-nome" class="text-input" type="text" maxlength="18" placeholder="Il tuo nome in classifica">
-      <button id="btn-save-class" class="btn small">💾 Salva</button>
+      <button id="btn-save-class" class="btn small ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></g></svg><span class="lbl">Salva</span></button>
     </div>
     <div class="row-flex">
-      <button id="btn-vote-up" class="btn small">👍</button>
-      <button id="btn-vote-down" class="btn small">👎</button>
+      <button id="btn-vote-up" class="btn small ico" title="Voto positivo" aria-label="Voto positivo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2l-1.5 6A2 2 0 0 1 16.5 20H7"/></g></svg></button>
+      <button id="btn-vote-down" class="btn small ico" title="Voto negativo" aria-label="Voto negativo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 13v9h3v-9z"/><path d="M17 13l-4-7a2 2 0 0 0-2 2v4H6a2 2 0 0 0-2 2l1.5 6A2 2 0 0 0 7.5 20H17"/></g></svg></button>
       <span id="res-voti" class="hint" style="margin:0">0 voti</span>
-      <button id="btn-share-video" class="btn small" hidden>📤 Condividi video</button>
+      <button id="btn-share-video" class="btn small ico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 13v6h14v-6"/></g></svg><span class="lbl">Condividi video</span></button>
     </div>
     <div class="modal-actions">
-      <button id="btn-retry" class="btn primary">🔁 Riprova</button>
-      <button id="btn-next-song" class="btn" hidden>⏭ Prossimo della coda</button>
+      <button id="btn-retry" class="btn primary">Riprova</button>
+      <button id="btn-next-song" class="btn ico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l8 6-8 6z"/><path d="M17 6h2v12h-2z"/></g></svg><span class="lbl">Prossimo della coda</span></button>
       <button id="btn-tolibrary" class="btn ghost">Torna alla libreria</button>
     </div>
   </div>
@@ -572,12 +570,12 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- ============ CODA / SERATA ============ -->
 <div id="modal-serata" class="modal">
   <div class="modal-card serata-card">
-    <h2>🎤 Coda della serata</h2>
+    <h2>Coda della serata</h2>
     <p class="hint">I brani finiscono qui e partono in sequenza. Aggiungili dal catalogo con il bottone <b>＋</b>.</p>
     <ul id="coda-list" class="recent-list"></ul>
     <div class="modal-actions">
       <button id="btn-serata-start" class="btn primary">▶ Avvia la coda</button>
-      <button id="btn-serata-clear" class="btn ghost">🗑 Svuota</button>
+      <button id="btn-serata-clear" class="btn ghost">Svuota</button>
       <button id="btn-serata-close" class="btn ghost">Chiudi</button>
     </div>
   </div>
@@ -611,7 +609,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </svg>
   </div>
   <div class="pres-bubble">
-    <div class="pres-name">🎙️ Il Presentatore</div>
+    <div class="pres-name">Il Presentatore</div>
     <div class="pres-text" id="pres-text"></div>
   </div>
 </div>
@@ -622,23 +620,23 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="sheet-panel">
     <div class="sheet-handle"></div>
     <div class="sheet-title">Azioni</div>
-    <button class="sheet-item" id="sh-rec"><span>⏺</span> Registra video</button>
-    <button class="sheet-item" id="sh-photo"><span>📸</span> Foto del palco</button>
-    <button class="sheet-item" id="sh-mic"><span>🎙️</span> Microfono</button>
-    <button class="sheet-item" id="sh-full"><span>⛶</span> Schermo intero</button>
-    <button class="sheet-item" id="sh-voice"><span>🎙️</span> Registra voce</button>
-    <button class="sheet-item" id="sh-share"><span>📤</span> Condividi</button>
-    <button class="sheet-item" id="sh-serata"><span>🎤</span> Serata / coda</button>
-    <button class="sheet-item" id="sh-verse"><span>🔁</span> Ripeti verso</button>
-    <button class="sheet-item" id="sh-theme"><span>☾</span> Cambia tema</button>
-    <button class="sheet-item" id="sh-close"><span>✕</span> Chiudi</button>
+    <button class="sheet-item" id="sh-rec"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></g></svg><span class="lbl">Registra video</span></button>
+    <button class="sheet-item" id="sh-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></g></svg><span class="lbl">Foto del palco</span></button>
+    <button class="sheet-item" id="sh-mic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg><span class="lbl">Microfono</span></button>
+    <button class="sheet-item" id="sh-full"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></g></svg><span class="lbl">Schermo intero</span></button>
+    <button class="sheet-item" id="sh-voice"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg><span class="lbl">Registra voce</span></button>
+    <button class="sheet-item" id="sh-share"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 13v6h14v-6"/></g></svg><span class="lbl">Condividi</span></button>
+    <button class="sheet-item" id="sh-serata"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.6" cy="5" r="1.4"/><circle cx="4.6" cy="12" r="1.4"/><circle cx="4.6" cy="19" r="1.4"/></g></svg><span class="lbl">Serata / coda</span></button>
+    <button class="sheet-item" id="sh-verse"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M20 6H8a5 5 0 0 0-5 5v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a5 5 0 0 0 5-5v-1"/></g></svg><span class="lbl">Ripeti verso</span></button>
+    <button class="sheet-item" id="sh-theme"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></g></svg><span class="lbl">Cambia tema</span></button>
+    <button class="sheet-item" id="sh-close"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg><span class="lbl">Chiudi</span></button>
   </div>
 </div>
 
 <!-- ============ MODALE «CHI SALE SUL PALCO?» ============ -->
 <div id="modal-canta" class="modal" role="dialog" aria-modal="true" aria-labelledby="canta-title">
   <div class="modal-card canta-card">
-    <div class="canta-kicker">🎤 Chi sale sul palco?</div>
+    <div class="canta-kicker">Chi sale sul palco?</div>
     <h2 id="canta-title">—</h2>
     <div class="canta-artist" id="canta-artist">—</div>
 
@@ -696,8 +694,8 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/sf2.js"></script>
 <script src="js/subs.js"></script>
 <script src="js/cdg.js"></script>
-<script src="js/app.js"></script>
 <script src="js/icone.js"></script>
+<script src="js/app.js"></script>
 <script src="js/extra.js"></script>
 </body>
 </html>
