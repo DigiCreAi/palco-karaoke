@@ -26,6 +26,26 @@
   --toast-bg: #0F1A2A; --toast-txt: #F1F5F9;
   --pre-bg: #0F1A2A; --pre-txt: #DCE7F7;
   --brand-bg: rgba(255,255,255,.65); --brand-line: rgba(36,91,255,.25); --brand-txt: #556782;
+  /* ---- palco (player): segue il tema ---- */
+  --stage-bg: color-mix(in srgb, var(--bg) 88%, #050811);
+  --stage-glow1: color-mix(in srgb, var(--primary) 26%, transparent);
+  --stage-glow2: color-mix(in srgb, var(--primary-dark) 22%, transparent);
+  --stage-bar: var(--topbar-bg);
+  --stage-line: var(--line);
+  --stage-chip: var(--chip-bg);
+  --stage-chip-line: var(--chip-line);
+  --stage-chip-txt: var(--chip-txt);
+  --stage-text: var(--text);
+  --stage-muted: var(--muted);
+  --stage-title: var(--text);
+  --stage-ch: color-mix(in srgb, var(--text) 95%, transparent);
+  --stage-sung: var(--primary);
+  --stage-prev: color-mix(in srgb, var(--text) 45%, transparent);
+  --stage-next: color-mix(in srgb, var(--text) 55%, transparent);
+  --stage-intro: color-mix(in srgb, var(--bg) 94%, #050811);
+  --duetto-a: #1747D1; --duetto-b: #C2257A;
+  --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
+  --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));
   color-scheme: light;
 }
 html[data-theme="dark"] {
@@ -48,6 +68,8 @@ html[data-theme="dark"] {
   --toast-bg: #0C1222; --toast-txt: #F1F5F9;
   --pre-bg: #050811; --pre-txt: #DCE7F7;
   --brand-bg: rgba(5,8,17,.55); --brand-line: rgba(102,200,255,.25); --brand-txt: #98A9C4;
+  /* palco: duetto classico blu/rosa anche nel tema scuro */
+  --duetto-a: #38bdf8; --duetto-b: #ff7a9c;
   color-scheme: dark;
 }
 
@@ -1195,7 +1217,7 @@ html[data-theme="femminile"] {
   --chip-bg:rgba(194,37,122,.08); --chip-line:rgba(194,37,122,.30); --chip-txt:#8E1B5B;
   --toast-bg:#2A1020; --toast-txt:#FFF0F6; --pre-bg:#2A1020; --pre-txt:#FBE4F1;
   --brand-bg:rgba(255,255,255,.65); --brand-line:rgba(194,37,122,.25); --brand-txt:#7A5570;
-  --accent:#FF3D8A; --accent2:#B96BFF; --grad-3:linear-gradient(100deg,#C2257A 0%,#FF8FB1 100%);
+  --accent:#FF3D8A; --accent2:#B96BFF; --grad-3:linear-gradient(100deg,#C2257A 0%,#FF8FB1 100%); --duetto-a:#C2257A; --duetto-b:#7A3FBF;
   color-scheme: light;
 }
 html[data-theme="scifi"] {
@@ -1209,7 +1231,7 @@ html[data-theme="scifi"] {
   --chip-bg:rgba(34,211,238,.10); --chip-line:rgba(34,211,238,.32); --chip-txt:#B8F2FF;
   --toast-bg:#0A1220; --toast-txt:#E6F6FF; --pre-bg:#030712; --pre-txt:#CFF6FF;
   --brand-bg:rgba(3,7,18,.6); --brand-line:rgba(34,211,238,.28); --brand-txt:#7FA8C9;
-  --accent:#22D3EE; --accent2:#A78BFA; --grad-3:linear-gradient(100deg,#22D3EE 0%,#A78BFA 100%);
+  --accent:#22D3EE; --accent2:#A78BFA; --grad-3:linear-gradient(100deg,#22D3EE 0%,#A78BFA 100%); --duetto-a:#22D3EE; --duetto-b:#A78BFA;
   color-scheme: dark;
 }
 html[data-theme="anni80"] {
@@ -1223,7 +1245,7 @@ html[data-theme="anni80"] {
   --chip-bg:rgba(255,46,136,.12); --chip-line:rgba(255,46,136,.36); --chip-txt:#FFC0DE;
   --toast-bg:#1E1240; --toast-txt:#FFF6E5; --pre-bg:#150A2E; --pre-txt:#FFE9F5;
   --brand-bg:rgba(21,10,46,.6); --brand-line:rgba(255,46,136,.3); --brand-txt:#B9A6E8;
-  --accent:#FFD400; --accent2:#22D3EE; --grad-3:linear-gradient(100deg,#FF2E88 0%,#FFD400 100%);
+  --accent:#FFD400; --accent2:#22D3EE; --grad-3:linear-gradient(100deg,#FF2E88 0%,#FFD400 100%); --duetto-a:#FFD400; --duetto-b:#22D3EE;
   color-scheme: dark;
 }
 html[data-theme="natale"] {
@@ -1237,7 +1259,7 @@ html[data-theme="natale"] {
   --chip-bg:rgba(246,196,83,.12); --chip-line:rgba(246,196,83,.34); --chip-txt:#FFE3A3;
   --toast-bg:#123A28; --toast-txt:#F4FFF8; --pre-bg:#0B2B1E; --pre-txt:#DDF6E8;
   --brand-bg:rgba(11,43,30,.6); --brand-line:rgba(246,196,83,.3); --brand-txt:#A8D5BF;
-  --accent:#F6C453; --accent2:#E23B3B; --grad-3:linear-gradient(100deg,#E23B3B 0%,#2E8B57 100%);
+  --accent:#F6C453; --accent2:#E23B3B; --grad-3:linear-gradient(100deg,#E23B3B 0%,#2E8B57 100%); --duetto-a:#F6C453; --duetto-b:#E23B3B;
   color-scheme: dark;
 }
 html[data-theme="capodanno"] {
@@ -1251,7 +1273,7 @@ html[data-theme="capodanno"] {
   --chip-bg:rgba(255,196,0,.12); --chip-line:rgba(255,196,0,.34); --chip-txt:#FFE9A8;
   --toast-bg:#141A38; --toast-txt:#FFF8E1; --pre-bg:#0B1026; --pre-txt:#FFF0C2;
   --brand-bg:rgba(11,16,38,.6); --brand-line:rgba(255,196,0,.3); --brand-txt:#A9B4E0;
-  --accent:#FFC400; --accent2:#FF4D6D; --grad-3:linear-gradient(100deg,#FFC400 0%,#FF4D6D 100%);
+  --accent:#FFC400; --accent2:#FF4D6D; --grad-3:linear-gradient(100deg,#FFC400 0%,#FF4D6D 100%); --duetto-a:#FFC400; --duetto-b:#FF4D6D;
   color-scheme: dark;
 }
 
@@ -1616,3 +1638,131 @@ html[data-theme="capodanno"] .lyrics-stage { border-radius: 10px; box-shadow: in
 .setup-item .t small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; }
 .setup-item .btn { padding: 5px 9px; font-size: .78rem; }
 .setup-vuoto { padding: 10px; color: var(--muted); font-size: .85rem; }
+
+/* ============================================================
+   PALCO CHE SEGUE IL TEMA
+   Il player non è più fisso e scuro: prende sfondo, barra, bottoni
+   e testo dal tema corrente. Le parole e i colori di duetto usano
+   variabili, così restano leggibili nei temi chiari e in quelli scuri.
+   ============================================================ */
+body.player-mode { background: var(--stage-bg); }
+#screen-player.active {
+  background:
+    radial-gradient(1200px 800px at 50% -10%, var(--stage-glow1) 0%, transparent 60%),
+    radial-gradient(1000px 700px at 90% 110%, var(--stage-glow2) 0%, transparent 55%),
+    var(--stage-bg);
+  color: var(--stage-text);
+}
+#screen-player .topbar { background: var(--stage-bar); border-bottom: 1px solid var(--stage-line); }
+#screen-player .logo-sub { color: var(--stage-muted); }
+#screen-player .btn {
+  color: var(--stage-chip-txt); border-color: var(--stage-chip-line);
+  background: var(--stage-chip); box-shadow: none;
+}
+#screen-player .btn:hover { color: var(--stage-title); border-color: var(--primary); background: var(--primary-soft); }
+#screen-player .btn.primary { color: #fff; background: var(--grad); border: none; }
+#screen-player .lyrics-stage { border: 1px solid var(--stage-line); }
+
+/* testo della canzone */
+#screen-player .lyr-slot.prev { color: var(--stage-prev); font-weight: 700; }
+#screen-player .lyr-slot.current { color: var(--stage-ch); font-weight: 900; }
+#screen-player .lyr-slot.next { color: var(--stage-next); font-weight: 700; }
+#screen-player .ch { color: var(--stage-ch); }
+#screen-player .ch.sung {
+  color: var(--stage-sung);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--stage-sung) 60%, transparent);
+}
+#screen-player #lyr-current.duetto-a .ch { color: var(--duetto-a-soft); }
+#screen-player #lyr-current.duetto-a .ch.sung {
+  color: var(--duetto-a);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 65%, transparent);
+}
+#screen-player #lyr-current.duetto-b .ch { color: var(--duetto-b-soft); }
+#screen-player #lyr-current.duetto-b .ch.sung {
+  color: var(--duetto-b);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 65%, transparent);
+}
+#screen-player #lyr-current.together .ch { color: var(--stage-ch); }
+#screen-player #lyr-current.together .word .ch { color: var(--duetto-a-soft); }
+#screen-player #lyr-current.together .word.alt .ch { color: var(--duetto-b-soft); }
+#screen-player #lyr-current.together .word .ch.sung {
+  color: var(--duetto-a);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--duetto-a) 80%, transparent);
+}
+#screen-player #lyr-current.together .word.alt .ch.sung {
+  color: var(--duetto-b);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--duetto-b) 80%, transparent);
+}
+
+/* titolo di apertura, conto alla rovescia, feedback */
+#screen-player .song-intro {
+  background:
+    radial-gradient(1200px 800px at 50% 32%, var(--stage-glow1) 0%, var(--stage-intro) 70%),
+    var(--stage-bg);
+}
+#screen-player .intro-kicker { color: var(--stage-sung); }
+#screen-player .intro-title {
+  color: var(--stage-title);
+  text-shadow: 0 12px 60px color-mix(in srgb, var(--stage-bg) 85%, transparent);
+}
+#screen-player .intro-artist { color: var(--stage-text); }
+#screen-player .countdown {
+  color: var(--stage-title);
+  text-shadow: 0 0 60px var(--stage-glow1);
+  background: color-mix(in srgb, var(--stage-bg) 55%, transparent);
+}
+#screen-player .sing-feedback {
+  background: var(--stage-bar); border: 1px solid var(--stage-line); color: var(--stage-text);
+}
+#screen-player .sing-feedback.good { color: var(--stage-sung); border-color: var(--stage-sung); }
+
+/* applausi, registrazione, badge duetto */
+#screen-player .applause { background: var(--stage-bar); border: 1px solid var(--stage-line); }
+#screen-player .applause-val { color: var(--stage-text); }
+#screen-player .rec-hud { background: var(--stage-bar); border: 1px solid rgba(255,61,61,.6); color: #ff8080; }
+#screen-player .duetto-badge {
+  background: var(--stage-bar); border: 1px solid var(--stage-line); color: var(--stage-text);
+}
+#screen-player .duetto-badge.a { color: var(--duetto-a); }
+#screen-player .duetto-badge.b { color: var(--duetto-b); }
+
+/* pannello laterale e controlli */
+#screen-player .panel-card {
+  background: var(--stage-chip); border: 1px solid var(--stage-line); color: var(--stage-text);
+}
+#screen-player .panel-close {
+  border: 1px solid var(--stage-chip-line); background: var(--stage-chip); color: var(--stage-text);
+}
+#screen-player .panel-close:hover { background: var(--primary-soft); }
+#screen-player .pw-note > div, #screen-player .pw-stats > div {
+  background: color-mix(in srgb, var(--stage-bg) 55%, transparent);
+}
+#screen-player .pw-note span, #screen-player .pw-stats span { color: var(--stage-muted); }
+#screen-player .check { color: var(--stage-text); }
+#screen-player .slider-label { color: var(--stage-muted); }
+#screen-player .slider-label .val { color: var(--stage-sung); }
+#screen-player .cents-meter { background: var(--stage-line); }
+#screen-player .progress { background: var(--stage-line); }
+#screen-player .progress-knob { background: var(--stage-title); box-shadow: 0 0 10px var(--stage-glow1); }
+#screen-player .time-row { color: var(--stage-muted); }
+#screen-player .cbtn {
+  border: 1px solid var(--stage-chip-line); background: var(--stage-chip); color: var(--stage-text);
+}
+#screen-player .cbtn:hover { background: var(--primary-soft); }
+#screen-player .cbtn.big {
+  background: var(--grad); border: none; box-shadow: 0 6px 24px var(--stage-glow1);
+}
+#screen-player .quickbtn {
+  border: 1px solid var(--stage-chip-line); background: var(--stage-chip); color: var(--stage-chip-txt);
+}
+#screen-player .quickbtn:hover { background: var(--primary-soft); }
+#screen-player .quickbtn.rec { border-color: rgba(255,61,61,.6); color: #ffb3b3; }
+#screen-player .quickbtn.rec.on { background: rgba(255,61,61,.28); box-shadow: 0 0 18px rgba(255,61,61,.4); }
+#screen-player .quickbtn.photo { border-color: var(--stage-chip-line); color: var(--stage-chip-txt); }
+
+/* zone di tocco e uscita da schermo intero */
+#screen-player .tap-zone:active { background: linear-gradient(90deg, var(--stage-glow1), transparent); }
+#screen-player .tap-zone:active::after { border-color: var(--stage-sung); }
+#screen-player .fs-exit {
+  background: var(--stage-bar); border: 1px solid var(--stage-line); color: var(--stage-text);
+}
