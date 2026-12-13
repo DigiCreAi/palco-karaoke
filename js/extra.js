@@ -759,6 +759,14 @@
       TX(on ? ' Duetto a squadre: due punteggi separati' : 'Duetto spento', 2400);
     });
 
+    /* «Insieme» automatico del ritornello: cambia la riga che si vede */
+    const ia = $('ctl-insieme-auto');
+    if (ia) ia.addEventListener('change', () => {
+      const api2 = A(); const S2 = api2 && api2.S;
+      if (S2 && S2.lyrIdx != null) { try { api2.renderLyrics(api2.S.lyrIdx); } catch (e) { /* noop */ } }
+      TX(ia.checked ? 'Ritornello cantato insieme' : 'Ritornello in alternanza', 2200);
+    });
+
     /* voto classifica */
     bindSafe('btn-save-class', salvaRisultato);
     bindSafe('btn-vota', () => {

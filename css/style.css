@@ -230,9 +230,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
   gap: 3.4vh; padding: 0 5vw; text-align: center;
 }
 .lyr-slot { width: 100%; line-height: 1.18; white-space: normal; overflow-wrap: break-word; word-break: normal; hyphens: none; }
-.lyr-slot.prev { font-size: clamp(1rem, 2.1vw, 1.5rem); color: rgba(241,245,249,.42); font-weight: 600; }
-.lyr-slot.current { font-size: clamp(2.1rem, 5.4vw, 3.9rem); font-weight: 900; line-height: 1.12; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-.lyr-slot.next { font-size: clamp(1.1rem, 2.4vw, 1.7rem); color: rgba(241,245,249,.48); font-weight: 600; }
+/* il corpo del testo è un valore unico: così la riga «insieme» può essere
+   solo un po' più grande senza rempicciolire il resto */
+.lyrics { --cur: clamp(2.2rem, 6.6vw, 7rem); --cur-t: clamp(2.5rem, 7.4vw, 7.8rem); }
+.lyr-slot.prev { font-size: clamp(1.1rem, 2.4vw, 1.9rem); color: rgba(241,245,249,.42); font-weight: 700; }
+.lyr-slot.current { font-size: var(--cur); font-weight: 900; line-height: 1.06; letter-spacing: -.01em; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
+.lyr-slot.next { font-size: clamp(1.2rem, 2.7vw, 2.1rem); color: rgba(241,245,249,.48); font-weight: 700; }
 .lyr-slot .ph { color: rgba(241,245,249,.28); font-size: 1.2rem; }
 .ch { color: rgba(255,255,255,.94); transition: color .06s linear; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
 .ch.sung { color: #38bdf8; text-shadow: 0 0 18px rgba(56,189,248,.6); }
@@ -457,7 +460,8 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
   .time-row { min-width: 0; }
   .bar-actions { display: none; }
   .logo-sub { display: none; }
-  .lyr-slot.current { font-size: clamp(1.7rem, 8vw, 2.6rem); }
+  .lyrics { --cur: clamp(2rem, 10.5vw, 3.4rem); --cur-t: clamp(2.2rem, 11.5vw, 3.7rem); }
+  .lyr-slot.current { line-height: 1.08; }
   .intro-title { font-size: clamp(2.1rem, 13vw, 4rem); }
   .top-actions .btn { padding: 8px 10px; font-size: .82rem; }
   .dc-brand { display: none; }
@@ -642,7 +646,10 @@ body.compact #screen-player .now-artist { font-size: .72rem; }
 body.compact #screen-player .dc-brand { display: none; }
 body.compact #btn-more { display: inline-flex !important; }
 body.compact #btn-rec2, body.compact #btn-photo2,
-body.compact #btn-mic, body.compact #btn-full { display: none !important; }
+body.compact #btn-mic { display: none !important; }
+/* «Schermo intero» resta sempre disponibile: è il classico quadratino
+   aperto, anche da telefono e in orizzontale */
+body.compact #btn-full, body.landscape #btn-full { display: inline-flex !important; }
 body.compact #screen-player .btn { padding: 7px 10px; font-size: .82rem; }
 body.compact .quickbtn { padding: 7px 11px; font-size: .82rem; }
 body.compact .player-bar { padding: 6px 10px 10px; }
@@ -748,7 +755,7 @@ body.player-mode .lyrics-stage { border-radius: 0; border-color: transparent; }
 #side-panel.open { margin-left: 14px; }
 body.landscape #btn-more { display: inline-flex !important; }
 body.landscape #btn-rec2, body.landscape #btn-photo2,
-body.landscape #btn-mic, body.landscape #btn-full { display: none !important; }
+body.landscape #btn-mic { display: none !important; }
 
 /* ============================================================
    TELEFONO IN ORIZZONTALE: il palco prende tutto lo schermo
@@ -773,8 +780,8 @@ body.landscape #btn-mic, body.landscape #btn-full { display: none !important; }
   .cbtn.big svg { width: 21px; height: 21px; }
   .bar-actions { display: none; }
   .lyrics { gap: 1.4vh; padding: 0 4vw; }
-  .lyr-slot.current { font-size: clamp(1.5rem, 6.4vh, 2.5rem); }
-  .lyr-slot.prev, .lyr-slot.next { font-size: clamp(.85rem, 2.6vh, 1.15rem); }
+  .lyrics { --cur: clamp(1.7rem, 7.4vh, 3rem); --cur-t: clamp(1.85rem, 8vh, 3.2rem); }
+  .lyr-slot.prev, .lyr-slot.next { font-size: clamp(.9rem, 3vh, 1.35rem); }
   .presentatore { bottom: calc(54px + env(safe-area-inset-bottom)); }
   .tap-zone { width: 9%; min-width: 42px; height: 130px; }
 }
@@ -1117,7 +1124,7 @@ body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 #lyr-current.together .word .ch.sung { color: #38bdf8; text-shadow: 0 0 20px rgba(56,189,248,.8); }
 #lyr-current.together .word.alt .ch.sung { color: #ff7a9c; text-shadow: 0 0 20px rgba(255,122,156,.8); }
 /* ritornelli cantati insieme: bold e più grande */
-#lyr-current.together { font-size: 1.28em; }
+#lyr-current.together { font-size: var(--cur-t); }
 #lyr-current.together .word { font-weight: 800; }
 #lyr-current.together .word .ch { font-weight: 800; text-shadow: 0 0 14px rgba(120,180,255,.35); }
 #btn-insieme.on { background: linear-gradient(90deg, rgba(56,189,248,.35), rgba(255,122,156,.35)); color: #fff; border-color: transparent; }
