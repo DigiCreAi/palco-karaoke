@@ -689,26 +689,48 @@ già più però perciò così qua quì lì là sù giù città virtù
       }
     });
     if (dst.length < 12) return null;
-    /* testi lunghissimi: meglio non rischiare (matrice LCS enorme) */
-    if (dst.length > 1400 || src.length > 1400) return null;
+    /* oltre questa lunghezza la banda costerebbe troppa memoria: meglio
+       restare sul testo del file */
+    if (dst.length > 6000 || src.length > 6000) return null;
 
-    /* --- 3. LCS: accoppia i caratteri uguali in ordine --- */
-    const n = dst.length, m = src.length, W = m + 1;
-    const dp = new Int32Array((n + 1) * W);
-    for (let i = n - 1; i >= 0; i--) {
-      const rigaI = i * W, rigaSucc = (i + 1) * W;
-      for (let j = m - 1; j >= 0; j--) {
-        dp[rigaI + j] = (dst[i].c === src[j].c)
-          ? dp[rigaSucc + j + 1] + 1
-          : Math.max(dp[rigaSucc + j], dp[rigaI + j + 1]);
+    /* --- 3. LCS «a banda»: accoppia i caratteri uguali in ordine ---
+       La matrice intera costerebbe n×m interi (decine di MB su un testo
+       lungo); i due testi sono la stessa canzone, quindi l'allineamento
+       resta vicino alla diagonale: basta una banda di ±B caratteri. */
+    const n = dst.length, m = src.length;
+    const B = 420, W = 2 * B + 1;
+    const sc = new Uint8Array((n + 1) * W);       // 0 = su, 1 = sinistra, 2 = diagonale
+    let prev = new Int32Array(W).fill(-1);
+    for (let k = 0; k <= B; k++) prev[k] = 0;     // riga 0: j = 0…B
+    for (let i = 1; i <= n; i++) {
+      const cur = new Int32Array(W).fill(-1);
+      const base = i * W;
+      for (let k = 2 * B; k >= 0; k--) {
+        const j = i + B - k;
+        if (j < 0 || j > m) continue;
+        let best = -1, scelta = 0;
+        if (k - 1 >= 0 && prev[k - 1] > best) { best = prev[k - 1]; scelta = 0; }
+        if (k + 1 <= 2 * B && cur[k + 1] > best) { best = cur[k + 1]; scelta = 1; }
+        if (prev[k] >= 0) {
+          const v = prev[k] + ((j >= 1 && dst[i - 1].c === src[j - 1].c) ? 1 : 0);
+          if (v > best) { best = v; scelta = 2; }
+        }
+        cur[k] = best;
+        sc[base + k] = scelta;
       }
+      prev = cur;
     }
     const tempi = new Float64Array(n).fill(NaN);
-    let i = 0, j = 0, coppiati = 0;
-    while (i < n && j < m) {
-      if (dst[i].c === src[j].c) { tempi[i] = src[j].t; coppiati++; i++; j++; }
-      else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) i++;
-      else j++;
+    let i = n, j = m, coppiati = 0;
+    while (i > 0 && j > 0) {
+      const k = i - j + B;
+      if (k < 0 || k > 2 * B) break;               // fuori banda: testo diverso
+      const s = sc[i * W + k];
+      if (s === 2) {
+        if (dst[i - 1].c === src[j - 1].c) { tempi[i - 1] = src[j - 1].t; coppiati++; }
+        i--; j--;
+      } else if (s === 0) i--;
+      else j--;
     }
     if (coppiati / n < 0.5) return null;          // testo troppo diverso
 
