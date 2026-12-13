@@ -561,6 +561,7 @@ const SF2 = (() => {
 
     /* ---- una nota ---- */
     _scheduleNote(n, when, dur) {
+      if (this._chMul[n.ch] === 0) return;      // canale mutato dal mix
       const prog = this._progAt(n.ch, n.t);
       const vel = n.vel || 80;
       const zones = this._zonesFor(n.ch, prog, n.midi, vel);
@@ -649,7 +650,9 @@ const SF2 = (() => {
       /* 100 è il valore «normale» del GM: il moltiplicatore è 1 lì */
       const volCh = Math.pow(Math.max(0, (ccV == null ? 100 : ccV) / 100), 1.1)
         * Math.pow(Math.max(0, (ccE == null ? 127 : ccE) / 127), 0.6);
-      peak *= mixCh * volCh;
+      /* un canale a volume 0 non deve pur produrre un inviluppo illegale
+         (rampe exponentiali fino a 0) né sprecare voci */
+      peak = Math.max(0.0005, peak * mixCh * volCh);
       let rel2 = Math.max(0.06, rel);
       /* chitarra elettrica: coda più breve (il rumore non trascina) e
          picco appena contenuto, così il fruscio si sente molto meno
