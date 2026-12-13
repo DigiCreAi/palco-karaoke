@@ -864,12 +864,18 @@
     const duetto = duettoAttivo();
     slot.classList.toggle('duetto-a', duetto && !!cur && cur.team === 'A');
     slot.classList.toggle('duetto-b', duetto && !!cur && cur.team === 'B');
-    slot.classList.toggle('together', duetto && !!cur && !!cur.together);
+    slot.classList.toggle('together', duetto && !!cur && !!(cur.together && (insiemeAutomatico() || !cur.auto)));
   }
 
   function duettoAttivo() {
     const c = $('ctl-duetto');
     return !!(c && c.checked);
+  }
+
+  /* «Insieme» automatico del ritornello (si può spegnere dal menù) */
+  function insiemeAutomatico() {
+    const c = $('ctl-insieme-auto');
+    return !c || c.checked;
   }
 
   /* Segna la riga corrente come cantata insieme (duetto): le parole
@@ -879,14 +885,17 @@
     if (!lines || !duettoAttivo()) { toast('Prima attiva il duetto.', 2200); return; }
     const idx = Math.max(0, S.lyrIdx);
     if (!lines[idx]) return;
-    lines[idx].together = !lines[idx].together;
+    const l = lines[idx];
+    const attuale = !!(l.together && (insiemeAutomatico() || !l.auto));
+    l.together = !attuale;
+    l.auto = false;                 /* ora è una scelta manuale */
     const b = $('btn-insieme');
     if (b) {
-      b.classList.toggle('on', !!lines[idx].together);
-      b.textContent = lines[idx].together ? 'Insieme: sì' : 'Insieme: no';
+      b.classList.toggle('on', !!l.together);
+      b.textContent = l.together ? 'Insieme: sì' : 'Insieme: no';
     }
     renderLyrics(idx);
-    toast(lines[idx].together ? 'Riga marcata come cantata insieme' : 'Riga di nuovo assegnata in alternanza', 2200);
+    toast(l.together ? 'Riga marcata come cantata insieme' : 'Riga di nuovo assegnata in alternanza', 2200);
   }
 
   function fillCurrent(et) {
@@ -1222,6 +1231,22 @@
     const lines = S.song && S.song.lines;
     if (!lines || !lines.length) return;
     lines.forEach((l, i) => { l.team = (i % 2 === 0) ? 'A' : 'B'; });
+    /* «Insieme» automatico: quando una strofa si ripete (ritornello), in
+       duetto la cantano entrambi. Il testo è normalizzato (niente punteggi-
+       atura, spazi o maiuscole) e conta solo se è abbastanza lungo, così un
+       semplice «oh oh» non accende la modalità. Il tasto «Insieme» resto un
+       override manuale. */
+    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9àèéìòù']/g, '');
+    const conteggio = {};
+    lines.forEach(l => {
+      const k = norm(l.text);
+      if (k.length >= 8) conteggio[k] = (conteggio[k] || 0) + 1;
+    });
+    lines.forEach(l => {
+      const k = norm(l.text);
+      l.auto = !!(k.length >= 8 && conteggio[k] > 1);
+      if (l.together == null) l.together = l.auto;
+    });
     const b = $('duetto-badge');
     if (b && $('ctl-duetto') && $('ctl-duetto').checked) {
       b.hidden = false;
@@ -2771,7 +2796,7 @@
     toggleTheme, beep, ensureCtx,
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
-    renderLyrics, toggleInsieme, duettoAttivo,
+    renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
     apriTemi, aggiornaApp, VERSIONE,
     /* telecomando TV */
     togglePlay, seekVideo, setKey, setRate, playerState,
