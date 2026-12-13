@@ -31,22 +31,17 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6L12 4l8 6.6"/><path d="M6 9.6V20h12V9.6"/><path d="M10 20v-5h4v5"/></g></svg></span>
     <span class="tab-lbl">Home</span>
   </button>
-  <button class="tab" id="tab-catalog" data-schermata="catalog" aria-label="Libreria">
-    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.2A2 2 0 0 1 6.5 3.2H19.5v15.3H6.7a2.2 2.2 0 0 0-2.2 2.2z"/><path d="M4.5 18.4a2.2 2.2 0 0 1 2.2-2.1h12.8"/></g></svg></span>
-    <span class="tab-lbl">Libreria</span>
-  </button>
-  <button class="tab" id="tab-serata" data-schermata="serata" aria-label="Serata e coda">
-    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.6" cy="5" r="1.4"/><circle cx="4.6" cy="12" r="1.4"/><circle cx="4.6" cy="19" r="1.4"/></g></svg></span>
-    <span class="tab-lbl">Serata</span>
-    <span class="tab-badge" id="tab-coda-n" hidden>0</span>
-  </button>
-  <button class="tab" id="tab-online" data-schermata="online" aria-label="Stanze online">
-    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></g></svg></span>
-    <span class="tab-lbl">Online</span>
-  </button>
   <button class="tab" id="tab-lab" data-schermata="sync" aria-label="Auto-Karaoke Lab">
     <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5"/><path d="M10 3.5v5.2L5.4 18a2 2 0 0 0 1.8 3h9.6a2 2 0 0 0 1.8-3L14 8.7V3.5"/><path d="M7.5 14.5h9"/></g></svg></span>
     <span class="tab-lbl">Lab</span>
+  </button>
+  <button class="tab" id="tab-gioca" aria-label="Gioca">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18.2a3 3 0 1 1-2-2.83V5.4l10-2.2v11.5"/><circle cx="7" cy="18.2" r="2.4"/><circle cx="17" cy="15.2" r="2.4"/></g></svg></span>
+    <span class="tab-lbl">Gioca</span>
+  </button>
+  <button class="tab" id="tab-menu" aria-label="Menù">
+    <span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g></svg></span>
+    <span class="tab-lbl">Menù</span>
   </button>
 </nav>
 
@@ -56,16 +51,14 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="logo"><span class="logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg></span> PALCO <span class="logo-sub">Karaoke Studio</span></div>
     <div class="top-actions">
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
-      <button id="btn-temi" class="btn ghost" title="Scegli il tema dell&#39;app">Temi</button>
-      <button id="btn-theme" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-update-app" class="btn ghost" title="Scarica la versione più recente dell'app">Aggiorna · v29</button>
-      <button id="btn-mic-home" class="btn ghost" title="Attiva/disattiva microfono">Microfono</button>
-      <button id="btn-online-home" class="btn ghost" title="Stanze online: canta anche con chi è altrove">Online</button>
+      <button id="btn-temi" class="btn ghost">Temi</button>
+      <button id="btn-gioca" class="btn primary">Gioca</button>
+      <button id="btn-menu" class="btn ghost ico" title="Menù" aria-label="Menù"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g></svg></button>
     </div>
   </header>
 
   <div class="hero">
-    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· v26</b></div>
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v26</span></b></div>
     <h1>Canta come un professionista.</h1>
     <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
        tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
@@ -188,15 +181,10 @@ document.addEventListener("DOMContentLoaded",function(){
       <div id="now-artist" class="now-artist">—</div>
     </div>
     <div class="top-actions">
-      <button id="btn-theme2" class="theme-toggle" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">☾</button>
-      <button id="btn-rec2" class="quickbtn rec ico" title="Avvia o ferma la registrazione video del palco"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></g></svg><span class="lbl">Registra</span></button>
-      <button id="btn-photo2" class="quickbtn photo ico" title="Scatta una foto (con la camera sul cantante)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></g></svg><span class="lbl">Foto</span></button>
-      <button id="btn-camera" class="quickbtn camera ico" title="Camera sul cantante: foto e video riprendono chi canta"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></g></svg><span class="lbl">Camera</span></button>
-      <button id="btn-panel" class="btn ghost ico" title="Pannello impostazioni" aria-label="Pannello impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/></g></svg></button>
-      <button id="btn-mic" class="btn ghost" title="Attiva/disattiva microfono"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg><span class="lbl">Microfono</span></button>
-      <button id="btn-full" class="btn ghost ico" title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></g></svg></button>
-      <button id="btn-more" class="quickbtn" title="Altre azioni">⋮</button>
-      <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
+      <button id="btn-photo" class="btn ghost ico" title="Foto del palco (con la camera attiva ritrae chi canta)" aria-label="Foto"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10H4z"/><circle cx="12" cy="13.5" r="3.4"/></g></svg><span class="lbl">Foto</span></button>
+      <button id="btn-rec" class="btn ghost ico rec" title="Registra video del palco (tocca per fermare)" aria-label="Registra"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5" fill="currentColor" stroke="none" opacity=".85"/></g></svg><span class="lbl">REC</span></button>
+      <button id="btn-full" class="btn ghost ico" title="Schermo intero" aria-label="Schermo intero"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g></svg><span class="lbl">Schermo intero</span></button>
+      <button id="btn-menu-palco" class="btn ghost ico" title="Menù" aria-label="Menù"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g></svg></button>
     </div>
   </header>
 
@@ -207,27 +195,6 @@ document.addEventListener("DOMContentLoaded",function(){
       <video id="cam-preview" playsinline autoplay muted hidden></video>
       <canvas id="video-fx" width="1280" height="720" aria-hidden="true" hidden></canvas>
       <video id="vid" playsinline preload="metadata" crossorigin="anonymous" hidden></video>
-      <div id="face" class="face" aria-hidden="true" hidden>
-        <svg viewBox="0 0 200 220" class="face-svg" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="fgNeon" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#ff3d8a"/>
-            </linearGradient>
-          </defs>
-          <!-- solo contorni neon: viso, occhi, sopracciglia, naso -->
-          <g fill="none" stroke="url(#fgNeon)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M100 22 C 52 22 32 58 32 96 C 32 142 62 184 100 184 C 138 184 168 142 168 96 C 168 58 148 22 100 22 Z"/>
-            <path d="M62 98 q13 -13 26 0"/>
-            <path d="M112 98 q13 -13 26 0"/>
-            <path d="M56 74 q16 -10 32 0"/>
-            <path d="M112 74 q16 -10 32 0"/>
-            <path d="M100 110 q-6 14 0 18"/>
-          </g>
-          <!-- bocca che canta (contorno neon + interno tenue) -->
-          <ellipse id="mouth" cx="100" cy="152" rx="26" ry="9" fill="rgba(255,61,138,.14)" stroke="#22d3ee" stroke-width="3.6" stroke-linecap="round"/>
-          <ellipse id="tongue" cx="100" cy="154" rx="14" ry="4" fill="rgba(255,61,138,.42)"/>
-        </svg>
-      </div>
       <div id="applause" class="applause" aria-hidden="true">
         <div class="applause-label">Applausi</div>
         <div class="applause-bar"><div id="applause-fill"></div><div id="applause-peak"></div></div>
@@ -247,209 +214,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <button id="tap-next" class="tap-zone tap-right" title="Prossimo verso" aria-label="Prossimo verso"></button>
   </div>
 
-  <aside class="side-panel" id="side-panel">
-      <button id="btn-panel-close" class="panel-close" title="Chiudi pannello" aria-label="Chiudi pannello"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg></button>
-      <div class="panel-card">
-        <div class="pw-title">Voce</div>
-        <label class="check"><input type="radio" name="voice" id="voice-orig" checked> Originale</label>
-        <label class="check"><input type="radio" name="voice" id="voice-karaoke"> Karaoke (riduci voce)</label>
-        <label class="check"><input type="radio" name="voice" id="voice-acap"> Acappella (solo voce)</label>
-        <p class="hint">La riduzione voce usa il trattamento mid/side: funziona con i brani stereo (la voce al centro viene annullata).</p>
-      </div>
-      <div class="panel-card">
-        <div class="pw-title">Intonazione live</div>
-        <div class="pw-note">
-          <div><span>Target</span><b id="pw-target">—</b></div>
-          <div><span>Tua</span><b id="pw-yours">—</b></div>
-        </div>
-        <div class="cents-meter"><div class="cents-zone"></div><div class="cents-needle" id="cents-needle"></div></div>
-        <div class="pw-stats">
-          <div><span>Punteggio</span><b id="pw-score">0</b></div>
-          <div><span>Combo</span><b id="pw-combo">0</b></div>
-          <div><span>Precisione</span><b id="pw-acc">—</b></div>
-        </div>
-        <label class="check"><input type="checkbox" id="ctl-score" checked> Punteggio live</label>
-        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
-        <label class="check"><input type="checkbox" id="ctl-echo"> Eco sul monitor</label>
-        <p class="hint">Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Video e grafica</div>
-        <label class="check"><input type="checkbox" id="ctl-video-mute" checked> Silenzia il video</label>
-        <label class="slider-label" for="ctl-video-op">Opacità grafica <span class="val" id="val-video-op">95%</span></label>
-        <input type="range" id="ctl-video-op" min="20" max="100" value="95">
-        <button id="btn-clear-video" class="btn ghost small">Togli video / CD+G</button>
-        <p class="hint">Se associ un video karaoke (MP4/WebM) o un file <b>CD+G</b>, l'immagine viene mostrata dietro i testi.
-          <b>MP3+G</b>: trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code> — la grafica parte col brano.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Regolazioni</div>
-        <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
-        <input type="range" id="ctl-volume" min="0" max="100" value="90">
-        <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
-        <input type="range" id="ctl-tempo" min="60" max="140" value="100">
-        <label class="slider-label">Tonalità <span class="val" id="val-key">0</span></label>
-        <input type="range" id="ctl-key" min="-6" max="6" value="0" step="1">
-        <label class="slider-label">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
-        <input type="range" id="ctl-offset" min="-1000" max="1000" step="20" value="0">
-        <label class="slider-label">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
-        <input type="range" id="ctl-scale" min="90" max="110" step="1" value="100">
-        <p class="hint">La scala corregge una deriva progressiva (se le parole scivolano sempre di più). Il ritardo sposta tutto insieme.</p>
-        <label class="slider-label" for="ctl-sf">Banco strumenti (suono MIDI)</label>
-        <select id="ctl-sf" class="text-input">
-          <option value="soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB)</option>
-          <option value="soundfont/TimGM6mb.sf2">TimGM6mb · leggero (5,7 MB)</option>
-        </select>
-        <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Palco live</div>
-        <label class="slider-label" for="ctl-viz">Visualizzatore</label>
-        <select id="ctl-viz" class="text-input">
-          <option value="bars">Spettro a barre</option>
-          <option value="circle">Spettro circolare</option>
-          <option value="wave">Onde / oscilloscopio</option>
-          <option value="lights">Luci da palco</option>
-          <option value="face">Faccia che canta</option>
-        </select>
-        <label class="slider-label" for="ctl-fx">Effetto video</label>
-        <select id="ctl-fx" class="text-input">
-          <option value="none">Normale</option>
-          <option value="neon">Neon anni 80</option>
-          <option value="vhs">VHS anni 90</option>
-          <option value="bw">Bianco e nero</option>
-          <option value="pop">Pop colorato</option>
-          <option value="night">Notte / bagliori</option>
-          <option value="retro">Retro anni 70</option>
-          <option value="cinema">Cinema</option>
-          <option value="rainbow">Arcobaleno</option>
-          <option value="soft">Soft / sognante</option>
-        </select>
-        <label class="check"><input type="checkbox" id="ctl-applause"> Applausometro</label>
-        <div class="row-flex">
-          <button id="btn-photo" class="btn small">Foto</button>
-          <button id="btn-rec" class="btn small">Registra video</button>
-        </div>
-        <p class="hint">La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Serata e duetto</div>
-        <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
-        <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
-        <button class="btn small" id="btn-insieme" hidden>Insieme</button>
-        <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme: le parole si colorano blu e rosa.</p>
-        <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (giudicato da 3 giudici)</label>
-        <div id="gara-box" hidden>
-          <div class="row-flex" style="gap:6px;flex-wrap:wrap">
-            <button class="btn small giudice" data-g="1">Giudice 1</button>
-            <button class="btn small giudice" data-g="2">Giudice 2</button>
-            <button class="btn small giudice" data-g="3">Giudice 3</button>
-          </div>
-          <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn small" id="btn-gara-invita">QR invita un amico</button>
-            <button class="btn small" id="btn-gara-verdetto">Verdetto</button>
-          </div>
-          <div class="row-flex" style="gap:6px;margin-top:8px">
-            <input id="gara-codice" class="text-input" placeholder="Codice voto amico" maxlength="24" autocomplete="off">
-            <button class="btn small" id="btn-gara-codice">Registra</button>
-          </div>
-          <p class="hint">Il giudice assegna da 1 a 10 a voce. Il verdetto è la media dei tre. Con «QR invita un amico» chi scannerizza dà il suo voto con un emoji.</p>
-        </div>
-        <label class="check"><input type="checkbox" id="ctl-presenter"> Presentatore virtuale</label>
-        <div id="presenter-cfg" hidden>
-          <div class="row-flex wrap" id="pres-names">
-            <button class="btn small" data-nome="Digi">Digi</button>
-            <button class="btn small" data-nome="Kira">Kira</button>
-            <button class="btn small" data-nome="Leo">Leo</button>
-            <button class="btn small" data-nome="Nova">Nova</button>
-          </div>
-          <label class="slider-label">Nome <span class="val" id="val-pres">Digi</span></label>
-          <input type="text" id="ctl-pres-voice" class="text-input" maxlength="14" value="Digi">
-        </div>
-        <div class="row-flex">
-          <button id="btn-coda" class="btn small">Coda (<span id="coda-n">0</span>)</button>
-          <button id="btn-vota" class="btn small" title="Vota il brano appena cantato">Vota brano</button>
-        </div>
-        <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#66C8FF">A</b> e il cantante <b style="color:#FF7A9C">B</b> e i punteggi sono separati.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Aiuti per cantare</div>
-        <label class="check"><input type="checkbox" id="ctl-metronomo"> Metronomo (click dal banco GM)</label>
-        <div class="row-flex">
-          <button id="btn-metronomo" class="btn small">Avvia metronomo</button>
-          <button id="btn-guida" class="btn small">Guida melodica</button>
-        </div>
-        <label class="slider-label">BPM metronomo <span class="val" id="val-bpm">100</span></label>
-        <input type="range" id="ctl-bpm" min="50" max="200" value="100">
-        <label class="check"><input type="checkbox" id="ctl-guida"> Guida melodica (fischiettio che anticipa le note)</label>
-        <p class="hint">Il metronomo e la guida usano i campioni del banco GM (niente sintetizzatori): il click è un colpo di bacchetta, la guida è il fischietto del banco.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Suono</div>
-        <div class="row-flex wrap" id="eq-presets">
-          <button class="btn small eq" data-eq="piatto">Piatto</button>
-          <button class="btn small eq" data-eq="caldo">Caldo</button>
-          <button class="btn small eq" data-eq="chiaro">Chiaro</button>
-          <button class="btn small eq" data-eq="discoteca">Discoteca</button>
-          <button class="btn small eq" data-eq="compatto">Compatto</button>
-        </div>
-        <label class="slider-label">Calore (gravi) <span class="val" id="val-low">-0 dB</span></label>
-        <input type="range" id="ctl-low" min="-12" max="12" step="1" value="0">
-        <label class="slider-label">Chiarezza (alti) <span class="val" id="val-high">-0 dB</span></label>
-        <input type="range" id="ctl-high" min="-12" max="12" step="1" value="0">
-        <p class="hint">Unico Equalizzatore sul master: agisce sul suono del banco GM, nessuna risorsa aggiuntiva.</p>
-        <label class="slider-label">Pulisci audio (taglio gravi) <span class="val" id="val-clean">spento</span></label>
-        <div class="row-flex wrap" id="clean-presets">
-          <button class="btn small" data-clean="0">Spento</button>
-          <button class="btn small" data-clean="1">+1</button>
-          <button class="btn small" data-clean="2">+2</button>
-          <button class="btn small" data-clean="3">+3</button>
-        </div>
-        <p class="hint">Il taglio gravi toglie il fruscio/ronzio del banco: alza il valore finché l’audio non è pulito.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Microfono pulito</div>
-        <label class="check"><input type="checkbox" id="ctl-cuffie"> Uso le cuffie</label>
-        <p class="hint" id="cuffie-hint">Altoparlanti: anti-eco e anti-fruscio del dispositivo attivi.</p>
-        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
-        <p class="hint">Il monitor passa da highpass 85 Hz, noise gate e compressore: niente fruscio di fondo quando non canti.</p>
-        <label class="slider-label" for="ctl-mic">Microfono</label>
-        <select class="text-input" id="ctl-mic"><option value="">Predefinito di sistema</option></select>
-        <label class="slider-label">Volume voce <span class="val" id="val-voce">70%</span></label>
-        <input type="range" id="ctl-voce" min="0" max="150" step="5" value="70">
-        <label class="slider-label">Soglia noise gate <span class="val" id="val-gate">-38 dB</span></label>
-        <input type="range" id="ctl-gate" min="1" max="50" step="1" value="12">
-        <div class="row-flex wrap">
-          <button class="btn small" id="btn-calibra">Calibra rumore</button>
-          <span class="hint" id="gate-stato">gate chiuso</span>
-        </div>
-        <p class="hint">Tieni premuto il silenzio per un secondo: la soglia si regola da sola. Se senti il fruscio della stanza, alza la soglia.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Effetti voce</div>
-        <div class="row-flex wrap" id="fx-presets">
-          <button class="btn small" data-fx="secco">Secco</button>
-          <button class="btn small" data-fx="studio">Studio</button>
-          <button class="btn small" data-fx="arena">Arena</button>
-          <button class="btn small" data-fx="cattedrale">Cattedrale</button>
-          <button class="btn small" data-fx="cyborg">Cyborg</button>
-          <button class="btn small" data-fx="alieno">Alieno</button>
-        </div>
-        <label class="slider-label">Riverbero <span class="val" id="val-riverbero">0%</span></label>
-        <input type="range" id="ctl-riverbero" min="0" max="100" step="5" value="0">
-        <label class="slider-label">Eco <span class="val" id="val-eco">0%</span></label>
-        <input type="range" id="ctl-eco" min="0" max="70" step="5" value="0">
-        <p class="hint">Riverbero a convoluzione ed eco trattati: valgono solo col microfono attivo.</p>
-      </div>
-    </aside>
+  
   </div>
 
   
@@ -474,6 +239,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <button id="btn-download-kar" class="btn ghost small ico" title="Esporta come file .kar (MIDI karaoke)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></g></svg><span class="lbl">.kar</span></button>
         <button id="btn-rec-audio" class="btn ghost small" title="Registra solo l'audio del canto">Audio</button>
         <button id="btn-open-video" class="btn ghost small" title="Associa un video karaoke o una grafica CD+G">Video / CD+G</button>
+        <button id="btn-cast" class="btn ghost small ico" title="Trasmetti alla TV (Chromecast)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M7 10.2a4.5 4.5 0 0 1 0 3.6M11 9a8 8 0 0 1 0 6" opacity=".7"/></g></svg><span class="lbl">TV</span></button>
       </div>
     </div>
   </footer>
@@ -645,14 +411,27 @@ document.addEventListener("DOMContentLoaded",function(){
         <div class="pw-title">Partecipanti · <span id="room-n">0</span></div>
         <div id="room-partecipanti" class="room-partecipanti"></div>
       </div>
+      <div class="panel-card" id="room-mode-card">
+        <div class="pw-title">Modalità della sfida</div>
+        <div class="seg" id="room-mode">
+          <button class="seg-btn" data-m="squadre">Squadre</button>
+          <button class="seg-btn on" data-m="tutti">Tutti contro tutti</button>
+          <button class="seg-btn" data-m="duello">1 contro 1</button>
+        </div>
+        <p class="hint">Si decide qui, dopo aver creato la stanza. <b>Squadre</b>: più gruppi, anche da 2-3 persone, con punteggi di squadra. <b>Tutti contro tutti</b>: classifica individuale. <b>1 contro 1</b>: due cantanti e due punteggi.</p>
+      </div>
       <div class="panel-card" id="room-case-card" hidden>
-        <div class="pw-title">Squadre</div>
+        <div class="pw-title" id="room-case-title">Squadre</div>
         <div id="room-squadre" class="room-squadre"></div>
-        <div class="row-flex" style="gap:6px;margin-top:8px">
+        <div class="row-flex" style="gap:6px;margin-top:8px" id="squadra-crea-riga">
           <input id="squadra-nome" class="text-input" placeholder="Nome squadra" maxlength="14" autocomplete="off">
           <button class="btn small" id="btn-squadra-nuova">Crea squadra</button>
         </div>
         <p class="hint">Tocca una squadra per schierarti. Puoi crearne quante vuoi, anche da 2-3 persone.</p>
+      </div>
+      <div class="panel-card" id="room-classifica" hidden>
+        <div class="pw-title">Classifica</div>
+        <div id="room-classifica-list" class="classifica"></div>
       </div>
       <div class="panel-card">
         <div class="pw-title">Voti del pubblico</div>
@@ -684,10 +463,9 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="seg" id="crea-tipo">
       <button class="seg-btn on" data-t="pubblica">Pubblica</button>
       <button class="seg-btn" data-t="privata">Privata</button>
-      <button class="seg-btn" data-t="gruppi">A gruppi</button>
     </div>
     <label class="campo"><span>Brano in programma (facoltativo)</span><input id="crea-brano" class="text-input" maxlength="60" placeholder="Vita spericolata"></label>
-    <p class="hint">Pubblica: appare nell'elenco. Privata: entra solo chi ha il codice. A gruppi: più squadre (anche da 2-3 persone) con punteggi.</p>
+    <p class="hint">Stanze da 2 a 8 persone (la videochiamata arriva a 8). Pubblica: appare nell'elenco. Privata: entra solo chi ha il codice. La modalità della sfida — squadre, tutti contro tutti o 1 contro 1 — si sceglie dentro la stanza.</p>
     <div class="modal-actions">
       <button id="btn-crea-annulla" class="btn ghost">Annulla</button>
       <button id="btn-crea-ok" class="btn primary">Crea e entra</button>
@@ -700,11 +478,38 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="modal-card qr-card">
     <h2>Invita nella stanza</h2>
     <div class="qr-box"><canvas id="invito-qr" width="280" height="280"></canvas></div>
-    <div class="qr-link"><input id="invito-url" class="text-input" readonly><button id="btn-invito-copia" class="btn small">Copia</button></div>
+    <div class="qr-link"><input id="invito-url" class="text-input" readonly><button id="btn-invito-copia" class="btn small">Copia</button><button id="btn-invito-condividi" class="btn small">Condividi</button></div>
     <p class="hint">Codice stanza: <b id="invito-codice">—</b></p>
     <div class="modal-actions">
       <button id="btn-invito-chiudi" class="btn primary">Chiudi</button>
     </div>
+  </div>
+</div>
+
+<div id="modal-cast" class="modal">
+  <div class="modal-card">
+    <h2>Chromecast / TV</h2>
+    <p class="hint" id="cast-stato">Preparo il Chromecast…</p>
+    <div class="row-flex">
+      <button id="btn-cast-prova" class="btn primary" hidden>Trasmetti alla TV</button>
+      <button id="btn-cast-link" class="btn">Copia il link della TV</button>
+    </div>
+    <p class="hint">Il link della TV è <code id="cast-url">—</code>: aprilo nel browser della TV (Android TV, Google TV, Fire TV) e usa il telefono come telecomando.</p>
+    <p class="hint">Per la trasmissione diretta serve una sola volta registrare il ricevitore PALCO (Custom Receiver, gratuito): URL <code id="cast-receiver">—</code>. Poi scrivi l'App ID in <code>js/config.js</code> (<code>PALCO_CAST_APP_ID</code>).</p>
+    <div class="modal-actions">
+      <button id="btn-cast-chiudi" class="btn primary">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PREMIAZIONE ============ -->
+<div id="premiazione" class="premio" hidden>
+  <canvas id="fuochi"></canvas>
+  <div class="premio-inner">
+    <div class="premio-kicker">Vincitore</div>
+    <div class="premio-nome" id="premio-nome">—</div>
+    <div class="premio-class" id="premio-class"></div>
+    <button id="btn-premio-chiudi" class="btn primary">Chiudi</button>
   </div>
 </div>
 
@@ -758,52 +563,59 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- ============ PRESENTATORE VIRTUALE ============ -->
 <div id="presentatore" class="presentatore" aria-live="polite" hidden>
   <div class="pres-avatar" id="pres-avatar">
-    <svg viewBox="0 0 200 220" class="pres-svg" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 200 250" class="pres-svg" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="pgS" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffe3b8"/><stop offset="1" stop-color="#f0a86a"/>
+        <linearGradient id="djHair" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3A0D5C"/><stop offset="1" stop-color="#12041F"/>
         </linearGradient>
-        <linearGradient id="pgH" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#245BFF"/><stop offset="1" stop-color="#66C8FF"/>
+        <linearGradient id="djJacket" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#FF2E88"/><stop offset=".5" stop-color="#B96BFF"/><stop offset="1" stop-color="#22D3EE"/>
+        </linearGradient>
+        <linearGradient id="djShade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1B2A6B"/><stop offset="1" stop-color="#0B1026"/>
         </linearGradient>
       </defs>
-      <path d="M100 8 C 48 8 30 44 38 78 C 26 96 30 108 44 106 C 40 130 66 132 78 122 L122 122 C 134 132 160 130 156 106 C 170 108 174 96 162 78 C 170 44 152 8 100 8 Z" fill="url(#pgH)"/>
-      <ellipse cx="100" cy="120" rx="58" ry="70" fill="url(#pgS)" stroke="#2b0a1e" stroke-width="3"/>
-      <path d="M68 106 q11 -11 22 0" fill="none" stroke="#2b0a1e" stroke-width="4" stroke-linecap="round"/>
-      <path d="M110 106 q11 -11 22 0" fill="none" stroke="#2b0a1e" stroke-width="4" stroke-linecap="round"/>
-      <path d="M64 90 q13 -7 26 0" fill="none" stroke="#245BFF" stroke-width="4" stroke-linecap="round"/>
-      <path d="M110 90 q13 -7 26 0" fill="none" stroke="#245BFF" stroke-width="4" stroke-linecap="round"/>
-      <path d="M100 120 q-6 12 0 16" fill="none" stroke="#c97b3f" stroke-width="4" stroke-linecap="round"/>
-      <ellipse id="pres-mouth" cx="100" cy="162" rx="22" ry="9" fill="#5b1030" stroke="#2b0a1e" stroke-width="3"/>
-      <circle cx="66" cy="142" r="8" fill="#ff9d9d" opacity=".55"/>
-      <circle cx="134" cy="142" r="8" fill="#ff9d9d" opacity=".55"/>
-      <rect x="34" y="80" width="16" height="26" rx="8" fill="#245BFF" stroke="#2b0a1e" stroke-width="3"/>
-      <rect x="150" y="80" width="16" height="26" rx="8" fill="#245BFF" stroke="#2b0a1e" stroke-width="3"/>
-      <path d="M44 84 a56 66 0 0 1 112 0" fill="none" stroke="#66C8FF" stroke-width="7" stroke-linecap="round"/>
+      <!-- capelli anni 80: ciuffo alto e codini -->
+      <path d="M100 6 C 66 6 48 26 52 52 C 36 60 32 82 46 96 C 40 112 54 122 64 114 L70 148 L86 148 L80 116 L120 116 L114 148 L130 148 L136 114 C 146 122 160 112 154 96 C 168 82 164 60 148 52 C 152 26 134 6 100 6 Z" fill="url(#djHair)"/>
+      <path d="M70 34 C 80 22 94 18 104 18" fill="none" stroke="#22D3EE" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <path d="M130 34 C 120 22 106 18 96 18" fill="none" stroke="#FF2E88" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <!-- collo e testa -->
+      <rect x="86" y="104" width="28" height="22" rx="9" fill="#E8A06A"/>
+      <ellipse cx="100" cy="80" rx="42" ry="48" fill="#F0B98A"/>
+      <!-- occhiali da sole a lamelle -->
+      <rect x="56" y="68" width="88" height="26" rx="8" fill="url(#djShade)" stroke="#0B1026" stroke-width="3"/>
+      <g stroke="#22D3EE" stroke-width="2.6" opacity=".95">
+        <line x1="61" y1="75" x2="139" y2="75"/><line x1="61" y1="81" x2="139" y2="81"/><line x1="61" y1="87" x2="139" y2="87"/>
+      </g>
+      <!-- sorriso e barba -->
+      <path d="M84 104 q16 12 32 0" fill="none" stroke="#7A3B2E" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M92 114 q8 8 16 0 q-2 14 -8 14 q-6 0 -8 -14z" fill="#3A1E14"/>
+      <!-- giacca con spalline -->
+      <path d="M26 250 C 28 182 58 152 100 152 C 142 152 172 182 174 250 Z" fill="url(#djJacket)"/>
+      <path d="M100 152 L72 184 L100 224 L128 184 Z" fill="#0B1026"/>
+      <path d="M100 152 L72 184 L100 184 Z" fill="#FF2E88" opacity=".55"/>
+      <path d="M100 152 L128 184 L100 184 Z" fill="#22D3EE" opacity=".5"/>
+      <!-- catenalla d'oro -->
+      <path d="M82 174 q18 20 36 0" fill="none" stroke="#FFC400" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="100" cy="190" r="7" fill="#FFC400"/>
+      <!-- cuffie sul collo -->
+      <path d="M66 182 a34 34 0 0 1 68 0" fill="none" stroke="#12041F" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="62" cy="192" r="13" fill="#245BFF" stroke="#0B1026" stroke-width="3"/>
+      <circle cx="138" cy="192" r="13" fill="#245BFF" stroke="#0B1026" stroke-width="3"/>
+      <circle cx="62" cy="192" r="4.5" fill="#22D3EE"/>
+      <circle cx="138" cy="192" r="4.5" fill="#FF2E88"/>
+      <!-- piatto girevole -->
+      <ellipse cx="100" cy="234" rx="56" ry="12" fill="#0B1026" stroke="#245BFF" stroke-width="3"/>
+      <g class="dj-spin">
+        <circle cx="100" cy="234" r="15" fill="#12041F" stroke="#FF2E88" stroke-width="2"/>
+        <circle cx="100" cy="234" r="5" fill="#FFC400"/>
+        <rect x="98" y="221" width="4" height="10" rx="2" fill="#22D3EE"/>
+      </g>
     </svg>
   </div>
   <div class="pres-bubble">
-    <div class="pres-name">Il Presentatore</div>
+    <div class="pres-name">DJ Super X</div>
     <div class="pres-text" id="pres-text"></div>
-  </div>
-</div>
-
-<!-- ============ FOGLIO AZIONI (mobile) ============ -->
-<div id="sheet" class="sheet" hidden>
-  <div class="sheet-backdrop" id="sheet-backdrop"></div>
-  <div class="sheet-panel">
-    <div class="sheet-handle"></div>
-    <div class="sheet-title">Azioni</div>
-    <button class="sheet-item" id="sh-rec"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></g></svg><span class="lbl">Registra video</span></button>
-    <button class="sheet-item" id="sh-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></g></svg><span class="lbl">Foto del palco</span></button>
-    <button class="sheet-item" id="sh-mic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg><span class="lbl">Microfono</span></button>
-    <button class="sheet-item" id="sh-full"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></g></svg><span class="lbl">Schermo intero</span></button>
-    <button class="sheet-item" id="sh-voice"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg><span class="lbl">Registra voce</span></button>
-    <button class="sheet-item" id="sh-share"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 13v6h14v-6"/></g></svg><span class="lbl">Condividi</span></button>
-    <button class="sheet-item" id="sh-serata"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.6" cy="5" r="1.4"/><circle cx="4.6" cy="12" r="1.4"/><circle cx="4.6" cy="19" r="1.4"/></g></svg><span class="lbl">Serata / coda</span></button>
-    <button class="sheet-item" id="sh-verse"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M20 6H8a5 5 0 0 0-5 5v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a5 5 0 0 0 5-5v-1"/></g></svg><span class="lbl">Ripeti verso</span></button>
-    <button class="sheet-item" id="sh-theme"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></g></svg><span class="lbl">Cambia tema</span></button>
-    <button class="sheet-item" id="sh-close"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg><span class="lbl">Chiudi</span></button>
   </div>
 </div>
 
@@ -851,6 +663,270 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 </div>
 
+<!-- ============ MENÙ ============ -->
+<div id="menu" class="menu" hidden>
+  <div class="menu-backdrop" id="menu-backdrop"></div>
+  <div class="menu-panel">
+    <div class="menu-head">
+      <div class="menu-title">Menù</div>
+      <button id="btn-menu-chiudi" class="panel-close" title="Chiudi il menù" aria-label="Chiudi il menù"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg></button>
+    </div>
+    <div class="menu-body">
+      <div class="panel-card" id="sfida-card">
+        <div class="pw-title">Sfida in sala</div>
+        <div class="seg" id="sfida-modalita">
+          <button class="seg-btn" data-sf="normale">Normale</button>
+          <button class="seg-btn" data-sf="tutti">Tutti</button>
+          <button class="seg-btn" data-sf="duello">1 contro 1</button>
+          <button class="seg-btn" data-sf="squadre">Squadre</button>
+        </div>
+        <div id="sfida-class" class="classifica"></div>
+        <div class="row-flex">
+          <button id="btn-sfida-azzera" class="btn small ghost">Azzera i punti</button>
+        </div>
+        <p class="hint">Si sceglie dal pulsante Gioca. I giudici votano con cuore, fuoco, yes o pollice giù: i punti vanno al cantante scelto.</p>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">Voce</div>
+        <label class="check"><input type="radio" name="voice" id="voice-orig" checked> Originale</label>
+        <label class="check"><input type="radio" name="voice" id="voice-karaoke"> Karaoke (riduci voce)</label>
+        <label class="check"><input type="radio" name="voice" id="voice-acap"> Acappella (solo voce)</label>
+        <p class="hint">La riduzione voce usa il trattamento mid/side: funziona con i brani stereo (la voce al centro viene annullata).</p>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">Intonazione live</div>
+        <div class="pw-note">
+          <div><span>Target</span><b id="pw-target">—</b></div>
+          <div><span>Tua</span><b id="pw-yours">—</b></div>
+        </div>
+        <div class="cents-meter"><div class="cents-zone"></div><div class="cents-needle" id="cents-needle"></div></div>
+        <div class="pw-stats">
+          <div><span>Punteggio</span><b id="pw-score">0</b></div>
+          <div><span>Combo</span><b id="pw-combo">0</b></div>
+          <div><span>Precisione</span><b id="pw-acc">—</b></div>
+        </div>
+        <label class="check"><input type="checkbox" id="ctl-score" checked> Punteggio live</label>
+        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
+        <label class="check"><input type="checkbox" id="ctl-echo"> Eco sul monitor</label>
+        <p class="hint">Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Video e grafica</div>
+        <label class="check"><input type="checkbox" id="ctl-video-mute" checked> Silenzia il video</label>
+        <label class="slider-label" for="ctl-video-op">Opacità grafica <span class="val" id="val-video-op">95%</span></label>
+        <input type="range" id="ctl-video-op" min="20" max="100" value="95">
+        <button id="btn-clear-video" class="btn ghost small">Togli video / CD+G</button>
+        <p class="hint">Se associ un video karaoke (MP4/WebM) o un file <b>CD+G</b>, l'immagine viene mostrata dietro i testi.
+          <b>MP3+G</b>: trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code> — la grafica parte col brano.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Regolazioni</div>
+        <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
+        <input type="range" id="ctl-volume" min="0" max="100" value="90">
+        <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
+        <input type="range" id="ctl-tempo" min="60" max="140" value="100">
+        <label class="slider-label">Tonalità <span class="val" id="val-key">0</span></label>
+        <input type="range" id="ctl-key" min="-6" max="6" value="0" step="1">
+        <label class="slider-label">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
+        <input type="range" id="ctl-offset" min="-1000" max="1000" step="20" value="0">
+        <label class="slider-label">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
+        <input type="range" id="ctl-scale" min="90" max="110" step="1" value="100">
+        <p class="hint">La scala corregge una deriva progressiva (se le parole scivolano sempre di più). Il ritardo sposta tutto insieme.</p>
+        <label class="slider-label" for="ctl-sf">Banco strumenti (suono MIDI)</label>
+        <select id="ctl-sf" class="text-input">
+          <option value="soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB)</option>
+          <option value="soundfont/TimGM6mb.sf2">TimGM6mb · leggero (5,7 MB)</option>
+        </select>
+        <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Palco live</div>
+        <label class="slider-label" for="ctl-viz">Visualizzatore</label>
+        <select id="ctl-viz" class="text-input">
+          <option value="bars">Spettro a barre</option>
+          <option value="circle">Spettro circolare</option>
+          <option value="wave">Onde / oscilloscopio</option>
+          <option value="lights">Luci da palco</option>
+        </select>
+        <label class="slider-label" for="ctl-fx">Effetto video</label>
+        <select id="ctl-fx" class="text-input">
+          <option value="none">Normale</option>
+          <option value="neon">Neon anni 80</option>
+          <option value="vhs">VHS anni 90</option>
+          <option value="bw">Bianco e nero</option>
+          <option value="pop">Pop colorato</option>
+          <option value="night">Notte / bagliori</option>
+          <option value="retro">Retro anni 70</option>
+          <option value="cinema">Cinema</option>
+          <option value="rainbow">Arcobaleno</option>
+          <option value="soft">Soft / sognante</option>
+        </select>
+        <label class="check"><input type="checkbox" id="ctl-applause" checked> Applausometro</label>
+        <p class="hint">La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Serata e duetto</div>
+        <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
+        <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
+        <button class="btn small" id="btn-insieme" hidden>Insieme</button>
+        <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme: le parole si colorano blu e rosa.</p>
+        <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (tutti giudici)</label>
+        <div id="gara-box" hidden>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap">
+            <button class="btn small giudice" data-g="A">Cantante A</button>
+            <button class="btn small giudice" data-g="B">Cantante B</button>
+            <button class="btn small" id="btn-premiazione">Premiazione</button>
+          </div>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn small" id="btn-gara-invita">QR invita un amico</button>
+            <button class="btn small" id="btn-gara-verdetto">Vincitore e classifica</button>
+            <button class="btn small ghost" id="btn-gara-azzera">Azzera</button>
+          </div>
+          <div class="row-flex" style="gap:6px;margin-top:8px">
+            <input id="gara-codice" class="text-input" placeholder="Codice voto amico" maxlength="24" autocomplete="off">
+            <button class="btn small" id="btn-gara-codice">Registra</button>
+          </div>
+          <div id="gara-class" class="classifica" style="margin-top:8px"></div>
+          <div id="gara-pubblico" class="hint">nessun voto del pubblico</div>
+          <p class="hint">Tutti sono giudici: cuore 5, fuoco 10, yes 3, pollice giù 1. Tocca un cantante per votarlo. «Premiazione» mostra il vincitore in gigante con i fuochi e poi la classifica finale.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="ctl-presenter" checked> Presentatore virtuale</label>
+        <div id="presenter-cfg" hidden>
+          <div class="row-flex wrap" id="pres-names">
+            <button class="btn small" data-nome="Digi">Digi</button>
+            <button class="btn small" data-nome="Kira">Kira</button>
+            <button class="btn small" data-nome="Leo">Leo</button>
+            <button class="btn small" data-nome="Nova">Nova</button>
+          </div>
+          <label class="slider-label">Nome <span class="val" id="val-pres">Digi</span></label>
+          <input type="text" id="ctl-pres-voice" class="text-input" maxlength="14" value="Digi">
+        </div>
+        <div class="row-flex">
+          <button id="btn-coda" class="btn small">Coda (<span id="coda-n">0</span>)</button>
+          <button id="btn-vota" class="btn small" title="Vota il brano appena cantato">Vota brano</button>
+        </div>
+        <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#66C8FF">A</b> e il cantante <b style="color:#FF7A9C">B</b> e i punteggi sono separati.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Aiuti per cantare</div>
+        <label class="check"><input type="checkbox" id="ctl-metronomo"> Metronomo (click dal banco GM)</label>
+        <div class="row-flex">
+          <button id="btn-metronomo" class="btn small">Avvia metronomo</button>
+          <button id="btn-guida" class="btn small">Guida melodica</button>
+        </div>
+        <label class="slider-label">BPM metronomo <span class="val" id="val-bpm">100</span></label>
+        <input type="range" id="ctl-bpm" min="50" max="200" value="100">
+        <label class="check"><input type="checkbox" id="ctl-guida"> Guida melodica (fischiettio che anticipa le note)</label>
+        <p class="hint">Il metronomo e la guida usano i campioni del banco GM (niente sintetizzatori): il click è un colpo di bacchetta, la guida è il fischietto del banco.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Suono</div>
+        <div class="row-flex wrap" id="eq-presets">
+          <button class="btn small eq" data-eq="piatto">Piatto</button>
+          <button class="btn small eq" data-eq="caldo">Caldo</button>
+          <button class="btn small eq" data-eq="chiaro">Chiaro</button>
+          <button class="btn small eq" data-eq="discoteca">Discoteca</button>
+          <button class="btn small eq" data-eq="compatto">Compatto</button>
+        </div>
+        <label class="slider-label">Calore (gravi) <span class="val" id="val-low">-0 dB</span></label>
+        <input type="range" id="ctl-low" min="-12" max="12" step="1" value="0">
+        <label class="slider-label">Chiarezza (alti) <span class="val" id="val-high">-0 dB</span></label>
+        <input type="range" id="ctl-high" min="-12" max="12" step="1" value="0">
+        <p class="hint">Unico Equalizzatore sul master: agisce sul suono del banco GM, nessuna risorsa aggiuntiva.</p>
+        <label class="slider-label">Pulisci audio (taglio gravi) <span class="val" id="val-clean">spento</span></label>
+        <div class="row-flex wrap" id="clean-presets">
+          <button class="btn small" data-clean="0">Spento</button>
+          <button class="btn small" data-clean="1">+1</button>
+          <button class="btn small" data-clean="2">+2</button>
+          <button class="btn small" data-clean="3">+3</button>
+        </div>
+        <p class="hint">Il taglio gravi toglie il fruscio/ronzio del banco: alza il valore finché l’audio non è pulito.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Microfono pulito</div>
+        <label class="check"><input type="checkbox" id="ctl-cuffie"> Uso le cuffie</label>
+        <p class="hint" id="cuffie-hint">Altoparlanti: anti-eco e anti-fruscio del dispositivo attivi.</p>
+        <label class="check"><input type="checkbox" id="ctl-monitor-mic"> Ascolta il microfono</label>
+        <p class="hint">Il monitor passa da highpass 85 Hz, noise gate e compressore: niente fruscio di fondo quando non canti.</p>
+        <label class="slider-label" for="ctl-mic">Microfono</label>
+        <select class="text-input" id="ctl-mic"><option value="">Predefinito di sistema</option></select>
+        <label class="slider-label">Volume voce <span class="val" id="val-voce">70%</span></label>
+        <input type="range" id="ctl-voce" min="0" max="150" step="5" value="70">
+        <label class="slider-label">Soglia noise gate <span class="val" id="val-gate">-38 dB</span></label>
+        <input type="range" id="ctl-gate" min="1" max="50" step="1" value="12">
+        <div class="row-flex wrap">
+          <button class="btn small" id="btn-calibra">Calibra rumore</button>
+          <span class="hint" id="gate-stato">gate chiuso</span>
+        </div>
+        <p class="hint">Tieni premuto il silenzio per un secondo: la soglia si regola da sola. Se senti il fruscio della stanza, alza la soglia.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Effetti voce</div>
+        <div class="row-flex wrap" id="fx-presets">
+          <button class="btn small" data-fx="secco">Secco</button>
+          <button class="btn small" data-fx="studio">Studio</button>
+          <button class="btn small" data-fx="arena">Arena</button>
+          <button class="btn small" data-fx="cattedrale">Cattedrale</button>
+          <button class="btn small" data-fx="cyborg">Cyborg</button>
+          <button class="btn small" data-fx="alieno">Alieno</button>
+        </div>
+        <label class="slider-label">Riverbero <span class="val" id="val-riverbero">0%</span></label>
+        <input type="range" id="ctl-riverbero" min="0" max="100" step="5" value="0">
+        <label class="slider-label">Eco <span class="val" id="val-eco">0%</span></label>
+        <input type="range" id="ctl-eco" min="0" max="70" step="5" value="0">
+        <p class="hint">Riverbero a convoluzione ed eco trattati: valgono solo col microfono attivo.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Palco</div>
+        <div class="row-flex">
+          <button id="mn-cast" class="btn small">TV / Chromecast</button>
+          <button id="mn-camera" class="btn small">Camera sul cantante</button>
+        </div>
+        <p class="hint">Trasmette il palco alla TV. La camera ritrae chi canta in foto e video. Registra, foto e schermo intero sono i tasti in alto sul palco.</p>
+      </div>
+
+      <div class="panel-card">
+        <div class="pw-title">Applicazione</div>
+        <div class="row-flex">
+          <button id="mn-serata" class="btn small">Serata / coda</button>
+          <button id="mn-temi" class="btn small">Temi</button>
+          <button id="mn-agg" class="btn small">Aggiorna · v26</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TENDINA GIOCA ============ -->
+<div id="gioca" class="gioca" hidden>
+  <div class="gioca-backdrop" id="gioca-backdrop"></div>
+  <div class="gioca-panel">
+    <div class="gioca-title">Gioca</div>
+    <div class="gioca-sec">Nella stessa stanza</div>
+    <button class="gioca-item" data-locale="normale">Normale</button>
+    <button class="gioca-item" data-locale="tutti">Tutti contro tutti</button>
+    <button class="gioca-item" data-locale="duello">1 contro 1</button>
+    <button class="gioca-item" data-locale="squadre">A squadre</button>
+    <div class="gioca-sec">Online</div>
+    <button class="gioca-item" data-online="pubblica">Stanza pubblica</button>
+    <button class="gioca-item" data-online="privata">Stanza privata</button>
+    <div class="gioca-entra">
+      <input id="gioca-codice" class="text-input" placeholder="Codice stanza" maxlength="12" autocomplete="off">
+      <button id="gioca-entra" class="btn small">Entra</button>
+    </div>
+    <button id="gioca-chiudi" class="btn ghost">Chiudi</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status"></div>
 
 <input type="file" id="file-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm,.kar,.mid,.midi,.cdg,.bin" hidden>
@@ -859,13 +935,12 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="vota-card">
     <div class="pw-title">Hai un voto per questa performance</div>
     <h2 id="vota-brano">—</h2>
-    <p class="hint">Tocca un&#39;emoji per dare il tuo voto.</p>
+    <p class="hint">Tocca un simbolo per dare il tuo voto: cuore 5, fuoco 10, yes 3, pollice giù 1.</p>
     <div class="vota-emoji" id="vota-emoji">
-      <button class="vota-btn" data-e="1" aria-label="Voto 1">&#128545;</button>
-      <button class="vota-btn" data-e="2" aria-label="Voto 2">&#128533;</button>
-      <button class="vota-btn" data-e="3" aria-label="Voto 3">&#128528;</button>
-      <button class="vota-btn" data-e="4" aria-label="Voto 4">&#128525;</button>
-      <button class="vota-btn" data-e="5" aria-label="Voto 5">&#128526;</button>
+      <button class="vota-btn" data-e="5" aria-label="Mi piace, 5 punti">&#10084;&#65039;<span class="vota-pt">5</span></button>
+      <button class="vota-btn" data-e="10" aria-label="Mi piace tantissimo, 10 punti">&#128293;<span class="vota-pt">10</span></button>
+      <button class="vota-btn" data-e="3" aria-label="Stai andando bene, 3 punti">&#128077;<span class="vota-pt">3</span></button>
+      <button class="vota-btn" data-e="1" aria-label="Non mi piace, 1 punto">&#128078;<span class="vota-pt">1</span></button>
     </div>
     <div id="vota-ok" class="vota-ok" hidden>
       <div class="vota-big" id="vota-big">&#128526;</div>
@@ -879,22 +954,21 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- ============ MODALE GIUDICE ============ -->
 <div id="modal-giudice" class="modal">
   <div class="modal-card">
-    <h2 id="giudice-titolo">Giudice</h2>
-    <div class="vota-emoji giudice-10" id="giudice-voti">
-      <button class="vota-btn" data-v="1">1</button>
-      <button class="vota-btn" data-v="2">2</button>
-      <button class="vota-btn" data-v="3">3</button>
-      <button class="vota-btn" data-v="4">4</button>
-      <button class="vota-btn" data-v="5">5</button>
-      <button class="vota-btn" data-v="6">6</button>
-      <button class="vota-btn" data-v="7">7</button>
-      <button class="vota-btn" data-v="8">8</button>
-      <button class="vota-btn" data-v="9">9</button>
-      <button class="vota-btn" data-v="10">10</button>
+    <h2 id="giudice-titolo">Giudici</h2>
+    <p class="hint">Tutti sono giudici: scegli per chi è il voto, poi tocca un simbolo.</p>
+    <div class="seg" id="giudice-per">
+      <button class="seg-btn on" data-per="A">Cantante A</button>
+      <button class="seg-btn" data-per="B">Cantante B</button>
     </div>
-    <p class="hint">Il voto va da 1 a 10. Il verdetto è la media dei tre giudici.</p>
+    <div class="vota-emoji giudice-4" id="giudice-voti">
+      <button class="vota-btn" data-v="5"><span class="vota-sim">&#10084;&#65039;</span><span class="vota-pt">5 · mi piace</span></button>
+      <button class="vota-btn" data-v="10"><span class="vota-sim">&#128293;</span><span class="vota-pt">10 · tantissimo</span></button>
+      <button class="vota-btn" data-v="3"><span class="vota-sim">&#128077;</span><span class="vota-pt">3 · va bene</span></button>
+      <button class="vota-btn" data-v="1"><span class="vota-sim">&#128078;</span><span class="vota-pt">1 · non mi piace</span></button>
+    </div>
+    <div class="giudice-total" id="giudice-total">Nessun voto ancora.</div>
     <div class="modal-actions">
-      <button id="btn-giudice-azzera" class="btn ghost">Azzera il giudice</button>
+      <button id="btn-giudice-azzera" class="btn ghost">Azzera i voti</button>
       <button id="btn-giudice-chiudi" class="btn primary">Fatto</button>
     </div>
   </div>
@@ -913,17 +987,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 </div>
 
-<!-- ============ MODALE VERDETTO ============ -->
-<div id="modal-verdetto" class="modal">
-  <div class="modal-card">
-    <h2>Verdetto</h2>
-    <div id="verdetto-corpo"></div>
-    <div class="modal-actions">
-      <button id="btn-verdetto-salva" class="btn primary">In classifica</button>
-      <button id="btn-verdetto-chiudi" class="btn ghost">Chiudi</button>
-    </div>
-  </div>
-</div>
+
 
 <!-- ============ TELECOMANDO (pagina ?ctrl=1) ============ -->
 <div id="tv-remote" class="tv-remote" hidden>
@@ -975,6 +1039,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/cdg.js"></script>
 <script src="js/icone.js"></script>
 <script src="js/micfx.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/app.js"></script>
 <script src="js/extra.js"></script>
 <script src="js/qr.js"></script>
@@ -983,5 +1048,6 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/gara.js"></script>
 <script src="js/online.js"></script>
 <script src="js/tv.js"></script>
+<script src="js/cast.js"></script>
 </body>
 </html>

@@ -1,0 +1,138 @@
+/* ============================================================
+ * PALCO — Chromecast (sender CAF)
+ * Il pulsante «Chromecast» apre la trasmissione. Per mostrare la
+ * pagina della TV serve il ricevitore PALCO (cast.html): una sola
+ * volta lo si registra gratuitamente nella Google Cast SDK Developer
+ * Console e si mette l'App ID in js/config.js (PALCO_CAST_APP_ID).
+ * Senza App ID il pulsante offre il link della TV da aprire sul
+ * browser della TV (Android TV / Google TV / Fire TV).
+ * ============================================================ */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const NS = 'urn:x-cast:it.digicrei.palco';
+  let ctx = null, session = null;
+
+  function TX(m, ms) { const P = window.PALCO; if (P && P.toast) P.toast(m, ms); }
+  function appId() {
+    const c = window.PALCO_CAST_APP_ID;
+    if (c && String(c).trim()) return String(c).trim();
+    const s = window.PALCO_SUPABASE && window.PALCO_SUPABASE.castAppId;
+    return s ? String(s).trim() : '';
+  }
+  function urlTV() {
+    const u = new URL(location.href);
+    u.searchParams.set('tv', '1');
+    return u.toString();
+  }
+  function urlRicevitore() {
+    const p = location.pathname.replace(/[^/]*$/, '');
+    return location.origin + p + 'cast.html';
+  }
+  function caricaSDK() {
+    return new Promise(res => {
+      if (window.cast && window.cast.framework) return res(true);
+      window.__onGCastApiAvailable = function (ok) { res(!!ok); };
+      const s = document.createElement('script');
+      s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+      s.onerror = function () { res(false); };
+      document.head.appendChild(s);
+      setTimeout(function () { res(!!(window.cast && window.cast.framework)); }, 7000);
+    });
+  }
+  function inizializza() {
+    if (!window.cast || !window.cast.framework) return false;
+    try {
+      const id = appId();
+      const DMR = (window.chrome && chrome.cast && chrome.cast.media)
+        ? chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID : '';
+      const opts = { receiverApplicationId: id || DMR };
+      if (!opts.receiverApplicationId) return false;
+      try {
+        if (window.chrome && chrome.cast && chrome.cast.AutoJoinPolicy) {
+          opts.autoJoinPolicy = chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED;
+        }
+      } catch (e) { /* noop */ }
+      cast.framework.CastContext.getInstance().setOptions(opts);
+      ctx = cast.framework.CastContext.getInstance();
+      ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STARTED, function (s) { session = s; collegato(); });
+      ctx.addEventListener(cast.framework.CastContextEventType.SESSION_ENDED, function () { session = null; aggiornaModale(); });
+      return true;
+    } catch (e) { return false; }
+  }
+  function titolo() {
+    const P = window.PALCO;
+    if (P && P.S && P.S.song) return P.S.song.title;
+    return 'PALCO Karaoke';
+  }
+  function collegato() {
+    aggiornaModale();
+    if (!session) return;
+    try {
+      session.sendMessage(NS, { url: urlTV(), titolo: titolo() });
+      TX('Connesso al Chromecast: apro la pagina della TV.', 2800);
+    } catch (e) {
+      TX('Chromecast collegato, ma il ricevitore non è quello di PALCO.', 3400);
+    }
+  }
+  function aggiornaModale() {
+    const st = $('cast-stato');
+    const prova = $('btn-cast-prova');
+    const id = appId();
+    if (prova) prova.hidden = !id;
+    if (!st) return;
+    if (!id) {
+      st.textContent = 'Per trasmettere direttamente serve una tantum registrare il ricevitore PALCO (gratis). Intanto: copia il link della TV e aprilo sul browser della TV.';
+    } else if (session) {
+      st.textContent = 'Connesso al Chromecast: la pagina della TV si sta aprendo.';
+    } else {
+      st.textContent = 'Chromecast pronto: tocca «Trasmetti alla TV» e scegli il dispositivo.';
+    }
+    const u = $('cast-url'); if (u) u.textContent = urlTV();
+    const r = $('cast-receiver'); if (r) r.textContent = urlRicevitore();
+  }
+  function apriModale() { const m = $('modal-cast'); if (m) m.classList.add('show'); aggiornaModale(); }
+  function chiudiModale() { const m = $('modal-cast'); if (m) m.classList.remove('show'); }
+
+  async function azione() {
+    const ok = await caricaSDK();
+    if (!ok || !window.cast || !window.cast.framework) {
+      apriModale();
+      TX('Chromecast funziona solo in Chrome.', 2800);
+      return;
+    }
+    if (!inizializza()) { apriModale(); TX('Chromecast non disponibile qui.', 2800); return; }
+    apriModale();
+    if (!appId()) return;                       // senza App ID resta il link della TV
+    if (session) { collegato(); return; }
+    try { await ctx.requestSession(); }
+    catch (e) { TX('Nessun Chromecast scelto.', 2400); }
+  }
+
+  function bind() {
+    const b1 = $('btn-cast'); if (b1) b1.addEventListener('click', azione);
+    const b2 = $('sh-cast'); if (b2) b2.addEventListener('click', () => {
+      const s = $('sheet'); if (s) { s.classList.remove('open'); s.hidden = true; s.setAttribute('aria-hidden', 'true'); }
+      azione();
+    });
+    const bc = $('btn-cast-chiudi'); if (bc) bc.addEventListener('click', chiudiModale);
+    const bp = $('btn-cast-prova'); if (bp) bp.addEventListener('click', async () => {
+      if (session) { collegato(); return; }
+      try { await ctx.requestSession(); } catch (e) { TX('Nessun Chromecast scelto.', 2400); }
+    });
+    const bl = $('btn-cast-link'); if (bl) bl.addEventListener('click', () => {
+      const url = urlTV();
+      const f = () => TX('Link della TV copiato', 2000);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(f, f);
+      else f();
+    });
+    const m = $('modal-cast');
+    if (m) m.addEventListener('click', e => { if (e.target === m) chiudiModale(); });
+  }
+
+  window.PALCO_CAST = { azione, urlTV, urlRicevitore };
+
+  if (document.body) bind();
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();

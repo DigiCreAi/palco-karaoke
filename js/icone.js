@@ -54,6 +54,7 @@
     testo: L('<path d="M5 6h14M5 10.5h14M5 15h9"/>'),
     bersaglio: L('<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/>'),
     ingranaggio: L('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
+    cast: L('<rect x="2.6" y="5" width="18.8" height="12.5" rx="2"/><path d="M9 19.6h6"/><path d="M6.2 12.8a5.2 5.2 0 0 1 11.6 0"/><path d="M8.8 15a2.4 2.4 0 0 1 6.4 0"/><circle cx="12" cy="17.2" r="1.1"/>'),
   };
 
   /* pulsanti che mostrano SOLO l'icona */
@@ -72,6 +73,7 @@
     'btn-vote-up': 'su',
     'btn-vote-down': 'giu',
     'btn-catalog-refresh': 'refresh',
+    'btn-cast': 'cast',
     'sync-tap-btn': 'mano',
   };
 
@@ -111,6 +113,7 @@
     'sh-rec': 'rec',
     'sh-photo': 'foto',
     'sh-mic': 'mic',
+    'sh-cast': 'cast',
     'sh-full': 'full',
     'sh-share': 'share',
     'sh-voice': 'mic',
