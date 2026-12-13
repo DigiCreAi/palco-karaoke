@@ -777,8 +777,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (tutti giudici)</label>
         <div id="gara-box" hidden>
           <div class="row-flex" style="gap:6px;flex-wrap:wrap">
-            <button class="btn small giudice" data-g="A">Cantante A</button>
-            <button class="btn small giudice" data-g="B">Cantante B</button>
+            <span id="giudici-box" class="row-flex" style="gap:6px;flex-wrap:wrap"></span>
             <button class="btn small" id="btn-premiazione">Premiazione</button>
           </div>
           <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-top:8px">
@@ -929,6 +928,51 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div id="toast" class="toast" role="status"></div>
 
+<!-- ============ SCHERMATA «PREPARA LA SERATA» ============ -->
+<section id="screen-setup" class="screen">
+  <header class="topbar">
+    <button id="btn-setup-back" class="btn ghost">← Indietro</button>
+    <div class="now-song">
+      <div class="now-title" id="setup-title">Prepara la serata</div>
+      <div class="now-artist" id="setup-sub">Scegli modalità, catalogo e chi canta</div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-setup-avvia" class="btn primary">Avvia</button>
+    </div>
+  </header>
+  <div class="setup-body">
+    <div class="panel-card">
+      <div class="pw-title">Modalità</div>
+      <div class="seg" id="setup-modalita">
+        <button class="seg-btn" data-m="normale">Normale</button>
+        <button class="seg-btn" data-m="tutti">Tutti contro tutti</button>
+        <button class="seg-btn" data-m="duello">1 contro 1</button>
+        <button class="seg-btn" data-m="squadre">A squadre</button>
+      </div>
+      <p class="hint" id="setup-modalita-hint"></p>
+    </div>
+    <div class="panel-card">
+      <div class="pw-title">Catalogo della serata</div>
+      <div class="seg" id="setup-catalogo">
+        <button class="seg-btn on" data-c="tutti">Tutti i brani</button>
+        <button class="seg-btn" data-c="recent">Recenti</button>
+        <button class="seg-btn" data-c="serata">Serata / coda</button>
+      </div>
+      <label class="slider-label" for="setup-cerca">Cerca un brano</label>
+      <input id="setup-cerca" class="text-input" placeholder="Titolo o artista" autocomplete="off">
+      <div id="setup-brani" class="setup-list"></div>
+    </div>
+    <div class="panel-card">
+      <div class="pw-title">Chi canta</div>
+      <div id="setup-persone"></div>
+    </div>
+    <div class="panel-card">
+      <div class="pw-title">Voti</div>
+      <p class="hint">Cuore 5 · Fuoco 10 · Yes 3 · Pollice giù 1. Tutti sono giudici: i punti vanno a chi canta.</p>
+    </div>
+  </div>
+</section>
+
 <input type="file" id="file-audio" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm,.kar,.mid,.midi,.cdg,.bin" hidden>
 <!-- ============ SCHERMATA VOTO (amico invitato dal QR) ============ -->
 <section id="screen-vota" class="screen vota-screen">
@@ -1040,6 +1084,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/icone.js"></script>
 <script src="js/micfx.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/app.js"></script>
 <script src="js/extra.js"></script>
 <script src="js/qr.js"></script>

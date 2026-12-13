@@ -87,6 +87,15 @@
     },
   };
   function gara() { return (window.EXTRA && window.EXTRA.GARA) || null; }
+  /* funzioni per l'esterno: così non serve leggere SFIDA da un'altra parte */
+  function impostaSfida(mode, cantanti) {
+    if (MODALITA_NOMI[mode]) SFIDA.modalita = mode;
+    if (Array.isArray(cantanti)) SFIDA.cantanti = cantanti.slice();
+    renderModalita();
+  }
+  function nomiSfida() {
+    return Array.isArray(SFIDA.cantanti) && SFIDA.cantanti.length ? SFIDA.cantanti.slice() : [];
+  }
   function puntiSorgente() {
     const g = gara();
     return g ? g.punti : SFIDA.punti;
@@ -248,15 +257,11 @@
     document.querySelectorAll('#gioca .gioca-item[data-locale]').forEach(b => {
       b.addEventListener('click', () => {
         const m = b.dataset.locale;
-        SFIDA.set(m);
-        if (m === 'duello') {
-          const c = $('ctl-duetto');
-          if (c) c.checked = true;
-        }
-        if (m !== 'normale') impostaGara(true);
-        else impostaGara(false);
-        toast('Modalità: ' + MODALITA_NOMI[m], 2200);
         chiudiGioca();
+        /* apre la pagina «Prepara la serata»: lì si decide la modalità,
+           il catalogo e chi canta */
+        if (window.PALCO_SETUP && window.PALCO_SETUP.apriSetup) window.PALCO_SETUP.apriSetup(m);
+        else { SFIDA.set(m); impostaGara(m !== 'normale'); }
       });
     });
     document.querySelectorAll('#gioca .gioca-item[data-online]').forEach(b => {
@@ -302,5 +307,5 @@
   if (document.body) avvia();
   else document.addEventListener('DOMContentLoaded', avvia);
 
-  window.PALCO_NAV = { apriMenu, chiudiMenu, apriGioca, chiudiGioca, SFIDA, MODALITA_NOMI, renderModalita, renderClassifica, segnaAttivo };
+  window.PALCO_NAV = { apriMenu, chiudiMenu, apriGioca, chiudiGioca, SFIDA, MODALITA_NOMI, renderModalita, renderClassifica, segnaAttivo, impostaGara, impostaSfida, nomiSfida };
 })();

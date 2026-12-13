@@ -620,10 +620,6 @@
 
   /* ---------------- bind ---------------- */
   function bind() {
-    const bh = $('btn-online-home');
-    if (bh) bh.addEventListener('click', () => { const api = window.PALCO; if (api && api.showScreen) api.showScreen('online'); listaStanze(); });
-    const to = $('tab-online');
-    if (to) to.addEventListener('click', () => { const api = window.PALCO; if (api && api.showScreen) api.showScreen('online'); listaStanze(); });
     const bc = $('btn-online-chiudi');
     if (bc) bc.addEventListener('click', () => { const api = window.PALCO; if (api && api.showScreen) api.showScreen('home'); });
     const bcr = $('btn-online-crea');
