@@ -153,6 +153,14 @@ const SF2 = (() => {
     };
   }
 
+  /* Chitarre elettriche GM (26-31): i campioni hanno moltissimi
+     soprasuoni e un rilascio lungo che trascina il rumore della
+     distorsione — è il «fruscio» che si sente dagli altoparlanti del
+     telefono. 0 = niente, 1 = riduzione leggera, 2 = forte
+     (overdrive / chitarra distorta). Lo strumento resta: tagliamo
+     solo le frequenze dove c'è il rumore e la sua coda. */
+  const GTR_LIVELLO = { 24: 0, 25: 0, 26: 1, 27: 1, 28: 1, 29: 2, 30: 2, 31: 1 };
+
   /* timecents -> secondi */
   function tcToSec(tc) {
     if (tc == null || tc <= -32768) return 0;
@@ -181,11 +189,11 @@ const SF2 = (() => {
          Filtri dolci, non cambiano il suono: tolgono solo il "grezzo". */
       this.hp = ctx.createBiquadFilter();
       this.hp.type = 'highpass';
-      this.hp.frequency.value = 22;
+      this.hp.frequency.value = 34;
       this.hp.Q.value = 0.4;
       this.lp = ctx.createBiquadFilter();
       this.lp.type = 'lowpass';
-      this.lp.frequency.value = 14000;
+      this.lp.frequency.value = 13000;
       this.lp.Q.value = 0.5;
       this.bus.connect(this.hp);
       this.hp.connect(this.lp);
@@ -204,7 +212,15 @@ const SF2 = (() => {
       this.lp.disconnect();
       this.lp.connect(this.low);
       this.low.connect(this.high);
-      this.high.connect(this.eqGain);
+      /* «morbidezza»: un leggero taglio dei soprasuoni toglie il fruscio del
+         banco GM, che dagli altoparlanti del telefono si sente più di
+         qualsiasi altra cosa. È un filtro dolce, non cambia il suono. */
+      this.hs = ctx.createBiquadFilter();
+      this.hs.type = 'highshelf';
+      this.hs.frequency.value = 5200;
+      this.hs.gain.value = -2;
+      this.high.connect(this.hs);
+      this.hs.connect(this.eqGain);
       this.eqGain.connect(this.out);
       this.eqPreset = 'piatto';
       this.applyEq('piatto');
@@ -235,13 +251,17 @@ const SF2 = (() => {
 
     /* regolazione manuale: ripulisce il rumore di fondo (<freq Hz) e
        attenua i soprasuoni >freq Hz; valori in dB, -20…+20 */
-    cleanNoise(hpHz, lpHz) {
+    cleanNoise(hpHz, lpHz, hsDb) {
       try {
+        const t = this.ctx.currentTime;
         if (hpHz != null) {
-          this.hp.frequency.setTargetAtTime(Math.max(20, Math.min(800, hpHz)), this.ctx.currentTime, 0.1);
+          this.hp.frequency.setTargetAtTime(Math.max(20, Math.min(800, hpHz)), t, 0.1);
         }
         if (lpHz != null) {
-          this.lp.frequency.setTargetAtTime(Math.max(2000, Math.min(19000, lpHz)), this.ctx.currentTime, 0.1);
+          this.lp.frequency.setTargetAtTime(Math.max(2000, Math.min(19000, lpHz)), t, 0.1);
+        }
+        if (hsDb != null && this.hs) {
+          this.hs.gain.setTargetAtTime(Math.max(-12, Math.min(0, hsDb)), t, 0.1);
         }
       } catch (e) { /* noop */ }
     }
@@ -535,8 +555,8 @@ const SF2 = (() => {
       /* il GM dà una dinamica disomogenea: compensiamo i registri per
          evitare che chitarra/piano/basso coprano la melodia della canzone */
       let zone = 1;
+      const p = prog.prog != null ? prog.prog : prog;
       if (n.ch !== 9) {
-        const p = prog.prog != null ? prog.prog : prog;
         if (p === 25) zone = 0.72;          // chitarra acustica
         else if (p === 26) zone = 0.7;      // chitarra elettrica jazz
         else if (p === 33 || p === 34) zone = 0.8;   // basso
@@ -548,6 +568,14 @@ const SF2 = (() => {
       }
       let peak = Math.max(0.0005, velGain * attGain * 0.78 * zone);
       let rel2 = Math.max(0.06, rel);
+      /* chitarra elettrica: coda più breve (il rumore non trascina) e
+         picco appena contenuto, così il fruscio si sente molto meno
+         senza togliere lo strumento */
+      const gtrLv = (n.ch !== 9) ? (GTR_LIVELLO[p] || 0) : 0;
+      if (gtrLv) {
+        rel2 = Math.max(0.05, rel2 * 0.55);
+        peak *= (gtrLv === 2 ? 0.88 : 0.95);
+      }
       if (perc) {
         /* hi-hat/piatti: picco ridotto e coda lunga (niente strozzini) */
         peak *= 0.55;
@@ -600,6 +628,17 @@ const SF2 = (() => {
         src.connect(lp);
         head = lp;
         nodes.push(lp);
+      }
+      /* chitarra elettrica: un taglio dolce e mirato sui soprasuoni,
+         solo per queste zone (6,8-8,6 kHz) */
+      if (gtrLv) {
+        const gLp = ctx.createBiquadFilter();
+        gLp.type = 'lowpass';
+        gLp.frequency.value = (gtrLv === 2) ? 6800 : 8600;
+        gLp.Q.value = 0.5;
+        head.connect(gLp);
+        head = gLp;
+        nodes.push(gLp);
       }
       head.connect(g);
 

@@ -104,32 +104,18 @@
     const el = $('presentatore');
     if (!el) return;
     el.classList.add('show');
+    el.classList.add('speaking');
     el.hidden = false;
     if ($('pres-text')) $('pres-text').textContent = testo;
     // la voce: se il browser la ha, la frase si ascolta davvero
     const dur = presParla(testo);
-    // bocca che parla: segue la voce (o una durata stimata)
-    const mouth = $('pres-mouth');
-    if (mouth) {
-      const fine = Date.now() + (dur || (1200 + Math.min(1800, testo.length * 22)));
-      let n = 0;
-      clearTimeout(PRES._mouthT);
-      const tick = () => {
-        if (Date.now() >= fine) { mouth.setAttribute('ry', 2.6); return; }
-        mouth.setAttribute('ry', (n % 2 ? 7 : 2.6));
-        n++;
-        PRES._mouthT = setTimeout(tick, 110);
-      };
-      tick();
-    }
     clearTimeout(PRES.timer);
     PRES.timer = setTimeout(presHide, dur ? dur + 800 : 2600 + Math.min(2400, testo.length * 28));
   }
   function presHide() {
     const el = $('presentatore');
-    if (el) { el.classList.remove('show'); el.hidden = true; }
+    if (el) { el.classList.remove('show'); el.classList.remove('speaking'); el.hidden = true; }
     clearTimeout(PRES.timer);
-    clearTimeout(PRES._mouthT);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
     }
@@ -548,11 +534,14 @@
     const api = A();
     const S = api && api.S;
     if (!S) return;
+    v = Math.max(0, Math.min(3, parseInt(v, 10) || 0));
     if (!S.eq) S.eq = {};
     S.eq.clean = v;
-    if (v > 0) S.eq.hp = 22 + v * 12; else S.eq.hp = 22;
+    /* 0 = banco grezzo; 1..3 = sempre più «pulito» (gravi, soprasuoni, alti) */
+    const HP = [22, 34, 46, 58], LP = [14000, 13000, 12000, 11000], HS = [0, -2, -4, -6];
+    S.eq.hp = HP[v]; S.eq.lp = LP[v]; S.eq.hs = HS[v];
     const p = S.player;
-    if (p && p.cleanNoise) p.cleanNoise(S.eq.hp, null);
+    if (p && p.cleanNoise) p.cleanNoise(S.eq.hp, S.eq.lp, S.eq.hs);
     document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.clean === String(v)));
     const val = $('val-clean');
     if (val) val.textContent = v > 0 ? '+' + v : 'spento';
@@ -625,6 +614,13 @@
     document.querySelectorAll('#clean-presets .btn').forEach(b => {
       b.addEventListener('click', () => setClean(parseInt(b.dataset.clean || '0', 10)));
     });
+    /* stato iniziale: il predefinito è +1 (audio già pulito) */
+    {
+      const S0 = A() && A().S;
+      const c0 = (S0 && S0.eq && typeof S0.eq.clean === 'number') ? S0.eq.clean : 1;
+      document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', parseInt(b.dataset.clean || '0', 10) === c0));
+      const vc = $('val-clean'); if (vc) vc.textContent = c0 > 0 ? '+' + c0 : 'spento';
+    }
     const low = $('ctl-low'), high = $('ctl-high');
     if (low) low.addEventListener('input', () => {
       const api2 = A(); const p = api2 && api2.S && api2.S.player;
@@ -713,13 +709,21 @@
 
     /* presentatore */
     const pres = $('ctl-presenter');
-    if (pres) pres.addEventListener('change', () => {
-      PRES.on = pres.checked;
-      const cfg = $('presenter-cfg');
-      if (cfg) cfg.hidden = !PRES.on;
-      if (PRES.on) { presShow(presFrase('intro', '')); TX('Presentatore attivo', 2200); }
-      else presHide();
-    });
+    if (pres) {
+      pres.addEventListener('change', () => {
+        PRES.on = pres.checked;
+        const cfg = $('presenter-cfg');
+        if (cfg) cfg.hidden = !PRES.on;
+        if (PRES.on) { presShow(presFrase('intro', '')); TX('Presentatore attivo', 2200); }
+        else presHide();
+      });
+      /* presentatore acceso di default */
+      if (pres.checked) {
+        PRES.on = true;
+        const cfg = $('presenter-cfg');
+        if (cfg) cfg.hidden = false;
+      }
+    }
     document.querySelectorAll('#pres-names .btn').forEach(b => {
       b.addEventListener('click', () => {
         PRES.name = b.dataset.nome || 'Digi';

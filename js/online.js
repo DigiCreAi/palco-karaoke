@@ -3,7 +3,8 @@
  * Stanze pubbliche e private con codice d'invito, presenza,
  * chat, voti in tempo reale, videochiamata WebRTC (video
  * facoltativo: si può partecipare anche senza mostrarsi) e
- * modalità a gruppi con due case e punteggi di squadra.
+ * modalità di sfida decisa dentro la stanza: squadre, tutti
+ * contro tutti o 1 contro 1, con punteggi.
  * Il backend è https://gjcjuqegdpwzbhqyjdwl.supabase.co
  * ============================================================ */
 (function () {
@@ -27,13 +28,15 @@
     part: {},
     voti: {},
     chat: [],
-    punti: { A: 0, B: 0 },
+    punti: {},
     squadre: [],
+    modalita: 'tutti',
+    individuale: {},
     _puntiTimer: null,
     ultimoMexId: null,
   };
 
-  const EMOJI = ['', '\u{1F622}', '\u{1F62E}', '\u{1F610}', '\u{1F60D}', '\u{1F60E}'];
+  const EMOJI = { 5: '\u{2764}\u{FE0F}', 10: '\u{1F525}', 3: '\u{1F44D}', 1: '\u{1F44E}' };
 
   function TX(m, ms) {
     const api = window.PALCO;
@@ -79,7 +82,7 @@
       row.className = 'online-row';
       const n = (st.max_persone || 20);
       row.innerHTML = '<span class="online-nome"></span>' +
-        '<span class="online-tipo">' + (st.tipo === 'gruppi' ? 'A gruppi' : (st.tipo === 'privata' ? 'Privata' : 'Pubblica')) + '</span>' +
+        '<span class="online-tipo">' + (st.tipo === 'privata' ? 'Privata' : 'Pubblica') + '</span>' +
         '<span class="online-meta">' + (st.brano ? ' · ' + st.brano : '') + '</span>';
       row.querySelector('.online-nome').textContent = st.nome || st.codice;
       row.addEventListener('click', () => entra(st.codice, nomeUtente()));
@@ -97,7 +100,7 @@
     for (let i = 0; i < 5 && !st; i++) {
       const codice = generaCodice();
       const { data, error } = await sb.from('palco_stanze')
-        .insert({ codice: codice, nome: nome, tipo: tipo, brano: brano, proprietario: nomeUtente() })
+        .insert({ codice: codice, nome: nome, tipo: tipo, brano: brano, proprietario: nomeUtente(), max_persone: 8 })
         .select().single();
       if (data) st = data;
       else if (i === 4) { TX('Non riesco a creare la stanza.', 3000); return; }
@@ -118,7 +121,9 @@
     O.casa = '';
     O.voti = {};
     O.chat = [];
-    O.punti = { A: 0, B: 0 };
+    O.punti = {};
+    O.individuale = {};
+    O.modalita = 'tutti';
     /* partecipante: pulisco i fantasmi e mi inserisco */
     try {
       await sb.from('palco_partecipanti').delete().eq('stanza', data.id)
@@ -134,22 +139,24 @@
     if (api && api.showScreen) api.showScreen('room');
     $('room-titolo').textContent = data.nome || ('Stanza ' + data.codice);
     $('room-codice').textContent = 'Codice ' + data.codice + (data.brano ? ' · ' + data.brano : '');
-    $('room-case-card').hidden = data.tipo !== 'gruppi';
     await apriCanale();
     caricaVoti();
     caricaChat();
     if (data.stato && typeof data.stato === 'object') {
-      O.punti = { A: (data.stato.punti && data.stato.punti.A) || 0, B: (data.stato.punti && data.stato.punti.B) || 0 };
-      O.squadre = Array.isArray(data.stato.squadre) ? data.stato.squadre : [];
+      O.modalita = data.stato.modalita || 'tutti';
+      O.punti = data.stato.punti || {};
+      O.individuale = data.stato.individuale || {};
+      O.squadre = Array.isArray(data.stato.squadre)
+        ? data.stato.squadre.map(x => ({ id: x.id, nome: x.nome, colore: x.colore, punti: x.punti || 0 }))
+        : [];
     }
-    if (data.tipo === 'gruppi' && !O.squadre.length) {
-      O.squadre = [
-        { id: 'S1', nome: 'Squadra 1', colore: '#38bdf8', punti: 0 },
-        { id: 'S2', nome: 'Squadra 2', colore: '#ff7a9c', punti: 0 },
-      ];
-      salvaSquadre();
+    if (O.modalita !== 'tutti' && !O.squadre.length) {
+      O.squadre = (O.modalita === 'duello')
+        ? [{ id: 'A', nome: 'Cantante A', colore: '#38bdf8', punti: 0 }, { id: 'B', nome: 'Cantante B', colore: '#ff7a9c', punti: 0 }]
+        : [{ id: 'S1', nome: 'Squadra 1', colore: '#38bdf8', punti: 0 }, { id: 'S2', nome: 'Squadra 2', colore: '#ff7a9c', punti: 0 }];
+      salvaStato();
     }
-    renderSquadre();
+    renderModalita();
     TX('Sei entrato in «' + (data.nome || data.codice) + '»', 2200);
   }
 
@@ -181,11 +188,11 @@
       if (r && r.new && O.part[r.new.id]) {
         O.part[r.new.id].casa = r.new.casa;
         O.part[r.new.id].video = r.new.video;
-        renderPart(); renderSquadre();
+        renderPart(); renderSquadre(); renderClassifica();
       }
     });
     O.canale.on('broadcast', { event: 'video' }, e => {
-      if (e && e.payload && O.part[e.payload.pid]) { O.part[e.payload.pid].video = e.payload.video; renderPart(); renderSquadre(); }
+      if (e && e.payload && O.part[e.payload.pid]) { O.part[e.payload.pid].video = e.payload.video; renderPart(); renderSquadre(); renderClassifica(); }
     });
     O.canale.on('broadcast', { event: 'chat' }, e => {
       if (e && e.payload) { O.chat.push(e.payload); renderChat(); }
@@ -193,19 +200,15 @@
     O.canale.on('broadcast', { event: 'voto' }, e => {
       if (e && e.payload) { aggiungiVoto(e.payload.e, e.payload.nome); }
     });
-    O.canale.on('broadcast', { event: 'punti' }, e => {
-      if (e && e.payload && Array.isArray(e.payload.squadre)) {
-        e.payload.squadre.forEach(s => { const x = trovaSquadra(s.id); if (x) x.punti = s.punti || 0; });
-        renderSquadre();
-      } else if (e && e.payload) {
-        O.punti = { A: e.payload.A || 0, B: e.payload.B || 0 };
-      }
-    });
-    O.canale.on('broadcast', { event: 'squadre' }, e => {
-      if (e && e.payload && Array.isArray(e.payload.squadre)) {
-        O.squadre = e.payload.squadre.map(s => ({ id: s.id, nome: s.nome, colore: s.colore, punti: s.punti || 0 }));
-        O.punti = e.payload.punti || O.punti;
-        renderSquadre();
+    O.canale.on('broadcast', { event: 'stato' }, e => {
+      if (e && e.payload) {
+        O.modalita = e.payload.modalita || 'tutti';
+        O.punti = e.payload.punti || {};
+        O.individuale = e.payload.individuale || {};
+        if (Array.isArray(e.payload.squadre)) {
+          O.squadre = e.payload.squadre.map(x => ({ id: x.id, nome: x.nome, colore: x.colore, punti: x.punti || 0 }));
+        }
+        renderModalita();
       }
     });
     O.canale.on('broadcast', { event: 'segnale' }, e => { if (e && e.payload) segnale(e.payload); });
@@ -227,7 +230,7 @@
     const { data } = await sb.from('palco_partecipanti').select('*').eq('stanza', O.stanza.id).limit(100);
     O.part = {};
     (data || []).forEach(r => { O.part[r.id] = { pid: r.id, nome: r.nome, casa: r.casa, video: r.video }; });
-    renderPart(); renderSquadre();
+    renderPart(); renderSquadre(); renderClassifica();
     if (O.video) {
       Object.keys(O.part).forEach(pid => { if (String(pid) !== String(O.mioPid)) creaPeer(pid); });
     }
@@ -236,14 +239,14 @@
     if (!r) return;
     if (r.id === O.mioPid) return;
     O.part[r.id] = { pid: r.id, nome: r.nome, casa: r.casa, video: r.video };
-    renderPart(); renderSquadre();
+    renderPart(); renderSquadre(); renderClassifica();
     if (O.video && !O.peers[r.id]) creaPeer(r.id);
   }
   function togliPart(pid) {
     if (O.part[pid]) delete O.part[pid];
     try { if (O.peers[pid]) { O.peers[pid].pc.close(); delete O.peers[pid]; } } catch (e) {}
     const v = $('video-' + pid); if (v && v.closest('.video-cell')) v.closest('.video-cell').remove();
-    renderPart(); renderSquadre();
+    renderPart(); renderSquadre(); renderClassifica();
   }
   async function heartbeat() {
     const sb = getSb(); if (!sb || !O.stanza || !O.mioPid) return;
@@ -254,7 +257,7 @@
     const box = $('room-partecipanti');
     const lista = Object.keys(O.part).map(k => O.part[k]);
     $('room-n').textContent = String(lista.length);
-    if (!lista.length) { box.innerHTML = '<div class="hint">Solo tu, per ora.</div>'; renderSquadre(); return; }
+    if (!lista.length) { box.innerHTML = '<div class="hint">Solo tu, per ora.</div>'; renderSquadre(); renderClassifica(); return; }
     box.innerHTML = '';
     lista.forEach(m => {
       const row = document.createElement('div');
@@ -282,7 +285,7 @@
   }
   function aggiungiVoto(e, nome) {
     e = Number(e);
-    if (e < 1 || e > 5) return;
+    if (!EMOJI[e]) return;
     O.voti[e] = (O.voti[e] || 0) + 1;
     renderVoti();
     if (nome) TX(nome + ' ha votato ' + (EMOJI[e] || e), 1800);
@@ -290,12 +293,13 @@
   function renderVoti() {
     const box = $('room-voti');
     const parti = [];
-    for (let e = 1; e <= 5; e++) {
+    [5, 10, 3, 1].forEach(e => {
       const n = O.voti[e] || 0;
       if (n) parti.push('<span class="voto-chip">' + EMOJI[e] + ' ' + n + '</span>');
-    }
+    });
     let bottoni = '<div class="voto-btns">';
-    for (let e = 1; e <= 5; e++) bottoni += '<button class="voto-btn" data-e="' + e + '">' + EMOJI[e] + '</button>';
+    const VOTI = [5, 10, 3, 1];
+    VOTI.forEach(e => bottoni += '<button class="voto-btn" data-e="' + e + '">' + (EMOJI[e] || e) + '</button>');
     bottoni += '</div>';
     box.innerHTML = bottoni + (parti.length ? parti.join('') : "<div class=\"hint\">Tocca un'emoji per votare.</div>");
   }
@@ -351,14 +355,68 @@
   function trovaSquadra(id) {
     return O.squadre.find(s => s.id === id) || null;
   }
-  async function salvaSquadre() {
+  /* ---------------- modalità di sfida ----------------
+     Si decide DENTRO la stanza: squadre, tutti contro tutti o 1 contro 1.
+     Il conduttore (e tutti gli altri) possono cambiarla quando vogliono. */
+  const MODALITA = { squadre: 'Squadre', tutti: 'Tutti contro tutti', duello: '1 contro 1' };
+  function nomeModalita(m) { return MODALITA[m] || MODALITA.tutti; }
+  async function salvaStato() {
     const sb = getSb(); if (!sb || !O.stanza) return;
     const stato = {
-      punti: O.punti,
-      squadre: O.squadre.map(s => ({ id: s.id, nome: s.nome, colore: s.colore, punti: s.punti || 0 })),
+      modalita: O.modalita || 'tutti',
+      punti: O.punti || {},
+      individuale: O.individuale || {},
+      squadre: (O.squadre || []).map(s => ({ id: s.id, nome: s.nome, colore: s.colore, punti: s.punti || 0 })),
     };
     try { await sb.from('palco_stanze').update({ stato: stato }).eq('id', O.stanza.id); } catch (e) {}
-    if (O.canale) O.canale.send({ type: 'broadcast', event: 'squadre', payload: stato });
+    if (O.canale) O.canale.send({ type: 'broadcast', event: 'stato', payload: stato });
+  }
+  async function impostaModalita(m) {
+    if (!MODALITA[m]) m = 'tutti';
+    O.modalita = m;
+    if (m !== 'tutti' && !O.squadre.length) {
+      O.squadre = (m === 'duello')
+        ? [{ id: 'A', nome: 'Cantante A', colore: '#38bdf8', punti: 0 }, { id: 'B', nome: 'Cantante B', colore: '#ff7a9c', punti: 0 }]
+        : [{ id: 'S1', nome: 'Squadra 1', colore: '#38bdf8', punti: 0 }, { id: 'S2', nome: 'Squadra 2', colore: '#ff7a9c', punti: 0 }];
+    }
+    if (m === 'duello' && O.squadre.length > 2) O.squadre = O.squadre.slice(0, 2);
+    renderModalita();
+    salvaStato();
+    TX('Modalità della sfida: ' + nomeModalita(m), 2200);
+  }
+  function renderModalita() {
+    const m = O.modalita || 'tutti';
+    document.querySelectorAll('#room-mode .seg-btn').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    const cardCase = $('room-case-card');
+    const cardCl = $('room-classifica');
+    if (cardCase) cardCase.hidden = (m !== 'squadre' && m !== 'duello');
+    if (cardCl) cardCl.hidden = (m !== 'tutti');
+    const riga = $('squadra-crea-riga');
+    if (riga) riga.style.display = (m === 'duello') ? 'none' : '';
+    const tit = $('room-case-title');
+    if (tit) tit.textContent = (m === 'duello') ? 'I due cantanti' : 'Squadre';
+    renderSquadre();
+    renderClassifica();
+  }
+  function renderClassifica() {
+    const box = $('room-classifica-list');
+    if (!box) return;
+    const lista = Object.keys(O.part).map(pid => ({
+      pid: pid, nome: O.part[pid].nome, punti: O.individuale[pid] || 0,
+      io: String(pid) === String(O.mioPid),
+    }));
+    lista.sort((a, b) => b.punti - a.punti);
+    if (!lista.length) { box.innerHTML = '<div class="hint">Ancora nessun punto.</div>'; return; }
+    box.innerHTML = '';
+    lista.forEach((x, i) => {
+      const row = document.createElement('div');
+      row.className = 'class-row';
+      row.innerHTML = '<span class="class-pos"></span><span class="class-nome"></span><b></b>';
+      row.querySelector('.class-pos').textContent = String(i + 1);
+      row.querySelector('.class-nome').textContent = x.nome + (x.io ? ' (tu)' : '');
+      row.querySelector('b').textContent = String(x.punti);
+      box.appendChild(row);
+    });
   }
   function renderSquadre() {
     const box = $('room-squadre');
@@ -381,13 +439,14 @@
     const inp = $('squadra-nome');
     const nome = inp ? inp.value.trim() : '';
     if (!nome) { TX('Scrivi un nome per la squadra.', 2200); return; }
+    if (O.modalita === 'duello') { TX('In 1 contro 1 ci sono solo i due cantanti.', 2400); return; }
     if (O.squadre.length >= 8) { TX('Massimo 8 squadre.', 2200); return; }
     const id = 'S' + (O.squadre.length + 1);
     if (trovaSquadra(id)) { TX('Rinomina o togli una squadra prima.', 2200); return; }
     O.squadre.push({ id: id, nome: nome.slice(0, 14), colore: COLORI_SQUADRA[O.squadre.length % COLORI_SQUADRA.length], punti: 0 });
     if (inp) inp.value = '';
     renderSquadre();
-    salvaSquadre();
+    salvaStato();
     TX('Squadra «' + nome + '» creata', 1800);
   }
   async function schieraSquadra(id) {
@@ -405,23 +464,32 @@
     if (O.canale) O.canale.send({ type: 'broadcast', event: 'video', payload: { pid: O.mioPid, video: v } });
   }
   async function inviaPunti(squadraId, punti) {
-    if (!O.stanza || O.stanza.tipo !== 'gruppi') return;
+    if (!O.stanza) return;
+    if (O.modalita !== 'squadre' && O.modalita !== 'duello') return;
     const sq = trovaSquadra(squadraId);
     if (!sq) return;
     sq.punti = (sq.punti || 0) + Number(punti || 0);
     O.punti[squadraId] = sq.punti;
     renderSquadre();
-    if (O.canale) O.canale.send({ type: 'broadcast', event: 'punti', payload: { squadre: O.squadre } });
     const sb = getSb();
     if (sb) {
       clearTimeout(O._puntiTimer);
-      O._puntiTimer = setTimeout(salvaSquadre, 900);
+      O._puntiTimer = setTimeout(salvaStato, 700);
     }
   }
   function inviaMioPunteggio(punti) {
-    if (!O.stanza || O.stanza.tipo !== 'gruppi') return;
+    if (!O.stanza) return;
+    const n = Number(punti || 0);
+    if (O.modalita === 'tutti') {
+      if (!O.mioPid) return;
+      O.individuale[O.mioPid] = (O.individuale[O.mioPid] || 0) + n;
+      renderClassifica();
+      clearTimeout(O._puntiTimer);
+      O._puntiTimer = setTimeout(salvaStato, 700);
+      return;
+    }
     if (!O.casa) { TX('Schierati in una squadra.', 2200); return; }
-    inviaPunti(O.casa, punti);
+    inviaPunti(O.casa, n);
   }
 
   /* ---------------- videochiamata WebRTC ---------------- */
@@ -600,12 +668,24 @@
     });
     const bic2 = $('btn-invito-chiudi');
     if (bic2) bic2.addEventListener('click', () => $('modal-invito').classList.remove('show'));
+    const bcond = $('btn-invito-condividi');
+    if (bcond) bcond.addEventListener('click', async () => {
+      const url = $('invito-url').value;
+      const nome = O.stanza ? (O.stanza.nome || 'PALCO') : 'PALCO';
+      if (navigator.share) {
+        try { await navigator.share({ title: 'PALCO — ' + nome, text: 'Vieni a cantare con me in «' + nome + '»', url: url }); return; } catch (e) { /* annullato */ }
+      }
+      if (url) { try { navigator.clipboard && navigator.clipboard.writeText(url); } catch (e) {} TX('Link copiato', 1800); }
+    });
 
     /* voti rapidi della stanza */
     const rv = $('room-voti');
     if (rv) rv.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.voto-btn');
       if (b) inviaVoto(Number(b.dataset.e));
+    });
+    document.querySelectorAll('#room-mode .seg-btn').forEach(b => {
+      b.addEventListener('click', () => impostaModalita(b.dataset.m || 'tutti'));
     });
     const bns = $('btn-squadra-nuova');
     if (bns) bns.addEventListener('click', creaSquadra);
@@ -638,6 +718,7 @@
   window.ONLINE = {
     entra: entra, esci: esci, inviaPunti: inviaPunti, inviaMioPunteggio: inviaMioPunteggio,
     schieraSquadra: schieraSquadra, creaSquadra: creaSquadra, inviaVoto: inviaVoto, apriInvito: apriInvito,
+    impostaModalita: impostaModalita, nomeModalita: nomeModalita,
     stato: O,
   };
 })();

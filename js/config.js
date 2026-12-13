@@ -7,4 +7,8 @@
 window.PALCO_SUPABASE = {
   url: 'https://gjcjuqegdpwzbhqyjdwl.supabase.co',
   key: 'sb_publishable_hgWGZhTKgg0wR1_bP-Ku-w_Evzg0_9R',
+  // App ID del ricevitore Chromecast (Custom Receiver, cast.html).
+  // Vuoto = nessuno: il pulsante Chromecast mostra il link della TV.
+  castAppId: '',
 };
+window.PALCO_CAST_APP_ID = '';

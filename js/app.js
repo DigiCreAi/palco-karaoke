@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v29';
+  const VERSIONE = 'v26';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -55,9 +55,8 @@
     },
     catalog: { items: [], loaded: false, q: '', lang: 'all', busy: null, showAll: false },
     live: {
-      mode: 'bars', fx: 'none', face: true, applause: false,
+      mode: 'bars', fx: 'none', applause: false,
       rec: null, recStart: 0, recChunks: [], apLvl: 0, apPeak: 0, apPeakT: 0,
-      faceOpen: 0.15,
       cam: { stream: null, active: false },
     },
   };
@@ -242,7 +241,7 @@
          (fino a ~1.300 campioni), percepite come fracasso/grana. */
       try {
         S.clip = S.ctx.createWaveShaper();
-        S.clip.curve = curvaSaturazione(0.85);
+        S.clip.curve = curvaSaturazione(0.92);
         S.clip.oversample = '4x';
         masterOut.connect(S.clip);
       } catch (e) { S.clip = null; }
@@ -331,9 +330,10 @@
 
   /* la barra in basso segue la schermata aperta */
   function syncTabbar(name) {
-    const map = { home: 'tab-home', catalog: 'tab-catalog', sync: 'tab-lab', online: 'tab-online' };
+    const map = { home: 'tab-home', sync: 'tab-lab', online: 'tab-gioca', room: 'tab-gioca' };
     const attivo = map[name] || '';
     document.querySelectorAll('#tabbar .tab').forEach(t => {
+      if (t.id === 'tab-gioca' || t.id === 'tab-menu') return;
       t.classList.toggle('on', !!attivo && t.id === attivo);
     });
   }
@@ -612,9 +612,15 @@
       S.player.onblocked = () => toast('Audio bloccato dal browser: tocca lo schermo e riproduci.', 3800);
       // riporta l'EQ scelto nel pannello Suono sul nuovo player
       try {
-        const eq = (S.eq && S.eq.preset) || 'piatto';
+        const eqd = S.eq || (S.eq = {});
+        const eq = eqd.preset || 'piatto';
         S.player.applyEq(eq);
-        if (S.eq && typeof S.eq.hp === 'number') S.player.cleanNoise(S.eq.hp, null);
+        /* valori predefiniti «puliti»: taglio gravi 34 Hz, soprasuoni -2 dB,
+           alti a 13 kHz. Il pannello Suono può cambiarli (Pulisci audio). */
+        const hp = (typeof eqd.hp === 'number') ? eqd.hp : 34;
+        const lp = (typeof eqd.lp === 'number') ? eqd.lp : 13000;
+        const hs = (typeof eqd.hs === 'number') ? eqd.hs : -2;
+        S.player.cleanNoise(hp, lp, hs);
       } catch (e) { /* noop */ }
     } else if (!isMidi && !(S.player instanceof Player)) {
       if (S.player) { S.player.stop(); try { S.player.out.disconnect(); } catch (e) { /* noop */ } }
@@ -699,17 +705,6 @@
   /* ---------------- applausometro + faccia che canta ---------------- */
   function tickApplause() {
     const L = S.live;
-    // volume del brano → bocca della faccia
-    let vol = 0;
-    const data = vizData();
-    if (data) {
-      let s = 0, n = 0;
-      for (let i = 2; i < Math.min(data.length, 120); i++) { s += data[i] || 0; n++; }
-      vol = n ? (s / n) / 255 : 0;
-    }
-    L.faceOpen += (vol - L.faceOpen) * 0.25;
-    updateFaceDOM();
-
     if (!L.applause) return;
     let lvl = 0;
     if (S.mic && S.mic.on && S.mic.det) {
@@ -723,20 +718,6 @@
     if (fill) fill.style.width = (L.apLvl * 100).toFixed(1) + '%';
     if (peak) peak.style.left = (L.apPeak * 100).toFixed(1) + '%';
     if (val) val.textContent = Math.round(L.apLvl * 100) + ' · picco ' + Math.round(L.apPeak * 100);
-  }
-
-  function updateFaceDOM() {
-    const face = $('face');
-    if (!face) return;
-    const open = Math.max(0.05, Math.min(1, S.live.faceOpen));
-    const mouth = document.getElementById('mouth');
-    const tongue = document.getElementById('tongue');
-    // bocca neon che si apre col volume: si allunga in verticale
-    if (mouth) mouth.setAttribute('ry', (2.5 + 15 * open).toFixed(2));
-    if (tongue) {
-      tongue.setAttribute('cy', (154 + 7 * open).toFixed(2));
-      tongue.setAttribute('ry', (1.5 + 4.5 * open).toFixed(2));
-    }
   }
 
   function updateProgressUI(t) {
@@ -1061,54 +1042,11 @@
       g.fillStyle = 'rgba(255,61,138,.05)'; g.fillRect(0, 0, w, h);
     }
 
-    // faccia che canta: sfondo al posto dello spettro
-    if (S.live.face) drawFaceCanvas(g, w, h, withText ? 1.0 : 0.9, true);
-
     // testo karaoke sul video registrato
     if (withText && S.song && S.song.lines && S.song.lines.length) {
       drawLyricsOnCanvas(g, w, h);
     }
     if ('filter' in g) { try { g.filter = 'none'; } catch (e) {} }
-  }
-
-  /* faccia stile anni 80/90, disegnata sul canvas (per foto/video) */
-  function drawFaceCanvas(g, w, h, alpha, center) {
-    if (alpha <= 0) return;
-    const s = center ? Math.min(w, h) * 0.62 : Math.min(w, h) * 0.22;
-    const cx = center ? w / 2 : w * 0.12 + s * 0.5;
-    const cy = center ? h * 0.56 : h * 0.86 - s * 0.5;
-    const open = Math.max(0.05, Math.min(1, S.live.faceOpen));
-    g.save();
-    g.globalAlpha = alpha;
-    // capelli
-    g.fillStyle = '#ff3d8a';
-    g.beginPath(); g.ellipse(cx, cy - s * 0.28, s * 0.52, s * 0.36, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#22d3ee';
-    g.beginPath(); g.ellipse(cx - s * 0.42, cy - s * 0.05, s * 0.16, s * 0.30, 0.2, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx + s * 0.42, cy - s * 0.05, s * 0.16, s * 0.30, -0.2, 0, Math.PI * 2); g.fill();
-    // viso
-    const skin = g.createLinearGradient(cx, cy - s * 0.5, cx, cy + s * 0.5);
-    skin.addColorStop(0, '#ffd9a0'); skin.addColorStop(1, '#f0a86a');
-    g.fillStyle = skin;
-    g.beginPath(); g.ellipse(cx, cy, s * 0.44, s * 0.5, 0, 0, Math.PI * 2); g.fill();
-    g.lineWidth = Math.max(2, s * 0.03); g.strokeStyle = '#3a0d2a'; g.stroke();
-    // occhi chiusi
-    g.strokeStyle = '#2b0a1e'; g.lineWidth = Math.max(2, s * 0.04); g.lineCap = 'round';
-    g.beginPath(); g.arc(cx - s * 0.18, cy - s * 0.1, s * 0.10, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
-    g.beginPath(); g.arc(cx + s * 0.18, cy - s * 0.1, s * 0.10, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
-    // bocca che canta
-    const mh = s * (0.06 + 0.22 * open), mw = s * 0.26;
-    g.fillStyle = '#5b1030';
-    g.beginPath(); g.ellipse(cx, cy + s * 0.20, mw, mh, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ff6b8b';
-    g.beginPath(); g.ellipse(cx, cy + s * 0.20 + mh * 0.25, mw * 0.55, mh * 0.4, 0, 0, Math.PI * 2); g.fill();
-    // cuffia
-    g.strokeStyle = '#22d3ee'; g.lineWidth = Math.max(3, s * 0.06);
-    g.beginPath(); g.arc(cx, cy - s * 0.05, s * 0.52, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-    g.fillStyle = '#ff3d8a';
-    g.fillRect(cx - s * 0.62, cy - s * 0.28, s * 0.14, s * 0.3);
-    g.fillRect(cx + s * 0.48, cy - s * 0.28, s * 0.14, s * 0.3);
-    g.restore();
   }
 
   function drawLyricsOnCanvas(g, w, h) {
@@ -1258,6 +1196,14 @@
         total: sc.notesTotal || S.song.pitch.length,
         score: sc.score, combo: sc.maxCombo,
       });
+      /* se c'è una stanza online aperta, i punti del brano entrano nella
+         sfida: alla squadra in cui sei schierato o a te, se è tutti contro
+         tutti. In 1 contro 1 vale lo stesso, per il tuo canto. */
+      try {
+        if (window.ONLINE && window.ONLINE.stato && window.ONLINE.stato.stanza && window.ONLINE.inviaMioPunteggio) {
+          window.ONLINE.inviaMioPunteggio(sc.score);
+        }
+      } catch (e) { /* noop */ }
     } else {
       if (window.EXTRA && window.EXTRA.PRES.on) {
         window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
@@ -2061,11 +2007,8 @@
   /* ---------------- palco live: controlli ---------------- */
   function setLiveMode(m) {
     S.live.mode = m;
-    S.live.face = (m === 'face');
-    const face = $('face');
-    if (face) face.hidden = m !== 'face';
     updateViz(true);
-    toast('Visualizzatore: ' + (m === 'bars' ? 'spettro a barre' : m === 'circle' ? 'spettro circolare' : m === 'wave' ? 'onde' : m === 'face' ? 'faccia che canta' : 'luci da palco'), 1800);
+    toast('Visualizzatore: ' + (m === 'bars' ? 'spettro a barre' : m === 'circle' ? 'spettro circolare' : m === 'wave' ? 'onde' : 'luci da palco'), 1800);
   }
 
   function setLiveFx(fx) {
@@ -2277,20 +2220,10 @@
     S.live.rec = null;
   }
 
-  function panelVisibile() {
-    const p = $('side-panel');
-    return p ? (p.classList.contains('open') || !p.classList.contains('collapsed')) : false;
-  }
-  function chiudiPanel() {
-    const p = $('side-panel');
-    p.classList.remove('open');
-    p.classList.add('collapsed');
-  }
-  function apriPanel() {
-    const p = $('side-panel');
-    p.classList.remove('collapsed');
-    p.classList.add('open');
-  }
+  /* il vecchio pannello laterale è stato sostituito dal menù (nav.js) */
+  function panelVisibile() { return false; }
+  function chiudiPanel() {}
+  function apriPanel() { const n = window.PALCO_NAV; if (n && n.apriMenu) n.apriMenu(); }
 
   /* aggiornamento manuale della PWA: chiede al service worker di
      controllare il server e, se c'è una versione nuova, la attiva */
@@ -2487,32 +2420,21 @@
     $('btn-fs-exit').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); };
     document.addEventListener('fullscreenchange', syncFullscreen);
     $('btn-insieme').onclick = toggleInsieme;
-    $('btn-panel').onclick = () => {
-      if (panelVisibile()) chiudiPanel(); else apriPanel();
-    };
-    $('btn-panel-close').onclick = e => { e.stopPropagation(); chiudiPanel(); };
-    // click fuori dal riquadro: chiude (su mobile qualsiasi punto esterno, su desktop il palco)
-    document.addEventListener('pointerdown', e => {
-      const p = $('side-panel');
-      if (!p) return;
-      if (p.contains(e.target)) return;
-      if (e.target && e.target.closest && e.target.closest('#btn-panel')) return;
-      if (window.innerWidth > 980) {
-        if (e.target && e.target.closest && e.target.closest('.lyrics-stage')) chiudiPanel();
-      } else if (p.classList.contains('open')) {
-        p.classList.remove('open');
-      }
-    });
+
     $('btn-download-kar').onclick = exportKar;
     /* palco live */
     $('ctl-viz').onchange = e => setLiveMode(e.target.value);
     $('ctl-fx').onchange = e => setLiveFx(e.target.value);
     $('ctl-applause').onchange = e => toggleApplause(e.target.checked);
+    /* applausi accesi di default (si misurano appena il microfono è attivo) */
+    if ($('ctl-applause').checked) {
+      S.live.applause = true;
+      const ap = $('applause');
+      if (ap) ap.hidden = false;
+    }
     $('btn-photo').onclick = scattaFoto;
     $('btn-rec').onclick = toggleRec;
-    /* pulsanti rapidi in alto: stesse funzioni, subito visibili */
-    const bRec2 = $('btn-rec2'); if (bRec2) bRec2.onclick = toggleRec;
-    const bFoto2 = $('btn-photo2'); if (bFoto2) bFoto2.onclick = scattaFoto;
+    /* pulsanti rapidi: solo se esistono */
     const bCam = $('btn-camera'); if (bCam) bCam.onclick = toggleCamera;
 
     $('btn-download-lrc').onclick = () => {
@@ -2580,15 +2502,22 @@
       if (e.target.checked) c.setFx(c.fx.reverb, 0.35, c.fx.ring, c.fx.ringHz);
       else c.applyPreset(S.fx.preset);
     });
-    $('ctl-monitor').addEventListener('change', e => {
-      S.micMonitor = !!e.target.checked;
+    const micMonitor = on => {
+      S.micMonitor = !!on;
       if (S.mic.chain) S.mic.chain.setMonitor(S.micMonitor);
+      const a = $('ctl-monitor'), b = $('ctl-monitor-mic');
+      if (a) a.checked = !!on;
+      if (b) b.checked = !!on;
       toast(S.micMonitor ? 'Monitor attivo: highpass, noise gate e compressore' : 'Monitor microfono spento', 2400);
-    });
+    };
+    const cm = $('ctl-monitor');
+    if (cm) cm.addEventListener('change', () => micMonitor(cm.checked));
+    const cm2 = $('ctl-monitor-mic');
+    if (cm2) cm2.addEventListener('change', () => micMonitor(cm2.checked));
 
     /* microfono */
-    $('btn-mic').onclick = toggleMic;
-    $('btn-mic-home').onclick = toggleMic;
+    const bm = $('btn-mic'); if (bm) bm.onclick = toggleMic;
+    const bmh = $('btn-mic-home'); if (bmh) bmh.onclick = toggleMic;
 
     /* tema chiaro/scuro */
     const themeBtns = [$('btn-theme'), $('btn-theme2')].filter(Boolean);
@@ -2614,14 +2543,9 @@
       toast(' Banco strumenti: ' + nome + ' — vale dal prossimo brano', 2600);
     });
 
-    /* aggiornamento PWA: forza il controllo di una versione nuova */
+    /* aggiornamento PWA: il tasto vive nel menù (nav.js) */
     const btnUpd = $('btn-update-app');
-    if (btnUpd) {
-      btnUpd.innerHTML = ((window.ICONE && ICONE.svg) ? ICONE.svg('refresh') : '') +
-                         '<span class="lbl">Aggiorna · ' + VERSIONE + '</span>';
-      btnUpd.classList.add('ico');
-      btnUpd.onclick = aggiornaApp;
-    }
+    if (btnUpd) btnUpd.onclick = aggiornaApp;
 
     /* riduzione voce */
     ['orig', 'karaoke', 'acap'].forEach(m => {
@@ -2675,15 +2599,12 @@
     });
 
     /* ---------- barra di navigazione in basso ---------- */
+    /* la barra in basso è collegata da nav.js; qui solo il catalogo residuo */
     document.querySelectorAll('#tabbar .tab').forEach(t => {
+      if (t.id === 'tab-gioca' || t.id === 'tab-menu') return;
       t.addEventListener('click', () => {
         const sc = t.dataset.schermata;
-        if (sc === 'serata') {
-          if (window.EXTRA) window.EXTRA.apriSerata();
-          return;
-        }
         if (sc === 'sync') { openSync(); return; }
-        if (sc === 'catalog') { openCatalog(); return; }
         showScreen('home');
       });
     });
@@ -2849,6 +2770,7 @@
     showScreen, apriCanta, openCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo,
+    apriTemi, aggiornaApp, VERSIONE,
     /* telecomando TV */
     togglePlay, seekVideo, setKey, setRate, playerState,
     setTema, temaCorrente, TEMI,

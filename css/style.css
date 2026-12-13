@@ -474,10 +474,7 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
 #viz.fx-pop { filter: saturate(2.4) contrast(1.05); }
 #viz.fx-night { filter: brightness(.92) saturate(1.35) hue-rotate(180deg); }
 
-.face { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: clamp(240px, 42vh, 420px); pointer-events: none; opacity: .9; z-index: 1; transition: opacity .25s ease, transform .25s ease; }
 /* faccia solo a contorni neon: bagliore dietro le linee */
-.face-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 7px rgba(34,211,238,.55)) drop-shadow(0 0 22px rgba(255,61,138,.30)); }
-.face[hidden] { display: none; }
 #mouth { transition: ry .07s linear; }
 
 .applause { position: absolute; right: 2%; bottom: 3%; width: min(260px, 34%); background: rgba(5,8,17,.82); border: 1px solid rgba(102,200,255,.2); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(8px); }
@@ -582,7 +579,7 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
   pointer-events: none;
 }
 .presentatore[hidden] { display: none; }
-.pres-avatar { width: 74px; flex-shrink: 0; filter: drop-shadow(0 8px 24px rgba(0,0,0,.55)); animation: presbob 2.4s ease-in-out infinite; }
+.pres-avatar { width: 82px; flex-shrink: 0; filter: drop-shadow(0 8px 24px rgba(0,0,0,.55)); animation: presbob 2.4s ease-in-out infinite; }
 .pres-svg { display: block; width: 100%; height: auto; }
 @keyframes presbob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
 .pres-bubble {
@@ -594,8 +591,16 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
 @keyframes presin { from { transform: translateY(10px); opacity: 0; } }
 .pres-name { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin-bottom: 3px; }
 .pres-text { font-size: .98rem; line-height: 1.35; font-weight: 600; }
-.presentatore.speaking .pres-avatar { animation: presspeak .28s ease-in-out infinite alternate; }
-@keyframes presspeak { from { transform: scale(1); } to { transform: scale(1.07); } }
+.presentatore.speaking .pres-avatar { animation: djmix .34s ease-in-out infinite alternate; }
+@keyframes djmix {
+  from { transform: translateY(0) rotate(-5deg) scale(1); }
+  to   { transform: translateY(-8px) rotate(5deg) scale(1.06); }
+}
+.dj-spin { transform-box: fill-box; transform-origin: center; animation: djspin 1.8s linear infinite; }
+@keyframes djspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .presentatore.speaking .pres-avatar, .dj-spin { animation: none; }
+}
 
 /* --- duetto: colori dei due cantanti --- */
 #lyr-current.duetto-a .ch { color: #e8f4ff; }
@@ -649,7 +654,7 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
 
 @media (max-width: 700px) {
   .presentatore { bottom: calc(150px + env(safe-area-inset-bottom)); }
-  .presentatore .pres-avatar { width: 58px; }
+  .presentatore .pres-avatar { width: 64px; }
   .tap-zone { width: 9%; min-width: 44px; height: 150px; }
   /* carattere bold anche da telefono */
   /* carattere marcato anche da telefono: niente testo "sottile" */
@@ -1111,6 +1116,10 @@ body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 #lyr-current.together .word.alt .ch { color: rgba(255,122,156,.72); }
 #lyr-current.together .word .ch.sung { color: #38bdf8; text-shadow: 0 0 20px rgba(56,189,248,.8); }
 #lyr-current.together .word.alt .ch.sung { color: #ff7a9c; text-shadow: 0 0 20px rgba(255,122,156,.8); }
+/* ritornelli cantati insieme: bold e più grande */
+#lyr-current.together { font-size: 1.28em; }
+#lyr-current.together .word { font-weight: 800; }
+#lyr-current.together .word .ch { font-weight: 800; text-shadow: 0 0 14px rgba(120,180,255,.35); }
 #btn-insieme.on { background: linear-gradient(90deg, rgba(56,189,248,.35), rgba(255,122,156,.35)); color: #fff; border-color: transparent; }
 
 /* ---------- modalità gara ---------- */
@@ -1269,10 +1278,165 @@ html[data-theme="capodanno"] .stage-bg::after {
   html[data-theme="natale"] .stage-bg::after, html[data-theme="capodanno"] .stage-bg::after { animation: none; }
 }
 
+/* ============================================================
+   TEMI — INTERFACCE (non solo colori)
+   Ogni tema ha forma, materiale e decorazioni proprie.
+   ============================================================ */
+
+/* ---------- FEMMINILE: morbido, serif, petali ---------- */
+html[data-theme="femminile"] body { font-family: Georgia, "Times New Roman", serif; }
+html[data-theme="femminile"] .hero h1,
+html[data-theme="femminile"] .card h2,
+html[data-theme="femminile"] .pw-title,
+html[data-theme="femminile"] .now-title { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+html[data-theme="femminile"] .card,
+html[data-theme="femminile"] .panel-card,
+html[data-theme="femminile"] .modal,
+html[data-theme="femminile"] .side-panel,
+html[data-theme="femminile"] .catalog-tools { border-radius: 26px; }
+html[data-theme="femminile"] .btn { border-radius: 999px; }
+html[data-theme="femminile"] .btn.primary { background: var(--grad); box-shadow: 0 12px 26px rgba(194,37,122,.26); }
+html[data-theme="femminile"] .seg-btn,
+html[data-theme="femminile"] .chip-btn { border-radius: 999px; }
+html[data-theme="femminile"] .text-input { border-radius: 999px; }
+html[data-theme="femminile"] .tab { border-radius: 18px 18px 0 0; }
+html[data-theme="femminile"] .topbar { border-radius: 0 0 26px 26px; }
+html[data-theme="femminile"] .lyrics-stage {
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(244,227,241,.66));
+  box-shadow: inset 0 0 0 1px rgba(194,37,122,.10), 0 18px 50px rgba(194,37,122,.12);
+}
+html[data-theme="femminile"] .stage-bg::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    radial-gradient(circle at 22% 30%, rgba(255,143,177,.85) 0 6px, transparent 7px),
+    radial-gradient(circle at 68% 62%, rgba(194,37,122,.55) 0 5px, transparent 6px),
+    radial-gradient(circle at 40% 82%, rgba(255,217,232,.9) 0 4px, transparent 5px);
+  background-size: 260px 260px, 320px 320px, 200px 200px;
+  animation: petali 22s linear infinite;
+}
+@keyframes petali { from { background-position: 0 -260px, 0 -320px, 0 -200px; } to { background-position: 40px 260px, -30px 320px, 24px 200px; } }
+
+/* ---------- SCI-FI: angoli, neon, griglia ---------- */
+html[data-theme="scifi"] body { font-family: "Consolas", "SFMono-Regular", "Menlo", monospace; }
+html[data-theme="scifi"] .hero h1,
+html[data-theme="scifi"] .card h2,
+html[data-theme="scifi"] .pw-title,
+html[data-theme="scifi"] .now-title { text-transform: uppercase; letter-spacing: 2.5px; }
+html[data-theme="scifi"] .card,
+html[data-theme="scifi"] .panel-card,
+html[data-theme="scifi"] .modal,
+html[data-theme="scifi"] .side-panel,
+html[data-theme="scifi"] .catalog-tools {
+  border-radius: 2px; border-top: 2px solid var(--primary);
+  box-shadow: 0 0 0 1px rgba(34,211,238,.14), 0 0 26px rgba(34,211,238,.12);
+}
+html[data-theme="scifi"] .btn { border-radius: 2px; }
+html[data-theme="scifi"] .btn.primary { box-shadow: 0 0 22px rgba(34,211,238,.45); }
+html[data-theme="scifi"] .tab { border-radius: 0; }
+html[data-theme="scifi"] .text-input,
+html[data-theme="scifi"] .seg-btn,
+html[data-theme="scifi"] .chip-btn { border-radius: 2px; }
+html[data-theme="scifi"] .lyrics-stage {
+  border-radius: 2px;
+  box-shadow: inset 0 0 60px rgba(34,211,238,.12), 0 0 30px rgba(34,211,238,.18);
+}
+html[data-theme="scifi"] .stage-bg::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(34,211,238,.07) 0 1px, transparent 1px 3px),
+    linear-gradient(rgba(34,211,238,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,211,238,.055) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* ---------- ANNI 80-90: neon, sole synthwave, griglia ---------- */
+html[data-theme="anni80"] body { font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+html[data-theme="anni80"] .hero h1 {
+  background: linear-gradient(180deg, #FFF6E5 0%, #FFD400 45%, #FF2E88 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 26px rgba(255,46,136,.45);
+}
+html[data-theme="anni80"] .card {
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(255,46,136,.5), 0 0 24px rgba(255,46,136,.22);
+}
+html[data-theme="anni80"] .btn { border-radius: 6px; text-transform: uppercase; letter-spacing: 1.4px; font-weight: 700; }
+html[data-theme="anni80"] .btn.primary { background: var(--grad); box-shadow: 0 0 22px rgba(255,46,136,.45); }
+html[data-theme="anni80"] .tab { border-radius: 8px 8px 0 0; }
+html[data-theme="anni80"] .text-input, html[data-theme="anni80"] .seg-btn, html[data-theme="anni80"] .chip-btn { border-radius: 6px; }
+html[data-theme="anni80"] .lyrics-stage { border-radius: 8px; box-shadow: 0 0 34px rgba(255,46,136,.28), inset 0 0 40px rgba(255,212,0,.08); }
+html[data-theme="anni80"] .stage-bg::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .85;
+  background-image:
+    radial-gradient(circle at 50% 80%, rgba(255,212,0,.38) 0 90px, rgba(255,46,136,.30) 90px 150px, transparent 220px),
+    repeating-linear-gradient(0deg, rgba(34,211,238,.22) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(34,211,238,.18) 0 1px, transparent 1px 26px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 38%, #000 88%);
+  mask-image: linear-gradient(180deg, transparent 38%, #000 88%);
+}
+
+/* ---------- NATALE: caldo, tondo, ghirlanda ---------- */
+html[data-theme="natale"] body { font-family: Georgia, "Times New Roman", serif; }
+html[data-theme="natale"] .card,
+html[data-theme="natale"] .panel-card,
+html[data-theme="natale"] .modal,
+html[data-theme="natale"] .side-panel { border-radius: 22px; }
+html[data-theme="natale"] .btn { border-radius: 16px; }
+html[data-theme="natale"] .btn.primary { background: linear-gradient(100deg, #E23B3B, #2E8B57); box-shadow: 0 10px 24px rgba(226,59,59,.28); }
+html[data-theme="natale"] .hero h1 { color: #F6C453; text-shadow: 0 0 22px rgba(246,196,83,.35); }
+html[data-theme="natale"] .text-input, html[data-theme="natale"] .seg-btn, html[data-theme="natale"] .chip-btn { border-radius: 14px; }
+html[data-theme="natale"] .lyrics-stage { border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(246,196,83,.18), 0 0 34px rgba(46,139,87,.22); }
+html[data-theme="natale"] .topbar { position: relative; }
+html[data-theme="natale"] .topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background-image:
+    radial-gradient(circle, #F6C453 0 2px, transparent 2.6px),
+    radial-gradient(circle, #E23B3B 0 2px, transparent 2.6px),
+    radial-gradient(circle, #2E8B57 0 2px, transparent 2.6px);
+  background-size: 26px 4px, 26px 4px, 26px 4px;
+  background-position: 0 0, 8px 0, 16px 0;
+}
+
+/* ---------- CAPODANNO: oro, deco, coriandoli ---------- */
+html[data-theme="capodanno"] body { font-family: Georgia, "Times New Roman", serif; }
+html[data-theme="capodanno"] .card,
+html[data-theme="capodanno"] .panel-card,
+html[data-theme="capodanno"] .modal,
+html[data-theme="capodanno"] .side-panel { border-radius: 8px; }
+html[data-theme="capodanno"] .card {
+  box-shadow: 0 0 0 1px rgba(255,196,0,.35), inset 0 0 0 1px rgba(255,196,0,.12);
+}
+html[data-theme="capodanno"] .btn { border-radius: 8px; }
+html[data-theme="capodanno"] .btn.primary { background: var(--grad); box-shadow: 0 0 22px rgba(255,196,0,.35); }
+html[data-theme="capodanno"] .hero h1 {
+  background: linear-gradient(100deg, #FFE27A, #FFC400, #FF4D6D);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 22px rgba(255,196,0,.35);
+}
+html[data-theme="capodanno"] .text-input, html[data-theme="capodanno"] .seg-btn, html[data-theme="capodanno"] .chip-btn { border-radius: 8px; }
+html[data-theme="capodanno"] .lyrics-stage { border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255,196,0,.22), 0 0 34px rgba(255,77,109,.18); }
+
+/* i fondali decorativi rispettano «riduci animazioni» */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="femminile"] .stage-bg::before { animation: none; }
+}
+
 /* ---------- selettore temi ---------- */
 .temi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; margin-top: 12px; }
 .tema-btn { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
-.tema-btn .tema-anteprima { height: 56px; border-radius: 9px; border: 1px solid rgba(0,0,0,.08); }
+.tema-btn .tema-anteprima { height: 56px; border-radius: 9px; border: 1px solid rgba(0,0,0,.08); position: relative; overflow: hidden; }
+.tema-anteprima::after { content: ""; position: absolute; left: 9px; right: 9px; top: 9px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.82); box-shadow: 0 6px 0 rgba(255,255,255,.5), 0 12px 0 rgba(255,255,255,.3); }
+.tema-btn[data-tema="femminile"] .tema-anteprima { border-radius: 14px; }
+.tema-btn[data-tema="femminile"] .tema-anteprima::after { border-radius: 999px; }
+.tema-btn[data-tema="scifi"] .tema-anteprima { border-radius: 2px; }
+.tema-btn[data-tema="scifi"] .tema-anteprima::after { border-radius: 1px; }
+.tema-btn[data-tema="anni80"] .tema-anteprima { border-radius: 6px; }
+.tema-btn[data-tema="anni80"] .tema-anteprima::after { border-radius: 3px; }
+.tema-btn[data-tema="natale"] .tema-anteprima { border-radius: 14px; }
+.tema-btn[data-tema="natale"] .tema-anteprima::after { border-radius: 999px; }
+.tema-btn[data-tema="capodanno"] .tema-anteprima { border-radius: 8px; }
+.tema-btn[data-tema="capodanno"] .tema-anteprima::after { border-radius: 4px; }
 .tema-btn .tema-nome { font-size: 12px; font-weight: 700; }
 .tema-btn.on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 
@@ -1333,4 +1497,93 @@ html[data-theme="capodanno"] .stage-bg::after {
   .room-wrap { grid-template-columns: 1fr; }
   #screen-online.active, #screen-room.active { padding: 12px 12px 30px; }
   .online-row { flex-wrap: wrap; }
+}
+
+/* ============================================================
+   AGGIUNTE: classifica individuale, Chromecast
+   ============================================================ */
+.classifica { display: flex; flex-direction: column; gap: 5px; }
+.class-row { display: flex; align-items: center; gap: 10px; padding: 7px 9px;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.class-pos { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: .72rem; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; }
+.class-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: .9rem; }
+.class-row b { font-size: .95rem; }
+#room-mode { margin: 2px 0 10px; }
+#btn-cast { color: #bfe6ff; border-color: rgba(102,200,255,.45); }
+#btn-cast:hover { color: #fff; border-color: var(--primary); }
+
+/* ============================================================
+   AGGIUNTE: menù, tendina Gioca, premiazione, duetto bicolore
+   ============================================================ */
+/* --- menù laterale --- */
+.menu { position: fixed; inset: 0; z-index: 95000; }
+.menu[hidden] { display: none !important; }
+.menu-backdrop { position: absolute; inset: 0; background: rgba(3, 6, 14, .55); backdrop-filter: blur(4px); }
+.menu-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 92vw);
+  background: var(--surface); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  box-shadow: -24px 0 70px rgba(0, 0, 0, .45);
+  animation: menualasx .22s ease-out;
+}
+@keyframes menualasx { from { transform: translateX(40px); opacity: 0; } }
+.menu-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.menu-title { font-weight: 800; font-size: 1.05rem; }
+.menu-head .panel-close { margin-left: auto; }
+.menu-body { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+/* --- tendina Gioca --- */
+.gioca { position: fixed; inset: 0; z-index: 96000; }
+.gioca[hidden] { display: none !important; }
+.gioca-backdrop { position: absolute; inset: 0; background: rgba(3, 6, 14, .5); }
+.gioca-panel {
+  position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+  width: min(360px, 92vw); background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 18px; padding: 12px;
+  display: flex; flex-direction: column; gap: 5px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, .5);
+  animation: sheetup .2s ease-out;
+}
+.gioca-title { font-weight: 800; font-size: 1.05rem; padding: 2px 6px 6px; }
+.gioca-sec { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 6px 2px; }
+.gioca-item { text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; padding: 9px 12px; font: 600 .92rem/1.2 system-ui; }
+.gioca-item:hover { border-color: var(--primary); color: var(--primary); }
+.gioca-entra { display: flex; gap: 6px; margin-top: 5px; }
+.gioca-entra .text-input { flex: 1; min-width: 0; }
+
+/* --- premiazione --- */
+.premio { position: fixed; inset: 0; z-index: 98000; background: radial-gradient(ellipse at center, rgba(22,10,44,.92), rgba(3,5,12,.97)); display: flex; align-items: center; justify-content: center; }
+.premio[hidden] { display: none !important; }
+#fuochi { position: absolute; inset: 0; width: 100%; height: 100%; }
+.premio-inner { position: relative; text-align: center; padding: 26px; max-width: 92vw; }
+.premio-kicker { font-size: .95rem; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; color: #ffd166; }
+.premio-nome { font-size: clamp(2.8rem, 12vw, 7.5rem); font-weight: 900; line-height: 1.05; margin: 8px 0 16px; background: linear-gradient(90deg, #ffd166, #ff5d6d, #38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; animation: vince 1.1s ease-out; }
+@keyframes vince { from { transform: scale(.55); opacity: 0; } }
+.premio-class { display: flex; flex-direction: column; gap: 6px; margin: 0 auto 20px; max-width: 440px; }
+.premio-riga { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.04); font-weight: 700; }
+.premio-riga.top { border-color: #ffd166; background: rgba(255,209,102,.12); }
+
+/* --- voti: punti e giudici --- */
+.vota-btn .vota-pt { display: block; font-size: .7rem; font-weight: 800; opacity: .85; margin-top: 2px; }
+.giudice-4 { gap: 8px; }
+.giudice-4 .vota-btn { min-width: 74px; padding: 10px 8px; }
+.giudice-total { margin: 10px 0; font-weight: 700; }
+#giudice-per { margin-bottom: 8px; }
+
+
+/* --- pulsanti meno giganti --- */
+.btn { padding: 8px 14px; font-size: .88rem; }
+.quickbtn { padding: 7px 12px; font-size: .82rem; }
+
+/* --- palco: tasti sempre visibili anche da telefono --- */
+@media (max-width: 700px) {
+  #screen-player .top-actions { gap: 4px; flex-wrap: nowrap; }
+  #screen-player .top-actions .btn { padding: 7px 8px; }
+  #screen-player .top-actions .btn .lbl { display: none; }
+  #screen-player .now-song { min-width: 0; }
+  #screen-player .now-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-actions.keep { display: flex; }
 }
