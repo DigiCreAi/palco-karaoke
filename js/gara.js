@@ -189,9 +189,39 @@
     document.querySelectorAll('.giudice').forEach(b => {
       const g = b.dataset.g;
       const v = GARA.giudici[g];
-      b.textContent = 'Cantante ' + g + (v ? ' · ' + v.sim + ' ' + v.e : '');
+      b.textContent = g + (v ? ' · ' + v.sim + ' ' + v.e : '');
       b.classList.toggle('on', !!v);
     });
+  }
+
+  /* ---------------- nomi dei cantanti/squadre ----------------
+     La pagina «Prepara la serata» decide chi canta: i bottoni dei
+     giudici e la scelta del voto si costruiscono da questi nomi. */
+  function nomiCantanti() {
+    const n = window.PALCO_NAV;
+    let arr = null;
+    if (n && typeof n.nomiSfida === 'function') arr = n.nomiSfida();
+    else if (n && n['SFIDA'] && Array.isArray(n['SFIDA'].cantanti)) arr = n['SFIDA'].cantanti;
+    if (!arr || !arr.length) arr = ['Cantante A', 'Cantante B'];
+    return arr.map(x => String(x)).filter(Boolean);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+  function renderNomi() {
+    const nomi = nomiCantanti();
+    const gb = $('giudici-box');
+    if (gb) {
+      gb.innerHTML = nomi.map(n =>
+        '<button class="btn small giudice" data-g="' + esc(n) + '">' + esc(n) + '</button>').join('');
+    }
+    const gp = $('giudice-per');
+    if (gp) {
+      gp.innerHTML = nomi.map((n, i) =>
+        '<button class="seg-btn' + (i === 0 ? ' on' : '') + '" data-per="' + esc(n) + '">' + esc(n) + '</button>').join('');
+      giudiceAperto = nomi[0];
+    }
+    aggiornaGiudiceUI();
   }
 
   /* ---------------- voti del pubblico ---------------- */
@@ -411,14 +441,19 @@
       });
       if (cg.checked) { const box = $('gara-box'); if (box) box.hidden = false; }
     }
-    document.querySelectorAll('.giudice').forEach(b => {
-      b.addEventListener('click', () => apriGiudice(b.dataset.g));
+    /* i nomi dei giudici sono dinamici (li decide «Prepara la serata»):
+       uso la delegazione così i bottoni ricostruiti restano attivi */
+    const gb = $('giudici-box');
+    if (gb) gb.addEventListener('click', e => {
+      const b = e.target.closest('.giudice');
+      if (b) apriGiudice(b.dataset.g);
     });
-    document.querySelectorAll('#giudice-per .seg-btn').forEach(b => {
-      b.addEventListener('click', () => {
-        giudiceAperto = b.dataset.per;
-        aggiornaGiudiceUI();
-      });
+    const gp = $('giudice-per');
+    if (gp) gp.addEventListener('click', e => {
+      const b = e.target.closest('.seg-btn');
+      if (!b) return;
+      giudiceAperto = b.dataset.per;
+      aggiornaGiudiceUI();
     });
     document.querySelectorAll('#giudice-voti .vota-btn').forEach(b => {
       b.addEventListener('click', () => {
@@ -514,6 +549,7 @@
   window.EXTRA.apriQR = apriQR;
   window.EXTRA.premia = premia;
   window.EXTRA.azzeraPunti = azzeraPunti;
+  GARA.renderNomi = renderNomi;
 
   let fatto = false;
   function avvia() {
@@ -522,6 +558,7 @@
     try {
       avviaVoto();
       bind();
+      renderNomi();
       renderGiudici();
       renderPunti();
       const tot = $('gara-pubblico');

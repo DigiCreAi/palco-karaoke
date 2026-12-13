@@ -307,6 +307,8 @@
     if (scrOnline) scrOnline.classList.toggle('active', name === 'online');
     const scrRoom = $('screen-room');
     if (scrRoom) scrRoom.classList.toggle('active', name === 'room');
+    const scrSetup = $('screen-setup');
+    if (scrSetup) scrSetup.classList.toggle('active', name === 'setup');
     if (name === 'player') requestAnimationFrame(resizeViz);
     if (name !== 'sync') stopSyncPlayback();
     /* la camera resta accesa solo nel palco: niente luce spia altrove */
@@ -330,7 +332,7 @@
 
   /* la barra in basso segue la schermata aperta */
   function syncTabbar(name) {
-    const map = { home: 'tab-home', sync: 'tab-lab', online: 'tab-gioca', room: 'tab-gioca' };
+    const map = { home: 'tab-home', sync: 'tab-lab', online: 'tab-gioca', room: 'tab-gioca', setup: 'tab-gioca' };
     const attivo = map[name] || '';
     document.querySelectorAll('#tabbar .tab').forEach(t => {
       if (t.id === 'tab-gioca' || t.id === 'tab-menu') return;
@@ -2767,7 +2769,7 @@
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
     toggleTheme, beep, ensureCtx,
-    showScreen, apriCanta, openCatalog,
+    showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo,
     apriTemi, aggiornaApp, VERSIONE,
