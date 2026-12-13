@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PALCO · Chromecast</title>
+<!-- Ricevitore CAF di PALCO: registralo una volta (Custom Receiver) e
+     inserisci l'App ID in js/config.js (PALCO_CAST_APP_ID). -->
+<script src="//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #050811; color: #F1F5F9;
+    font: 16px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center;
+    justify-content: center; text-align: center; padding: 24px; color: #9fb3c8; }
+  #tv { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+</style>
+</head>
+<body>
+<div id="msg">PALCO · in attesa della pagina…</div>
+<iframe id="tv" allow="autoplay; fullscreen; microphone; camera" title="PALCO"></iframe>
+<script>
+(function () {
+  'use strict';
+  var NS = 'urn:x-cast:it.digicrei.palco';
+  var ctx = cast.framework.CastReceiverContext.getInstance();
+  ctx.addCustomMessageListener(NS, function (e) {
+    var url = e && e.data && e.data.url;
+    var f = document.getElementById('tv');
+    if (url && f) {
+      f.src = url;
+      var m = document.getElementById('msg');
+      if (m) m.style.display = 'none';
+    }
+  });
+  try { ctx.start({ disableIdleTimeout: true }); } catch (err) { ctx.start(); }
+})();
+</script>
+</body>
+</html>
