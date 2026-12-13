@@ -612,6 +612,10 @@
       S.player.out.connect(S.master);
       S.player.onend = onSongEnd;
       S.player.onblocked = () => toast('Audio bloccato dal browser: tocca lo schermo e riproduci.', 3800);
+      // riporta il mix degli strumenti scelto nel menù
+      try {
+        if (S.mix && S.player.setMix) S.player.setMix(S.mix, S.player._chMelodia);
+      } catch (e) { /* noop */ }
       // riporta l'EQ scelto nel pannello Suono sul nuovo player
       try {
         const eqd = S.eq || (S.eq = {});
@@ -769,12 +773,22 @@
       for (let k = 0; k < n; k++) tempi.push(a + (k / Math.max(1, n)) * span);
     }
     const ns = nonSpazi(testo);
-    if (!ns || ns !== tempi.length) return null;
+    if (!ns) return null;
+    /* Di norma i caratteri del testo sono esattamente quelli delle sillabe:
+       si usano i tempi veri. Se il testo è stato riscritto (da rete) i
+       conteggi possono differire: in quel caso i tempi si distribuiscono
+       proporzionalmente, così le parole seguono comunque le note e non
+       scorrere a velocità costante. */
+    const esatto = (ns === tempi.length);
     const out = [];
-    let g = 0;
+    let g = 0, ultimo = tempi[0];
     for (const ch of testo) {
-      if (/\s/.test(ch)) out.push({ t: g > 0 ? tempi[g - 1] : tempi[0], text: ch });
-      else out.push({ t: tempi[g++], text: ch });
+      if (/\s/.test(ch)) { out.push({ t: ultimo, text: ch }); continue; }
+      const idx = esatto ? g : Math.round(g * (tempi.length - 1) / Math.max(1, ns - 1));
+      const t = tempi[Math.max(0, Math.min(tempi.length - 1, idx))];
+      out.push({ t, text: ch });
+      ultimo = t;
+      g++;
     }
     return out;
   }
@@ -1615,6 +1629,53 @@
       .join('\n');
   }
 
+  /* Il testo da rete porta spesso righe di servizio (titolo - artista,
+     "Written by…", "Lyrics by…", "Traduzione di…"): vanno tolte, altrimenti
+     l'allineamento le confonde con il testo della canzone. */
+  function pulisciTestoWeb(t, title, artist) {
+    const nt = MIDI.normAllineamento ? MIDI.normAllineamento(title) : '';
+    const na = MIDI.normAllineamento ? MIDI.normAllineamento(artist) : '';
+    return String(t).split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(l => l.length > 1)
+      .filter(l => !/^\[.*\]$/.test(l))
+      .filter(l => !/^(written|lyrics|testo|parole|traduzione|by|artist|album|prod|credit|logo|www\.|https?:)/i.test(l))
+      .filter(l => !/you might also like|escuchalas|suicide|genius|lyricfind/i.test(l))
+      .filter(l => {
+        if (!nt || l.length > 64) return true;
+        const nl = MIDI.normAllineamento ? MIDI.normAllineamento(l) : l.toLowerCase();
+        if (nl.length < 3) return true;
+        const titolo = nl.includes(nt) && nt.length >= 4;
+        const artista = na && na.length >= 4 && nl.includes(na);
+        /* "Titolo - Artista" / "Titolo - Artista (prod…)" è una riga di testa */
+        return !(titolo && (artista || /[-–—:]/.test(l)));
+      })
+      .join('\n');
+  }
+
+  /* Testo della canzone da rete, con cache locale: la prima volta scatta
+     (rete), poi resta disponibile anche offline. */
+  async function caricaTestoWeb(artist, title, slug) {
+    const key = 'palco-testo:' + (slug || ((artist || '') + '|' + (title || '')));
+    try {
+      const gia = localStorage.getItem(key);
+      if (gia != null) return gia ? gia : null;               // "" = già provato, assente
+    } catch (e) { /* noop */ }
+    let testo = null;
+    try {
+      /* il testo da rete non deve mai fare attendere il brano: 7 secondi
+         e poi si va avanti con il testo del file */
+      const pulito = await Promise.race([
+        fetchLyrics(artist, title),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 7000)),
+      ]);
+      testo = pulisciTestoWeb(pulito, title, artist) || null;
+      if (testo && testo.split('\n').length < 3) testo = null;
+    } catch (e) { testo = null; }
+    try { localStorage.setItem(key, testo || ''); } catch (e) { /* noop */ }
+    return testo;
+  }
+
   async function fetchJson(url) {
     const r = await fetch(url, { mode: 'cors', cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1894,6 +1955,8 @@
     c.busy = song.slug;
     toast(' Carico la base MIDI di "' + song.t + '"…');
     mostraIntro(song.t, song.a);           // titolo a piena pagina subito
+    /* il testo giusto da rete parte in parallelo: arriva con la base */
+    const testoWebP = caricaTestoWeb(song.a, song.t, song.slug);
     let parsed;
     try {
       await MIDI.caricaDizionario();
@@ -1935,7 +1998,7 @@
         const span = Math.max(0.3, next - r.t);
         let chars = null;
         const f = trova(i, r.x);
-        if (f && f.chunks && nonSpazi(f.text) === nonSpazi(r.x)) {
+        if (f && f.chunks) {
           chars = charsDaChunks(f.chunks, r.x, r.t, next);
         }
         if (!chars) {
@@ -1945,7 +2008,18 @@
       }).filter(l => !fine || l.t <= fine + 2);
       if (b.durata && Math.abs(parsed.duration - b.durata) > 10) parsed.duration = b.durata;
     }
-    const lines = (parsed.lyrics || []).map(l => ({ time: l.t, text: l.text, chars: l.chars || null }));
+    let lines = (parsed.lyrics || []).map(l => ({ time: l.t, text: l.text, chars: l.chars || null }));
+    /* testo da rete allineato ai tempi del file: parole giuste + ritmo giusto */
+    try {
+      const testoWeb = await testoWebP;
+      if (testoWeb) {
+        const allineato = MIDI.allineaLyrics(parsed.lyrics, testoWeb);
+        if (allineato && allineato.length >= 3) {
+          lines = allineato.map(l => ({ time: l.time, text: l.text, chars: l.chars || null }));
+          toast('Testo sincronizzato da rete', 2600);
+        }
+      }
+    } catch (e) { /* il testo del file resta valido */ }
     const lrcText = LRC.build(lines, { title: song.t, artist: song.a });
     c.busy = null;
     await startSong({
@@ -2569,6 +2643,27 @@
       const nome = e.target.value.indexOf('GeneralUser') >= 0 ? 'GeneralUser GS' : 'TimGM6mb';
       toast(' Banco strumenti: ' + nome + ' — vale dal prossimo brano', 2600);
     });
+
+    /* mix degli strumenti: si applica subito, anche a un brano in corso */
+    const MIX_NOMI = {
+      banda: 'Banda intera',
+      leggero: 'Leggero',
+      senzaBatt: 'Senza batteria',
+      soloMelodia: 'Solo melodia',
+    };
+    const applicaMix = (nome) => {
+      const p = S.player;
+      S.mix = nome;
+      if (!p || !p.setMix) return;
+      try { p.setMix(nome, p._chMelodia); } catch (e) { /* noop */ }
+      try { localStorage.setItem('palco-mix', nome); } catch (e) {}
+      toast('Strumenti: ' + (MIX_NOMI[nome] || nome), 2000);
+    };
+    let mixSalvato = null;
+    try { mixSalvato = localStorage.getItem('palco-mix'); } catch (e) {}
+    const mx = $('ctl-mix');
+    if (mx && mixSalvato && MIX_NOMI[mixSalvato]) { mx.value = mixSalvato; S.mix = mixSalvato; }
+    if (mx) mx.addEventListener('change', e => applicaMix(e.target.value));
 
     /* aggiornamento PWA: il tasto vive nel menù (nav.js) */
     const btnUpd = $('btn-update-app');

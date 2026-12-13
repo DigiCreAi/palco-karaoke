@@ -51,6 +51,7 @@ const MIDI = (() => {
     const rawNotes = [];          // {t0, t1, midi, vel, ch}
     const programs = new Array(16).fill(null);   // programma GM per canale
     const progChanges = [];       // {tick, ch, bank, prog} — strumento nel tempo
+    const ccEvents = [];          // {tick, ch, cc, val} — volume/pressione/pan
     const bankMsb = new Array(16).fill(0);
     const bankLsb = new Array(16).fill(0);
     let trackName = '';
@@ -103,6 +104,12 @@ const MIDI = (() => {
             if (kind === 0xB0) {               // bank select (CC0 / CC32)
               if (d1 === 0) bankMsb[ch] = d2;
               else if (d1 === 32) bankLsb[ch] = d2;
+              /* volume (7), expressione (11) e panorama (10): senza questi
+                 valori tutti i canali escono alla stessa forza e il mix
+                 diventa confuso (la melodia sepolta dagli altri strumenti) */
+              if (d1 === 7 || d1 === 10 || d1 === 11) {
+                ccEvents.push({ tick, ch, cc: d1, val: d2 });
+              }
             }
             if (kind === 0x90 && d2 > 0) {
               open.set(ch * 128 + d1, { tick, vel: d2 });
@@ -386,9 +393,15 @@ const MIDI = (() => {
     }
     progChangesSec.sort((a, b) => a.t - b.t);
 
+    /* i controlli vengono dati in secondi, come le note e i program change */
+    const ccSec = ccEvents
+      .map(e => ({ t: tickToSec(e.tick), ch: e.ch, cc: e.cc, val: e.val }))
+      .sort((a, b) => a.t - b.t);
+
     return {
       format, ppq, title, artist, language, version, trackName,
       lyrics: lyricsPulite, notes, pitch, duration, programs, progChanges: progChangesSec,
+      cc: ccSec,
       startOffset,
     };
   }
@@ -616,6 +629,129 @@ già più però perciò così qua quì lì là sù giù città virtù
     return out.join('');
   }
 
+  /* ============================================================
+     Testo giusto da rete + tempi del file MIDI
+     ------------------------------------------------------------
+     I file .kar contengono spesso un testo "fuso" o trascritto male
+     (es. "con gli occhineri eiltuosapor" invece di "con gli occhi neri
+     e il tuo sapor"). Qui alliniamo un testo pulito (da rete) ai tempi
+     delle sillabe del file: così le parole sono quelle giuste e restano
+     sincronizzate con la musica.
+     ============================================================ */
+  function normAllineamento(s) {
+    return String(s == null ? '' : s)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9']/g, '');
+  }
+
+  /* righeMidi: [{t, text, chars?}]  ·  testoWeb: testo multilinea
+     Ritorna [{time, text, chars}] oppure null se l'allineamento non è
+     abbastanza sicuro (testo diverso, rete assente…). */
+  function allineaLyrics(righeMidi, testoWeb) {
+    if (!righeMidi || !righeMidi.length || !testoWeb) return null;
+
+    /* --- 1. sorgente: ogni carattere del file con il suo tempo --- */
+    const src = [];
+    for (let i = 0; i < righeMidi.length; i++) {
+      const r = righeMidi[i];
+      const next = i + 1 < righeMidi.length ? righeMidi[i + 1].t : r.t + 2.5;
+      const testo = String(r.text || '');
+      if (r.chars && r.chars.length) {
+        for (const c of r.chars) {
+          const nc = normAllineamento(c.text);
+          if (!nc) continue;
+          for (let k = 0; k < nc.length; k++) src.push({ c: nc[k], t: c.t });
+        }
+      } else {
+        const tot = Math.max(0.2, next - r.t);
+        let q = 0;
+        const ns = [...testo].filter(ch => !/\s/.test(ch)).length || 1;
+        for (const ch of testo) {
+          if (/\s/.test(ch)) continue;
+          const nc = normAllineamento(ch);
+          const t = r.t + (q / ns) * tot;
+          for (let k = 0; k < nc.length; k++) src.push({ c: nc[k], t });
+          q++;
+        }
+      }
+    }
+    if (src.length < 12) return null;
+
+    /* --- 2. destinazione: il testo da rete, riga per riga --- */
+    const righeWeb = String(testoWeb).split(/\r?\n/);
+    const dst = [];                       // {c, orig, riga}
+    righeWeb.forEach((r, ri) => {
+      for (const ch of String(r)) {
+        const nc = normAllineamento(ch);
+        if (!nc) continue;
+        for (let k = 0; k < nc.length; k++) dst.push({ c: nc[k], orig: ch, riga: ri });
+      }
+    });
+    if (dst.length < 12) return null;
+    /* testi lunghissimi: meglio non rischiare (matrice LCS enorme) */
+    if (dst.length > 1400 || src.length > 1400) return null;
+
+    /* --- 3. LCS: accoppia i caratteri uguali in ordine --- */
+    const n = dst.length, m = src.length, W = m + 1;
+    const dp = new Int32Array((n + 1) * W);
+    for (let i = n - 1; i >= 0; i--) {
+      const rigaI = i * W, rigaSucc = (i + 1) * W;
+      for (let j = m - 1; j >= 0; j--) {
+        dp[rigaI + j] = (dst[i].c === src[j].c)
+          ? dp[rigaSucc + j + 1] + 1
+          : Math.max(dp[rigaSucc + j], dp[rigaI + j + 1]);
+      }
+    }
+    const tempi = new Float64Array(n).fill(NaN);
+    let i = 0, j = 0, coppiati = 0;
+    while (i < n && j < m) {
+      if (dst[i].c === src[j].c) { tempi[i] = src[j].t; coppiati++; i++; j++; }
+      else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) i++;
+      else j++;
+    }
+    if (coppiati / n < 0.5) return null;          // testo troppo diverso
+
+    /* --- 4. i buchi prendono il tempo interpolato tra i vicini --- */
+    let a = -1;
+    for (let k = 0; k < n; k++) {
+      if (!isNaN(tempi[k])) { a = k; continue; }
+      let b = k;
+      while (b < n && isNaN(tempi[b])) b++;
+      const ta = a >= 0 ? tempi[a] : (b < n ? tempi[b] : 0);
+      const tb = b < n ? tempi[b] : ta;
+      const span = (b - a) > 0 ? (b - a) : 1;
+      for (let q = k; q < b; q++) tempi[q] = ta + (tb - ta) * ((q - a) / span);
+      k = b;
+    }
+
+    /* --- 5. ricostruisce le righe con testo giusto e tempi giusti --- */
+    const out = [];
+    for (let ri = 0; ri < righeWeb.length; ri++) {
+      const testo = String(righeWeb[ri]).trim();
+      if (!testo) continue;
+      const mie = [];
+      for (let k = 0; k < n; k++) if (dst[k].riga === ri) mie.push(k);
+      if (mie.length < 2) continue;                       // riga senza tempo
+      const copertura = mie.filter(k => !isNaN(tempi[k])).length / mie.length;
+      if (copertura < 0.55) continue;                     // riga estranea
+      const t0 = tempi[mie[0]];
+      const chars = [];
+      let p = 0;
+      for (const ch of testo) {
+        const nc = normAllineamento(ch);
+        const t = mie[p] != null && !isNaN(tempi[mie[p]])
+          ? tempi[mie[p]]
+          : (chars.length ? chars[chars.length - 1].t : t0);
+        chars.push({ t, text: ch });
+        if (nc) p++;
+      }
+      if (chars.length) out.push({ time: t0, text: testo, chars });
+    }
+    if (out.length < 3) return null;
+    return out;
+  }
+
   /* una riga è "fusa" se ha parole lunghissime o pochi spazi per la lunghezza */
   function testoFuso(s) {
     const t = String(s || '');
@@ -702,7 +838,7 @@ già più però perciò così qua quì lì là sù giù città virtù
     return new Uint8Array([...header, ...trkHead, ...trk]);
   }
 
-  return { parse, buildKar, riempiSpazi, unisciParole, caricaDizionario };
+  return { parse, buildKar, riempiSpazi, unisciParole, caricaDizionario, allineaLyrics, normAllineamento };
 })();
 
 
