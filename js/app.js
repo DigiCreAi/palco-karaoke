@@ -1667,7 +1667,7 @@
          e poi si va avanti con il testo del file */
       const pulito = await Promise.race([
         fetchLyrics(artist, title),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 7000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000)),
       ]);
       testo = pulisciTestoWeb(pulito, title, artist) || null;
       if (testo && testo.split('\n').length < 3) testo = null;
@@ -1973,6 +1973,9 @@
     // ma i tempi dei caratteri vengono presi dai chunk KAR originali: così le
     // parole si colorano seguendo le note (e si fermano sulle note lunghe)
     // invece di scorrere a tempo uniforme per tutta la riga.
+    /* le righe originali del file (con i chunk-sillaba e i loro tempi) restano
+       la base dell'allineamento col testo da rete */
+    const righeOriginali = parsed.lyrics || [];
     const righe = (b.testo || []).filter(r => r.x).map(r => ({
       t: r.t, x: MIDI.unisciParole ? MIDI.unisciParole(r.x) : r.x,
     }));
@@ -2013,7 +2016,7 @@
     try {
       const testoWeb = await testoWebP;
       if (testoWeb) {
-        const allineato = MIDI.allineaLyrics(parsed.lyrics, testoWeb);
+        const allineato = MIDI.allineaLyrics(righeOriginali, testoWeb);
         if (allineato && allineato.length >= 3) {
           lines = allineato.map(l => ({ time: l.time, text: l.text, chars: l.chars || null }));
           toast('Testo sincronizzato da rete', 2600);
