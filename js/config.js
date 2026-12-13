@@ -9,6 +9,6 @@ window.PALCO_SUPABASE = {
   key: 'sb_publishable_hgWGZhTKgg0wR1_bP-Ku-w_Evzg0_9R',
   // App ID del ricevitore Chromecast (Custom Receiver, cast.html).
   // Vuoto = nessuno: il pulsante Chromecast mostra il link della TV.
-  castAppId: '',
+  castAppId: '23E35951',
 };
-window.PALCO_CAST_APP_ID = '';
+window.PALCO_CAST_APP_ID = '23E35951';

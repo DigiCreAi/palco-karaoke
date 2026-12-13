@@ -295,6 +295,71 @@ const SF2 = (() => {
       this._timeout = null;
       this._bellCache = null;
       this._bg = null;
+
+      /* mix della band: moltiplicatore per canale (1 = normale) */
+      this.mix = 'banda';
+      this._chMul = new Array(16).fill(1);
+      this.cc = [];
+      this._ccByCh = Array.from({ length: 16 }, () => []);
+      this._chMelodia = -1;
+    }
+
+    /* valore di un controllo (7 volume, 10 pan, 11 espressione) del canale
+       in un dato istante: l'ultimo valore inviato prima di quel tempo */
+    _ccAt(ch, t, cc) {
+      const a = this._ccByCh[ch];
+      if (!a || !a.length) return null;
+      /* i controlli sono pochi: una scansione a ritroso basta (e tiene conto
+         del fatto che 7, 10 e 11 sono intervallati) */
+      let val = null;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i].t > t) break;
+        if (a[i].cc === cc) val = a[i].val;
+      }
+      return val;
+    }
+
+    /* -------- mix strumenti --------
+       banda      = tutti i canali con i volumi del brano
+       leggero    = batteria e basso contenuti, melodia in evidenza
+       senzaBatt  = toglie la batteria (canale 10)
+       soloMelodia= tiene solo il canale che porta la melodia
+       I valori sono moltiplicatori: 0 = muto. */
+    setMix(nome, melodiaCh) {
+      this.mix = nome;
+      const m = new Array(16).fill(1);
+      if (nome === 'leggero') {
+        m[9] = 0.55;
+        for (let c = 0; c < 16; c++) {
+          const p = this._progAt(c, 0).prog;
+          if (p === 33 || p === 34 || p === 35 || p === 36 || p === 37 || p === 38 || p === 39) m[c] = 0.8;
+        }
+      } else if (nome === 'senzaBatt') {
+        m[9] = 0;
+      } else if (nome === 'soloMelodia') {
+        const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
+        for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
+      }
+      this._chMul = m;
+      return nome;
+    }
+
+    /* quale canale porta la melodia: quello che, in media, ha la nota
+       più alta mentre suona (la stessa regola usata per la guida melodica) */
+    trovaMelodia(notes) {
+      if (!notes || !notes.length) return -1;
+      const buck = new Map();
+      for (const n of notes) {
+        const k = Math.round(n.t * 8);
+        const cur = buck.get(k);
+        if (!cur || n.midi > cur.midi) buck.set(k, { midi: n.midi, ch: n.ch });
+      }
+      const punti = new Array(16).fill(0);
+      for (const v of buck.values()) if (v.ch !== 9) punti[v.ch] += 1;
+      let best = -1, bv = 0;
+      for (let c = 0; c < 16; c++) if (punti[c] > bv) { bv = punti[c]; best = c; }
+      this._chMelodia = best;
+      return best;
     }
 
     /* carica il SoundFont (una sola volta) */
@@ -338,6 +403,14 @@ const SF2 = (() => {
         if (pc.ch >= 0 && pc.ch < 16) this._progByCh[pc.ch].push(pc);
       }
       for (const a of this._progByCh) a.sort((x, y) => x.t - y.t);
+      /* volume / pan / espressione del brano */
+      this.cc = parsed.cc || [];
+      this._ccByCh = Array.from({ length: 16 }, () => []);
+      for (const e of this.cc) {
+        if (e.ch >= 0 && e.ch < 16) this._ccByCh[e.ch].push(e);
+      }
+      for (const a of this._ccByCh) a.sort((x, y) => x.t - y.t);
+      this.trovaMelodia(this.notes);
       this.duration = parsed.duration || 0;
       if (this.notes.length) {
         let m = 0;
@@ -567,6 +640,16 @@ const SF2 = (() => {
         else if (p === 41 || p === 42 || p === 55) zone = 0.78; // archi
       }
       let peak = Math.max(0.0005, velGain * attGain * 0.78 * zone);
+      /* volume ed espressione del canale (CC7 / CC11) e il «mix» scelto
+         dall'utente: è questo che dipinge l'equilibrio della band, non i
+         soli velocity delle note. */
+      const mixCh = this._chMul[n.ch] != null ? this._chMul[n.ch] : 1;
+      const ccV = this._ccAt(n.ch, n.t, 7);
+      const ccE = this._ccAt(n.ch, n.t, 11);
+      /* 100 è il valore «normale» del GM: il moltiplicatore è 1 lì */
+      const volCh = Math.pow(Math.max(0, (ccV == null ? 100 : ccV) / 100), 1.1)
+        * Math.pow(Math.max(0, (ccE == null ? 127 : ccE) / 127), 0.6);
+      peak *= mixCh * volCh;
       let rel2 = Math.max(0.06, rel);
       /* chitarra elettrica: coda più breve (il rumore non trascina) e
          picco appena contenuto, così il fruscio si sente molto meno
@@ -644,8 +727,11 @@ const SF2 = (() => {
 
       if (ctx.createStereoPanner) {
         const pan = ctx.createStereoPanner();
-        const p = (z[16] != null) ? Math.max(-500, Math.min(500, z[16])) / 500 : 0;
-        pan.pan.value = p;
+        const pz = (z[16] != null) ? Math.max(-500, Math.min(500, z[16])) / 500 : 0;
+        /* CC10 del brano (0 = sinistra, 64 = centro, 127 = destra) */
+        const pc = this._ccAt(n.ch, n.t, 10);
+        const pm = (pc == null ? 64 : pc) / 127 - 0.5;
+        pan.pan.value = Math.max(-1, Math.min(1, pz + pm * 0.9));
         g.connect(pan);
         pan.connect(this.bus);
         nodes.push(pan);

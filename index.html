@@ -739,7 +739,14 @@ document.addEventListener("DOMContentLoaded",function(){
           <option value="soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB)</option>
           <option value="soundfont/TimGM6mb.sf2">TimGM6mb · leggero (5,7 MB)</option>
         </select>
-        <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano.</p>
+        <label class="slider-label" for="ctl-mix">Strumenti in play</label>
+        <select id="ctl-mix" class="text-input">
+          <option value="banda">Banda intera</option>
+          <option value="leggero">Leggero (batteria contenuta)</option>
+          <option value="senzaBatt">Senza batteria</option>
+          <option value="soloMelodia">Solo melodia</option>
+        </select>
+        <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano. Con <b>Solo melodia</b> restano solo le note della canzone, senza accompagnamento.</p>
       </div>
 
       <div class="panel-card">
