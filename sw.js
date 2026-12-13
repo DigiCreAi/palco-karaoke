@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-cf-8';
+const CACHE = 'palco-cf-9';
 
 const PICCOLI = [
   'index.html',
@@ -94,8 +94,12 @@ self.addEventListener('fetch', e => {
   let path = '';
   try { path = new URL(e.request.url).pathname; } catch (err) { /* noop */ }
 
-  /* interfaccia e script: prima la rete, cache come riserva */
-  const critico = /(\/index\.html|\/sw\.js|\/js\/|\/css\/|\/manifest\.webmanifest)$/.test(path);
+  /* interfaccia e script: prima la rete, cache come riserva.
+     Attenzione: il `$` nella vecchia riga faceva dipendere il risultato
+     dall'ULTIMA alternativa — così /js/app.js e /css/style.css (che non
+     finiscono con /js/ o /css/) finivano nel ramo «prima la cache» e
+     l'utente restava con la versione vecchia dopo un aggiornamento. */
+  const critico = /(\/index\.html|\/sw\.js|\/js\/|\/css\/|\/manifest\.webmanifest)/.test(path);
   if (critico) {
     e.respondWith(
       fetch(e.request, { cache: 'no-cache' }).then(resp => {
