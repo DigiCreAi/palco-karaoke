@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v39';
+  const VERSIONE = 'v40';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -762,18 +762,31 @@
   }
 
   /* ---------------- loop principale ---------------- */
-  function loop() {
+  function loop(ts) {
     if (!S.playing) return;
-    const t = S.player.currentTime();
-    updateProgressUI(t);
-    updateLyrics(t);
-    updateViz(false);
-    updateVideoFrame();
-    scoreTick(t);
-    tickApplause();
-    // la guida melodica segue il brano anche quando è attiva dal pannello
-    if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     S.raf = requestAnimationFrame(loop);
+    /* V40 — anti-scatti: prima TUTTO girava a 60 fps (testo, progresso,
+       due canvas del visualizzatore, punteggio…) e su telefono/TV il
+       programma si intasava: il brano «andava a scatti». Ora l'interfaccia
+       lavora a 20 Hz (più che sufficienti a occhio) e il visualizzatore
+       si ferma del tutto con la pagina nascosta. */
+    const now = (ts != null) ? ts : performance.now();
+    if (document.hidden) { return; }
+    if (now - (S._lastUi || 0) >= 50) {
+      S._lastUi = now;
+      const t = S.player.currentTime();
+      updateProgressUI(t);
+      updateLyrics(t);
+      updateVideoFrame();
+      scoreTick(t);
+      tickApplause();
+      // la guida melodica segue il brano anche quando è attiva dal pannello
+      if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
+    }
+    if (now - (S._lastViz || 0) >= 70) {
+      S._lastViz = now;
+      updateViz(false);
+    }
   }
 
   /* aggiorna il livello video/CD+G a ogni frame */
@@ -3172,7 +3185,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v39', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v40', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
     /* controllo versione remota: se il sito serve una versione più nuova di

@@ -265,7 +265,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .lyr-slot.current { font-size: var(--cur); font-weight: 900; line-height: 1.06; letter-spacing: -.01em; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
 .lyr-slot.next { font-size: clamp(1.2rem, 2.7vw, 2.1rem); color: rgba(241,245,249,.48); font-weight: 800; }
 .lyr-slot .ph { color: rgba(241,245,249,.28); font-size: 1.2rem; }
-.ch { color: var(--word-unsung, #fff); transition: color .08s linear; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+/* V40 — niente transizione sui caratteri: a ogni sillaba cantata causava
+   un repaint animato, su telefono/TV contribuiva agli scatti */
+.ch { color: var(--word-unsung, #fff); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
 .ch.sung { color: var(--stage-sung); text-shadow: 0 0 18px color-mix(in srgb, var(--stage-sung) 55%, transparent); }
 .ch.now { animation: pulse .55s ease-in-out infinite alternate; }
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.09); } }

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PALCO · Test audio</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#0b1220;color:#e8eef7;
+    font:17px/1.5 system-ui,-apple-system,sans-serif;padding:20px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#9fb3c8;margin:0 0 18px}
+  .card{background:#111c30;border:1px solid #22334d;border-radius:16px;padding:16px;margin:12px 0}
+  .k{color:#8fb3e8;font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+  button{background:#1D4ED8;color:#fff;border:0;border-radius:14px;padding:13px 20px;
+    font-size:16px;font-weight:800;cursor:pointer;margin:6px 6px 2px 0}
+  button:active{background:#1e40af}
+  .esito{font-weight:800;margin-top:10px;font-size:19px;min-height:26px}
+  .ok{color:#4ade80} .bad{color:#f87171} .neutro{color:#fbbf24}
+  .note{color:#9fb3c8;font-size:14px;margin-top:6px}
+  #mon{font-size:15px;line-height:1.7}
+  b{color:#fff}
+</style>
+</head>
+<body>
+<h1>🎤 PALCO · Test audio</h1>
+<p class="sub">Quattro prove brevi: dicono ESATTAMENTE dove nasce il disturbo.
+  Ascolta sempre dall'altoparlante o dalle cuffie <b>cable</b> (Bluetooth spento) e riprova poi col Bluetooth: confronta!</p>
+
+<div class="card">
+  <div class="k">Test 1 · Tono puro (3 secondi)</div>
+  <button onclick="t1()">▶ Avvia tono 440 Hz</button>
+  <div class="esito" id="e1">—</div>
+  <div class="note">Un semplice fischio generato dal telefono. Se senti scatti QUI, il problema è l'uscita audio (spesso il Bluetooth o la TV), non il karaoke.</div>
+</div>
+
+<div class="card">
+  <div class="k">Test 2 · Brano già pronto (3 secondi)</div>
+  <button onclick="t2()">▶ Avvia brano precaricato</button>
+  <div class="esito" id="e2">—</div>
+  <div class="note">Un suono ondulato generato e caricato in anticipo. Se scatta QUI ma il Test 1 no, il problema è la riproduzione audio del dispositivo.</div>
+</div>
+
+<div class="card">
+  <div class="k">Test 3 · Catena del karaoke (3 secondi)</div>
+  <button onclick="t3()">▶ Avvia catena completa</button>
+  <div class="esito" id="e3">—</div>
+  <div class="note">Lo stesso tono fatto passare per i filtri/effetti del karaoke (riverbero, coro, equalizzatore). Se scatta QUI ma i Test 1-2 no, la colpa è di un effetto del karaoke e lo sistemo.</div>
+</div>
+
+<div class="card">
+  <div class="k">Test 4 · Motore karaoke vero (12 secondi, SENZA interfaccia)</div>
+  <button onclick="t4()">▶ Avvia note vere con il banco strumenti</button>
+  <div class="esito" id="e4">—</div>
+  <div class="note">Le vere note del karaoke (banco TimGM leggero) senza testo, senza punteggi, senza grafica.
+    Se scatta QUI → la colpa è del motore di sintesi (e lo sistemo).
+    Se è LISCIO → il motore va benissimo e la colpa è dell'interfaccia del karaoke durante il brano.</div>
+</div>
+
+<div class="card">
+  <div class="k">Monitor continuo · scatti rilevati</div>
+  <div id="mon" class="neutro">
+    Interruzioni dell'audio rilevate: <b id="drop">0</b><br>
+    Ritardi del programma (&gt;60 ms): <b id="lag">0</b> — ultimo: <b id="lastlag">—</b><br>
+    Frequenza audio: <b id="sr">—</b> — latenza: <b id="lat">—</b><br>
+    Uscita audio: <b id="dev">—</b>
+  </div>
+  <div class="note">Parte da solo. Le «interruzioni» sono casi in cui il telefono non è riuscito a mandare audio in tempo reale: è il numero che conta.</div>
+</div>
+
+<script src="js/sf2.js"></script>
+<script>
+'use strict';
+let ctx = null, monAttivo = false, drop = 0, lag = 0;
+
+function ensureCtx() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC({ latencyHint: 'interactive' });
+    document.getElementById('sr').textContent = ctx.sampleRate + ' Hz';
+    document.getElementById('lat').textContent =
+      (ctx.baseLatency != null ? (ctx.baseLatency * 1000).toFixed(0) + ' ms' : 'n/d');
+    avviaMonitor();
+    aggiornaDevices();
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+async function aggiornaDevices() {
+  try {
+    const ds = await navigator.mediaDevices.enumerateDevices();
+    const out = ds.filter(d => d.kind === 'audiooutput');
+    const txt = out.map(d => d.label || '(uscita)').join(' · ') || '(non elencate)';
+    const bt = /bluetooth|a2dp|bt|airpod|cuffie|auricol/i.test(txt);
+    const el = document.getElementById('dev');
+    el.textContent = txt;
+    el.className = bt ? 'bad' : 'ok';
+    if (bt) el.textContent += '  ⚠️ BLUETOOTH RILEVATO — riprova con Bluetooth SPENTO';
+  } catch (e) {}
+}
+
+/* monitor: un nodo "spia" misura se l'audio viene consegnato in ritardo */
+function avviaMonitor() {
+  if (monAttivo) return;
+  monAttivo = true;
+  try {
+    const spia = ctx.createScriptProcessor ? ctx.createScriptProcessor(256, 1, 1) : null;
+    if (!spia) return;
+    let ultimo = ctx.currentTime;
+    spia.onaudioprocess = (ev) => {
+      const t = ctx.currentTime;
+      const dt = t - ultimo;
+      ultimo = t;
+      if (dt > 0.06) {          // 60 ms senza callback = un'interruzione
+        drop++;
+        document.getElementById('drop').textContent = drop;
+        document.getElementById('drop').className = drop > 0 ? 'bad' : 'ok';
+      }
+    };
+    const g = ctx.createGain(); g.gain.value = 0;   // in silenzio, solo spia
+    spia.connect(g); g.connect(ctx.destination);
+    window.__spia = spia;
+  } catch (e) {}
+}
+
+/* jitter del programma (main thread) */
+setInterval(() => {
+  const t0 = performance.now();
+  setTimeout(() => {
+    const d = performance.now() - t0 - 25;
+    if (d > 60) {
+      lag++;
+      document.getElementById('lag').textContent = lag;
+      document.getElementById('lastlag').textContent = Math.round(d) + ' ms';
+      document.getElementById('lastlag').className = 'bad';
+    }
+  }, 25);
+}, 250);
+
+function esito(id, testo, ok) {
+  const el = document.getElementById(id);
+  el.textContent = testo;
+  el.className = 'esito ' + (ok ? 'ok' : 'bad');
+}
+
+/* ---- Test 1: tono puro ---- */
+function t1() {
+  const c = ensureCtx();
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 440;
+  g.gain.value = 0.15;
+  o.connect(g); g.connect(c.destination);
+  o.start();
+  esito('e1', 'In ascolto… senti scatti?', true);
+  setTimeout(() => {
+    try { g.gain.setTargetAtTime(0, c.currentTime, 0.05); o.stop(c.currentTime + 0.3); } catch (e) {}
+    esito('e1', 'Fatto. Se era LISCIO → il telefono sa mandare audio pulito.', true);
+  }, 3000);
+}
+
+/* ---- Test 2: buffer precaricato ---- */
+function t2() {
+  const c = ensureCtx();
+  const n = Math.floor(c.sampleRate * 3);
+  const buf = c.createBuffer(1, n, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) {
+    d[i] = 0.15 * Math.sin(2 * Math.PI * 220 * i / c.sampleRate) *
+           (0.6 + 0.4 * Math.sin(2 * Math.PI * 2 * i / c.sampleRate));
+  }
+  const s = c.createBufferSource();
+  s.buffer = buf;
+  s.connect(c.destination);
+  s.start();
+  esito('e2', 'In ascolto… senti scatti?', true);
+  setTimeout(() => esito('e2', 'Fatto. LISCIO anche qui? Bene: l\'audio di base va benissimo.', true), 3100);
+}
+
+/* ---- Test 3: catena effetti del karaoke ---- */
+function t3() {
+  const c = ensureCtx();
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 330;
+  g.gain.value = 0.12;
+  /* stessa topologia della catena del karaoke: filtro → riverbero pettine → coro → tono */
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.5;
+  const ap = c.createBiquadFilter(); ap.type = 'highpass'; ap.frequency.value = 120;
+  const dly = c.createDelay(0.05); dly.delayTime.value = 0.025;
+  const fb = c.createGain(); fb.gain.value = 0.72;
+  const wet = c.createGain(); wet.gain.value = 0.45;
+  const dry = c.createGain(); dry.gain.value = 1;
+  o.connect(g);
+  g.connect(lp); lp.connect(ap);
+  ap.connect(dry); dry.connect(c.destination);
+  ap.connect(dly); dly.connect(fb); fb.connect(dly);
+  dly.connect(wet); wet.connect(c.destination);
+  /* coro: delay modulato leggero */
+  const cd = c.createDelay(0.08); cd.delayTime.value = 0.025;
+  const lfo = c.createOscillator(); lfo.frequency.value = 0.9;
+  const lg = c.createGain(); lg.gain.value = 0.001;
+  lfo.connect(lg); lg.connect(cd.delayTime); lfo.start();
+  const cg = c.createGain(); cg.gain.value = 0.5;
+  ap.connect(cd); cd.connect(cg); cg.connect(c.destination);
+  o.start();
+  esito('e3', 'In ascolto… senti scatti?', true);
+  setTimeout(() => {
+    try {
+      g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+      o.stop(c.currentTime + 0.4); lfo.stop(c.currentTime + 0.4);
+    } catch (e) {}
+    esito('e3', 'Fatto. LISCIO? Allora gli effetti sono puliti.', true);
+  }, 3000);
+}
+
+/* ---- Test 4: il vero motore SF2, senza interfaccia ---- */
+async function t4() {
+  try {
+    const c = ensureCtx();
+    esito('e4', 'Carico il banco strumenti…', true);
+    /* 12 note vere in sequenza + 2 note basse, come in un brano */
+    const notes = [];
+    const scala = [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 64];
+    for (let i = 0; i < scala.length; i++) {
+      notes.push({ t: i * 0.8, dur: 0.7, midi: scala[i], vel: 100, ch: 0, off: i * 0.8 + 0.7 });
+    }
+    notes.push({ t: 2.4, dur: 1.2, midi: 48, vel: 90, ch: 0, off: 3.6 });
+    notes.push({ t: 6.4, dur: 1.2, midi: 55, vel: 90, ch: 0, off: 7.6 });
+    const brano = { notes: notes, progChanges: [], duration: 11 };
+    const p = new SF2.Sf2Player(c);
+    await p.ensureReady('soundfont/TimGM6mb.sf2', brano);
+    if (p.out) p.out.connect(c.destination);
+    p.load(brano);
+    await p.play(0);
+    esito('e4', 'In ascolto (12 s)… senti scatti?', true);
+    setTimeout(() => {
+      try { p.stop(); } catch (e) {}
+      esito('e4', 'Fatto. LISCIO → il motore è pulito, guarda l\'interfaccia. SCATTI → è il motore.', true);
+    }, 12000);
+  } catch (e) {
+    esito('e4', 'Errore: ' + e.message, false);
+  }
+}
+</script>
+</body>
+</html>
