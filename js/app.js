@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v41';
+  const VERSIONE = 'v42';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -250,7 +250,7 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC();
+      S.ctx = new AC({ latencyHint: 'playback' });
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -699,6 +699,11 @@
         const eqd = S.eq || (S.eq = {});
         const eq = eqd.preset || 'piatto';
         S.player.applyEq(eq);
+        /* v42 — evidenzia il pulsante del preset attivo (prima nessuno era marcato) */
+        try {
+          document.querySelectorAll('#eq-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.eq === eq));
+          const st = document.getElementById('eq-stato'); if (st) st.textContent = 'Preset attivo: ' + eq;
+        } catch (e) {}
         /* valori predefiniti «puliti»: nessun taglio (il banco GM e il file
            MIDI sono già bilanciati). Il pannello Suono può cambiarli. */
         const hp = (typeof eqd.hp === 'number') ? eqd.hp : 20;
@@ -783,7 +788,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= 70) {
+    if (now - (S._lastViz || 0) >= 100) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -3188,7 +3193,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v41', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v42', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
     /* controllo versione remota: se il sito serve una versione più nuova di

@@ -521,6 +521,7 @@
 
   /* ---------------- EQ / SUONO ---------------- */
   function setEqPreset(nome, silenzioso) {
+    try { const st = document.getElementById('eq-stato'); if (st) st.textContent = 'Preset attivo: ' + (nome || 'piatto'); } catch (e) {}
     const api = A();
     const S = api && api.S;
     if (S && S.player && S.player.applyEq) S.player.applyEq(nome);
@@ -718,6 +719,12 @@
       else if (SERATA.coda.length) serataStart();
     });
 
+    /* v42 — icona Chromecast sul palco: fa come il pulsante TV in alto */
+    {
+      const cm = document.getElementById('btn-cast-mini');
+      const cb = document.getElementById('btn-cast');
+      if (cm && cb) cm.addEventListener('click', () => cb.click());
+    }
     /* EQ */
     document.querySelectorAll('#eq-presets .btn').forEach(b => {
       b.addEventListener('click', () => setEqPreset(b.dataset.eq || 'piatto'));
