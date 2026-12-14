@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v33';
+  const VERSIONE = 'v34';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -1029,7 +1029,22 @@
       if (slotP) { const pr = slotP.getBoundingClientRect(); if (pr.height && pr.top < br.top + 4) ok = false; }
       if (slotN) { const nr = slotN.getBoundingClientRect(); if (nr.height && nr.bottom > br.bottom - 4) ok = false; }
       const cap = (box.clientHeight > box.clientWidth * 1.15) ? 4 : 3;   // in verticale una riga in più
-      return { ok: ok && nl <= cap, nl };
+      /* nessuna parola può uscire dal palco: le parole sono «a blocco» (.word
+         non va a capo), quindi se la parola più larga supera lo spazio il
+         verso verrebbe tagliato ai lati — si riduce finché ci sta tutta */
+      let wmax = 0;
+      const words = cur.querySelectorAll('.word');
+      if (words.length) {
+        for (const w of words) {
+          const ww = w.getBoundingClientRect().width;
+          if (ww > wmax) wmax = ww;
+        }
+      } else wmax = cur.scrollWidth;
+      /* il riquadro .lyrics ha un margine interno (padding): lo spazio utile
+         per il testo è la larghezza del verso stesso (cur.clientWidth) */
+      const avail = cur.clientWidth || (box.clientWidth - 39);
+      const fitsW = wmax <= avail - 1;
+      return { ok: ok && nl <= cap && fitsW, nl, fitsW };
     };
     /* ricerca binaria: la dimensione più grande che sta in 3 righe dentro il palco */
     let lo = MIN, hi = MAX, best = MIN;
@@ -2651,6 +2666,86 @@
     document.querySelectorAll('#temi-grid .tema-btn').forEach(b => b.classList.toggle('on', b.dataset.tema === t));
   }
 
+  /* ---------- carattere del palco (v34) ----------
+     L'utente sceglie il font del verso corrente: l'impostazione si salva in
+     locale e vale subito. Le famiglie sono incluse nell'app (OFL 1.1).
+     Dopo il cambio si rimisura il testo (fitCurrentFont) perché le lettere
+     piene occupano più spazio. */
+  const FONT_PALCO = {
+    system:  { n: 'Predefinito',   fam: '' },
+    baloo:   { n: 'Baloo 2',       fam: 'Palco Baloo 2' },
+    fredoka: { n: 'Fredoka',       fam: 'Palco Fredoka' },
+    bungee:  { n: 'Bungee',        fam: 'Palco Bungee' },
+    titan:   { n: 'Titan One',     fam: 'Palco Titan One' },
+    archivo: { n: 'Archivo Black', fam: 'Palco Archivo Black' },
+    lilita:  { n: 'Lilita One',    fam: 'Palco Lilita One' },
+  };
+  function fontPalcoCorrente() {
+    const f = document.documentElement.getAttribute('data-stagefont');
+    return FONT_PALCO[f] ? f : 'system';
+  }
+  function setFontPalco(nome, silenzio) {
+    if (!FONT_PALCO[nome]) nome = 'system';
+    if (nome === 'system') document.documentElement.removeAttribute('data-stagefont');
+    else document.documentElement.setAttribute('data-stagefont', nome);
+    try { localStorage.setItem('palco-stagefont', nome); } catch (e) {}
+    segnaFontAttivo();
+    const fam = FONT_PALCO[nome].fam;
+    if (fam && document.fonts && document.fonts.load) {
+      try {
+        document.fonts.load('900 48px "' + fam + '"', 'E guardo il mondo da un oblò').then(() => {
+          FIT.last = 0;
+          fitCurrentFontSoon();
+        }).catch(() => { FIT.last = 0; fitCurrentFontSoon(); });
+      } catch (e) { FIT.last = 0; fitCurrentFontSoon(); }
+    } else { FIT.last = 0; fitCurrentFontSoon(); }
+    if (!silenzio) toast('Carattere del palco: ' + FONT_PALCO[nome].n, 1500);
+  }
+  function segnaFontAttivo() {
+    const f = fontPalcoCorrente();
+    document.querySelectorAll('#font-grid .font-btn').forEach(b => {
+      const on = b.dataset.font === f;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function apriFont() {
+    const grid = $('font-grid');
+    if (grid && !grid.dataset.pronto) {
+      grid.innerHTML = '';
+      Object.keys(FONT_PALCO).forEach(nome => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'font-btn';
+        b.dataset.font = nome;
+        b.innerHTML = '<span class="fb-box"><span class="fb-camp">Perché no?</span></span>' +
+                      '<span class="fb-nome">' + FONT_PALCO[nome].n + '</span>';
+        b.addEventListener('click', () => setFontPalco(nome));
+        grid.appendChild(b);
+      });
+      grid.dataset.pronto = '1';
+    }
+    segnaFontAttivo();
+    const m = $('modal-font');
+    if (m) m.classList.add('show');
+  }
+  function chiudiFont() {
+    const m = $('modal-font');
+    if (m) m.classList.remove('show');
+  }
+  /* il font scelto sopravvive al ricaricamento: si riapplica all'avvio */
+  function ripristinaFontPalco() {
+    let f = 'system';
+    try { f = localStorage.getItem('palco-stagefont') || 'system'; } catch (e) {}
+    if (!FONT_PALCO[f]) f = 'system';
+    if (f === 'system') document.documentElement.removeAttribute('data-stagefont');
+    else document.documentElement.setAttribute('data-stagefont', f);
+    segnaFontAttivo();
+    if (f !== 'system' && document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { FIT.last = 0; fitCurrentFontSoon(); }).catch(() => {});
+    }
+  }
+
   function bind() {
     /* home */
     $('btn-pick-audio').onclick = () => $('file-audio').click();
@@ -2860,6 +2955,13 @@
     const themeBtns = [$('btn-theme'), $('btn-theme2')].filter(Boolean);
     themeBtns.forEach(b => b.onclick = toggleTheme);
     const bt = $('btn-temi');
+    const bf = $('mn-font');
+    if (bf) bf.onclick = apriFont;   /* il menù lo chiude nav.js, come per «Temi» */
+    const bfc = $('btn-font-chiudi');
+    if (bfc) bfc.onclick = chiudiFont;
+    const mf = $('modal-font');
+    if (mf) mf.addEventListener('click', e => { if (e.target === mf) chiudiFont(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiFont(); });
     if (bt) bt.onclick = apriTemi;
     const btc = $('btn-temi-chiudi');
     if (btc) btc.onclick = () => $('modal-temi').classList.remove('show');
@@ -3038,6 +3140,7 @@
     renderPending();
     buildRecent();
     showScreen('home');
+    ripristinaFontPalco();
     // dizionario esteso in background (migliora la divisione in parole)
     try { MIDI.caricaDizionario('data/dizionario.txt').then(ok => { if (ok) console.log('dizionario esteso caricato'); }).catch(() => {}); } catch (e) {}
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
@@ -3046,7 +3149,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v27', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v34', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
@@ -3132,6 +3235,7 @@
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
     fitCurrentFont, fitCurrentFontSoon,
     apriTemi, aggiornaApp, VERSIONE,
+    apriFont, chiudiFont, setFontPalco, fontPalcoCorrente, FONT_PALCO,
     /* telecomando TV */
     togglePlay, seekVideo, setKey, setRate, playerState,
     setTema, temaCorrente, TEMI,

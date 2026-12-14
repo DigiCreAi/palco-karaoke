@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-gh-13';
+const CACHE = 'palco-gh-14';
 
 const PICCOLI = [
   'index.html',
@@ -39,6 +39,19 @@ const PICCOLI = [
   'data/dizionario.txt',
   'manifest.webmanifest',
   'icon.svg',
+  /* caratteri del palco (OFL) — scelta dell'utente */
+  'fonts/stage/baloo2-latin.woff2',
+  'fonts/stage/baloo2-latin-ext.woff2',
+  'fonts/stage/fredoka-latin.woff2',
+  'fonts/stage/fredoka-latin-ext.woff2',
+  'fonts/stage/bungee-latin.woff2',
+  'fonts/stage/bungee-latin-ext.woff2',
+  'fonts/stage/titan-latin.woff2',
+  'fonts/stage/titan-latin-ext.woff2',
+  'fonts/stage/archivo-latin.woff2',
+  'fonts/stage/archivo-latin-ext.woff2',
+  'fonts/stage/lilita-latin.woff2',
+  'fonts/stage/lilita-latin-ext.woff2',
   'basi-extra/balalaika-magica.mid',
   'basi-extra/bambu-balla.mid',
   'basi-extra/benediro-il-signore.mid',

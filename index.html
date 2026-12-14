@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#EEF3FA">
 <meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
 <title>PALCO — Karaoke Studio · DigiCreAi</title>
-<script>/* tema chiaro/scuro: applicato prima del disegno per evitare sfarfallii */
-(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+<script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
+(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
+try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <script>/* avviso solo in sviluppo: non blocca nulla */
@@ -58,7 +59,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </header>
 
   <div class="hero">
-    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v33</span></b></div>
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v34</span></b></div>
     <h1>Canta come un professionista.</h1>
     <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
        tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
@@ -906,7 +907,8 @@ document.addEventListener("DOMContentLoaded",function(){
         <div class="row-flex">
           <button id="mn-serata" class="btn small">Serata / coda</button>
           <button id="mn-temi" class="btn small">Temi</button>
-          <button id="mn-agg" class="btn small">Aggiorna · v33</button>
+          <button id="mn-font" class="btn small">Carattere palco</button>
+          <button id="mn-agg" class="btn small">Aggiorna · v34</button>
         </div>
       </div>
     </div>
@@ -1071,6 +1073,20 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="temi-grid" id="temi-grid"></div>
     <div class="modal-actions">
       <button id="btn-temi-chiudi" class="btn primary">Fatto</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODALE CARATTERE DEL PALCO ============ -->
+<div id="modal-font" class="modal" role="dialog" aria-modal="true" aria-labelledby="font-titolo">
+  <div class="modal-card font-card">
+    <h2 id="font-titolo">Carattere del palco</h2>
+    <p class="font-intro">Il carattere vale per il verso in evidenza. Precedente e successivo restano come prima.</p>
+    <div class="font-frase" id="font-frase" aria-hidden="true"><span class="ff-grad">E guardo il mondo</span> da un oblò</div>
+    <div class="font-grid" id="font-grid"></div>
+    <span class="font-lic">Font inclusi nell&#39;app · licenza SIL Open Font License 1.1 · funzionano senza internet</span>
+    <div class="modal-actions" style="margin-top:14px">
+      <button id="btn-font-chiudi" class="btn primary">Fatto</button>
     </div>
   </div>
 </div>

@@ -241,6 +241,12 @@
       const api = window.PALCO;
       if (api && api.apriTemi) api.apriTemi();
     });
+    const mf2 = $('mn-font');
+    if (mf2) mf2.addEventListener('click', () => {
+      chiudiMenu();
+      const api = window.PALCO;
+      if (api && api.apriFont) api.apriFont();
+    });
     const ma = $('mn-agg');
     if (ma) ma.addEventListener('click', () => {
       const api = window.PALCO;
@@ -289,7 +295,7 @@
   /* ---------------- avvio ---------------- */
   function avvia() {
     bind();
-    const v = ((window.PALCO && window.PALCO.VERSIONE) || 'v33').replace(/^v/i, 'v');
+    const v = ((window.PALCO && window.PALCO.VERSIONE) || 'v34').replace(/^v/i, 'v');
     const hv = $('hero-vers');
     if (hv) hv.textContent = v;
     const ma = $('mn-agg');
