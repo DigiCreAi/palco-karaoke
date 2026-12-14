@@ -293,13 +293,30 @@
   }
 
   /* ---------------- avvio ---------------- */
+  function aggiornaBadge() {
+    /* V39 fix: prima il fallback era la stringa 'v36' e restava visibile anche
+       quando l'app era già la versione nuova — il badge si aggiorna solo quando
+       window.PALCO è pronto, altrimenti ritenta. */
+    const P = window.PALCO;
+    const hv = $('hero-vers');
+    const ma = $('mn-agg');
+    if (!P || !P.VERSIONE) {
+      if (hv && !hv.dataset.pronto) hv.textContent = '···';
+      return false;
+    }
+    const v = String(P.VERSIONE).replace(/^v/i, 'v');
+    if (hv) { hv.textContent = v; hv.dataset.pronto = '1'; }
+    if (ma) ma.textContent = 'Aggiorna · ' + v;
+    return true;
+  }
   function avvia() {
     bind();
-    const v = ((window.PALCO && window.PALCO.VERSIONE) || 'v36').replace(/^v/i, 'v');
-    const hv = $('hero-vers');
-    if (hv) hv.textContent = v;
-    const ma = $('mn-agg');
-    if (ma) ma.textContent = 'Aggiorna · ' + v;
+    if (!aggiornaBadge()) {
+      let tentativi = 0;
+      const t = setInterval(() => {
+        if (aggiornaBadge() || ++tentativi > 50) clearInterval(t);
+      }, 200);
+    }
     renderModalita();
     const s = (function () {
       try { return JSON.parse(localStorage.getItem('palco-sfida') || 'null'); } catch (e) { return null; }
