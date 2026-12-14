@@ -1135,21 +1135,36 @@ body.fs #sheet { display: none !important; }
 body.fs #screen-player > .player-main { height: 100%; }
 body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 
-/* ---------- duetto: A blu, B rosa, righe «insieme» entrambi i colori ---------- */
+/* ---------- duetto: cantante A blu, cantante B rosa, righe «insieme» con
+   ENTRAMBI i colori sulla stessa parola (sfumatura blu → rosa) ---------- */
 #lyr-current.duetto-a .ch { color: rgba(232,244,255,.92); }
 #lyr-current.duetto-a .ch.sung { color: #38bdf8; text-shadow: 0 0 18px rgba(56,189,248,.65); }
 #lyr-current.duetto-b .ch { color: rgba(255,240,245,.92); }
 #lyr-current.duetto-b .ch.sung { color: #ff7a9c; text-shadow: 0 0 18px rgba(255,122,156,.65); }
-/* riga cantata insieme: parole alterne blu e rosa */
-#lyr-current.together .ch { color: rgba(255,255,255,.85); }
-#lyr-current.together .word .ch { color: rgba(56,189,248,.72); }
-#lyr-current.together .word.alt .ch { color: rgba(255,122,156,.72); }
-#lyr-current.together .word .ch.sung { color: #38bdf8; text-shadow: 0 0 20px rgba(56,189,248,.8); }
-#lyr-current.together .word.alt .ch.sung { color: #ff7a9c; text-shadow: 0 0 20px rgba(255,122,156,.8); }
+/* riga cantata INSIEME: ogni parola porta i due colori (blu a sinistra,
+   rosa a destra) — prima si alternavano le parole, ora la parola è
+   bicolore come chiede il duetto */
+#lyr-current.together .ch { color: transparent; }
+#lyr-current.together .word {
+  background-image: linear-gradient(90deg, var(--duetto-a, #38bdf8) 0%, var(--duetto-b, #ff7a9c) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  opacity: .5;                                  /* non ancora cantata: smorzata */
+  transition: opacity .12s linear, filter .12s linear;
+  font-weight: 800;
+}
+#lyr-current.together .word:has(.ch.sung) {     /* la parola si accende appena parte */
+  opacity: 1;
+  filter: drop-shadow(0 0 10px rgba(120,180,255,.55));
+}
+#lyr-current.together .word .ch.sung { color: transparent; text-shadow: none; }
+/* compatibilità: i browser senza :has() tengono le parole accese */
+@supports not selector(:has(*)) {
+  #lyr-current.together .word { opacity: 1; }
+}
 /* ritornelli cantati insieme: bold e più grande */
 #lyr-current.together { font-size: var(--cur-t); }
-#lyr-current.together .word { font-weight: 800; }
-#lyr-current.together .word .ch { font-weight: 800; text-shadow: 0 0 14px rgba(120,180,255,.35); }
+#lyr-current.together .word .ch { font-weight: 800; }
 #btn-insieme.on { background: linear-gradient(90deg, rgba(56,189,248,.35), rgba(255,122,156,.35)); color: #fff; border-color: transparent; }
 
 /* ---------- modalità gara ---------- */
@@ -1683,16 +1698,21 @@ body.player-mode { background: var(--stage-bg); }
   color: var(--duetto-b);
   text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 65%, transparent);
 }
-#screen-player #lyr-current.together .ch { color: var(--stage-ch); }
-#screen-player #lyr-current.together .word .ch { color: var(--duetto-a-soft); }
-#screen-player #lyr-current.together .word.alt .ch { color: var(--duetto-b-soft); }
-#screen-player #lyr-current.together .word .ch.sung {
-  color: var(--duetto-a);
-  text-shadow: 0 0 20px color-mix(in srgb, var(--duetto-a) 80%, transparent);
+/* riga «insieme» sul palco: parola bicolore (blu → rosa) con i colori del tema */
+#screen-player #lyr-current.together .ch { color: transparent; text-shadow: none; }
+#screen-player #lyr-current.together .word {
+  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-b) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  opacity: .55;
 }
-#screen-player #lyr-current.together .word.alt .ch.sung {
-  color: var(--duetto-b);
-  text-shadow: 0 0 20px color-mix(in srgb, var(--duetto-b) 80%, transparent);
+#screen-player #lyr-current.together .word:has(.ch.sung) {
+  opacity: 1;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--duetto-a) 60%, transparent));
+}
+#screen-player #lyr-current.together .word .ch.sung { color: transparent; text-shadow: none; }
+@supports not selector(:has(*)) {
+  #screen-player #lyr-current.together .word { opacity: 1; }
 }
 
 /* titolo di apertura, conto alla rovescia, feedback */

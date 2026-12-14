@@ -101,7 +101,10 @@ const SF2 = (() => {
       }
     }
 
-    /* preset -> zone (un preset può usare più strumenti, es. batteria) */
+    /* preset -> zone (un preset può usare più strumenti, es. batteria).
+       Come nella specifica SF2, la prima zona di un preset PRIVA di
+       «instrument» è la zona GLOBALE: i suoi generatori valgono per tutte
+       le zone del preset (GeneralUser GS ne fa largo uso). */
     const npg = pgen.length, nbag = pbag.length;
     const presetZones = [];
     const presetMap = new Map();
@@ -109,37 +112,63 @@ const SF2 = (() => {
       const p = presets[i];
       const start = p.bag, end = (i + 1 < presets.length ? presets[i + 1].bag : nbag);
       const zs = [];
+      let globalGens = {};
       for (let z = start; z < end; z++) {
         const gs = pbag[z];
         const ge = (z + 1 < nbag) ? pbag[z + 1] : npg;
         let inst = null, keyLo = 0, keyHi = 127, velLo = 0, velHi = 127;
+        const gens = {};
         for (let g = gs; g < ge; g++) {
           const e = pgen[g];
           if (!e) continue;
           if (e.op === 41) inst = e.amt;
           else if (e.op === 43) { keyLo = e.amt & 0xFF; keyHi = (e.amt >> 8) & 0xFF; }
           else if (e.op === 44) { velLo = e.amt & 0xFF; velHi = (e.amt >> 8) & 0xFF; }
+          else if (e.op === 0 || e.op === 1 || e.op === 2 || e.op === 3 || e.op === 4 || e.op === 12 ||
+                   e.op === 45 || e.op === 50) { /* offset indirizzi: ignorati */ }
+          else gens[e.op] = (gens[e.op] || 0) + e.amt;   // generatore di preset (offset)
         }
-        if (inst != null) zs.push({ inst, keyLo, keyHi, velLo, velHi });
+        if (inst == null) {
+          /* zona globale del preset */
+          if (z === start) globalGens = gens;
+          continue;
+        }
+        const g2 = Object.assign({}, globalGens);
+        for (const k in gens) g2[k] = (g2[k] || 0) + gens[k];
+        zs.push({ inst, keyLo, keyHi, velLo, velHi, gens: g2 });
       }
       presetZones.push(zs);
       if (zs.length && p.name !== 'EOP') presetMap.set(p.bank * 128 + p.prog, presetZones.length - 1);
     }
 
-    /* strumenti -> zone */
+    /* strumenti -> zone. La prima zona senza «sampleID» è la zona GLOBALE
+       dello strumento (SF2): i suoi generatori valgono per tutte le zone. */
     const nig = igen.length, nib = ibag.length;
     const instruments = [];
     for (let i = 0; i < inst.length; i++) {
       const start = inst[i].bag;
       const end = (i + 1 < inst.length ? inst[i + 1].bag : nib);
       const zones = [];
+      let globalZ = null;
       for (let z = start; z < end; z++) {
         const gs = ibag[z];
         const ge = (z + 1 < nib) ? ibag[z + 1] : nig;
-        const gz = {};
+        /* array indicizzato per numero di generatore (SF2): z[54] = loopMode,
+           z[53] = sampleID, z[43]/z[44] = keyRange/velocityRange, … */
+        const gz = new Array(64).fill(null);
         for (let g = gs; g < ge; g++) {
           const e = igen[g];
           if (e) gz[e.op] = e.amt;
+        }
+        if (gz[53] == null) {
+          /* zona globale (solo la prima) */
+          if (z === start) globalZ = gz;
+          continue;
+        }
+        if (globalZ) {
+          for (let k = 0; k < 64; k++) {
+            if (gz[k] == null && globalZ[k] != null) gz[k] = globalZ[k];
+          }
         }
         zones.push(gz);
       }
@@ -153,14 +182,6 @@ const SF2 = (() => {
     };
   }
 
-  /* Chitarre elettriche GM (26-31): i campioni hanno moltissimi
-     soprasuoni e un rilascio lungo che trascina il rumore della
-     distorsione — è il «fruscio» che si sente dagli altoparlanti del
-     telefono. 0 = niente, 1 = riduzione leggera, 2 = forte
-     (overdrive / chitarra distorta). Lo strumento resta: tagliamo
-     solo le frequenze dove c'è il rumore e la sua coda. */
-  const GTR_LIVELLO = { 24: 0, 25: 0, 26: 1, 27: 1, 28: 1, 29: 2, 30: 2, 31: 1 };
-
   /* timecents -> secondi */
   function tcToSec(tc) {
     if (tc == null || tc <= -32768) return 0;
@@ -168,68 +189,123 @@ const SF2 = (() => {
     return Math.max(0.0005, Math.min(20, s));
   }
 
-  /* ---------------- player ---------------- */
+  /* ============================================================
+   * PLAYER
+   * Lo scopo è UNO: il banco GM deve suonare come suona in un
+   * sintetizzatore MIDI vero (FluidSynth/TinySoundFont), non «a modo
+   * suo». Per questo il player segue la specifica SoundFont 2:
+   *
+   *  - volume di una nota = gain * ampiezza * 10^(-attenuazione/200)
+   *    * curva di velocity * CC7(volume) * CC11(espressione);
+   *    niente «compensazioni» inventate per singolo strumento: il
+   *    SoundFont è già bilanciato e i volumi li dà il file MIDI;
+   *  - inviluppo ADSR dell'ampiezza: attack lineare 0→1, hold,
+   *    decadimento esponenziale verso il sustain (mai oltre la nota),
+   *    release esponenziale alla fine della nota;
+   *  - loop dei campioni: si usa quello del SoundFont così com'è
+   *    (i campioni GM hanno loop già corretti). La vecchia «riparazione»
+   *    (dissolvenza dentro il loop) creava un clic a ogni giro ed era
+   *    la causa principale del fruscio/grana che si sentiva;
+   *  - filtro passa-basso di zona (InitialFilterFc/Q);
+   *  - pitch bend (semibraccio ±2 semitoni, RPN 0 per il range),
+   *    sustain (CC64), pan (CC10), riverbero del file (CC91);
+   *  - i generatori del PRESET si sommano a quelli dello strumento
+   *    (regola SF2): senza, per esempio, i piani escono +3 dB più forti
+   *    degli altri strumenti.
+   * ============================================================ */
+  const CC_MAX = 127;
+
   class Sf2Player {
     constructor(ctx) {
       this.ctx = ctx;
-      /* ripara i loop che non chiudono (molti soundfont economici) */
-      this._fixLoops = true;
-      this._loopFixed = 0;
-      this._loopDropped = 0;
       this.out = ctx.createGain();
-      this.out.gain.value = 0.9;
+      this.out.gain.value = 1;
 
-      /* nessun compressore qui: il limite/compaginazione è affidata al
-         limitatore globale dell'app (un solo stadio evita il "pumping"
-         e i fruscii che un doppio compressore introduceva). */
+      /* catena: bus → EQ a due bande (pulsanti del pannello Suono) →
+         filtro «pulisci audio» → uscita del player. Il limiter/master
+         resta quello globale dell'app. */
       this.bus = ctx.createGain();
-      this.bus.gain.value = 0.7;
-      /* pulizia del segnale: taglio dei molli/continua (rumore di fondo,
-         derive di intonazione) e dei soprasuoni generati dal ricampionamento.
-         Filtri dolci, non cambiano il suono: tolgono solo il "grezzo". */
+      this.bus.gain.value = 1;
+
       this.hp = ctx.createBiquadFilter();
       this.hp.type = 'highpass';
-      this.hp.frequency.value = 34;
-      this.hp.Q.value = 0.4;
+      this.hp.frequency.value = 20;
+      this.hp.Q.value = 0.0001;
       this.lp = ctx.createBiquadFilter();
       this.lp.type = 'lowpass';
-      this.lp.frequency.value = 13000;
-      this.lp.Q.value = 0.5;
-      this.bus.connect(this.hp);
-      this.hp.connect(this.lp);
-      this.lp.connect(this.out);
-      this.comp = null;
+      this.lp.frequency.value = 20000;
+      this.lp.Q.value = 0.0001;
 
-      /* EQ a due bande sul bus: stesso percorso di limiter per musica,
-         metronomo e guida, così i preset "Suono" valgono sempre */
       this.low = ctx.createBiquadFilter();
       this.low.type = 'lowshelf';
       this.low.frequency.value = 240;
+      this.low.gain.value = 0;
       this.high = ctx.createBiquadFilter();
       this.high.type = 'highshelf';
       this.high.frequency.value = 2400;
+      this.high.gain.value = 0;
+
       this.eqGain = ctx.createGain();
-      this.lp.disconnect();
-      this.lp.connect(this.low);
-      this.low.connect(this.high);
-      /* «morbidezza»: un leggero taglio dei soprasuoni toglie il fruscio del
-         banco GM, che dagli altoparlanti del telefono si sente più di
-         qualsiasi altra cosa. È un filtro dolce, non cambia il suono. */
+      this.eqGain.gain.value = 1;
       this.hs = ctx.createBiquadFilter();
       this.hs.type = 'highshelf';
       this.hs.frequency.value = 5200;
-      this.hs.gain.value = -2;
+      this.hs.gain.value = 0;
+
+      this.bus.connect(this.hp);
+      this.hp.connect(this.lp);
+      this.lp.connect(this.low);
+      this.low.connect(this.high);
       this.high.connect(this.hs);
       this.hs.connect(this.eqGain);
       this.eqGain.connect(this.out);
+
+      /* Riverbero: un convolutore con una risposta sintetica (2 s, coda
+         morbida). Si accende solo se il file MIDI chiede riverbero
+         (CC91) e comunque in misura discreta. */
+      this.verb = null;
+      this.verbGain = null;
+      this.verbSend = null;
+      this._verbOn = false;
+
+      this.mix = 'banda';
+      this._chMul = new Array(16).fill(1);
       this.eqPreset = 'piatto';
       this.applyEq('piatto');
       this._init();
     }
 
-    /* preset EQ: piatto | caldo | chiaro | discoteca | compatto.
-       I primi due valori sono dB per i filtri (lowshelf/highshelf); il terzo è
-       il guadagno generale, convertito da dB a lineare (0 dB = 1, non 0!). */
+    /* ---- riverbero (creato al primo uso) ---- */
+    _ensureVerb() {
+      if (this.verb) return;
+      const ctx = this.ctx;
+      try {
+        const sr = ctx.sampleRate, len = Math.floor(sr * 1.8);
+        const ir = ctx.createBuffer(2, len, sr);
+        for (let c = 0; c < 2; c++) {
+          const d = ir.getChannelData(c);
+          let seed = 12345 + c * 777;
+          for (let i = 0; i < len; i++) {
+            seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+            const r = (seed / 0x7fffffff) * 2 - 1;
+            const t = i / sr;
+            d[i] = r * Math.exp(-t * 3.2) * (1 - Math.exp(-t * 60));
+          }
+        }
+        this.verb = ctx.createConvolver();
+        this.verb.buffer = ir;
+        this.verbGain = ctx.createGain();
+        this.verbGain.gain.value = 0.9;
+        this.verbSend = ctx.createGain();
+        this.verbSend.gain.value = 0.16;
+        this.bus.connect(this.verbSend);
+        this.verbSend.connect(this.verb);
+        this.verb.connect(this.verbGain);
+        this.verbGain.connect(this.lp);
+      } catch (e) { this.verb = null; }
+    }
+
+    /* preset EQ: piatto | caldo | chiaro | discoteca | compatto */
     applyEq(nome) {
       const t = this.ctx.currentTime;
       const cfg = {
@@ -249,20 +325,13 @@ const SF2 = (() => {
       return nome;
     }
 
-    /* regolazione manuale: ripulisce il rumore di fondo (<freq Hz) e
-       attenua i soprasuoni >freq Hz; valori in dB, -20…+20 */
+    /* regolazione manuale della «pulizia audio» */
     cleanNoise(hpHz, lpHz, hsDb) {
       try {
         const t = this.ctx.currentTime;
-        if (hpHz != null) {
-          this.hp.frequency.setTargetAtTime(Math.max(20, Math.min(800, hpHz)), t, 0.1);
-        }
-        if (lpHz != null) {
-          this.lp.frequency.setTargetAtTime(Math.max(2000, Math.min(19000, lpHz)), t, 0.1);
-        }
-        if (hsDb != null && this.hs) {
-          this.hs.gain.setTargetAtTime(Math.max(-12, Math.min(0, hsDb)), t, 0.1);
-        }
+        if (hpHz != null) this.hp.frequency.setTargetAtTime(Math.max(10, Math.min(800, hpHz)), t, 0.1);
+        if (lpHz != null) this.lp.frequency.setTargetAtTime(Math.max(2000, Math.min(20000, lpHz)), t, 0.1);
+        if (hsDb != null && this.hs) this.hs.gain.setTargetAtTime(Math.max(-12, Math.min(6, hsDb)), t, 0.1);
       } catch (e) { /* noop */ }
     }
 
@@ -295,23 +364,22 @@ const SF2 = (() => {
       this._timeout = null;
       this._bellCache = null;
       this._bg = null;
-      this._brano = null;          // MIDI del brano: serve per decodificare solo i campioni usati
+      this._brano = null;
 
-      /* mix della band: moltiplicatore per canale (1 = normale) */
-      this.mix = 'banda';
       this._chMul = new Array(16).fill(1);
       this.cc = [];
       this._ccByCh = Array.from({ length: 16 }, () => []);
+      this.bend = [];                       // {t, ch, val} pitch bend (-8192…8191)
+      this._bendByCh = Array.from({ length: 16 }, () => []);
+      this._bendRange = new Array(16).fill(2);   // semitoni (RPN 0), default ±2
       this._chMelodia = -1;
+      this._decodeGen = 0;
     }
 
-    /* valore di un controllo (7 volume, 10 pan, 11 espressione) del canale
-       in un dato istante: l'ultimo valore inviato prima di quel tempo */
+    /* valore di un controllo del canale all'istante t (ultimo inviato) */
     _ccAt(ch, t, cc) {
       const a = this._ccByCh[ch];
       if (!a || !a.length) return null;
-      /* i controlli sono pochi: una scansione a ritroso basta (e tiene conto
-         del fatto che 7, 10 e 11 sono intervallati) */
       let val = null;
       for (let i = 0; i < a.length; i++) {
         if (a[i].t > t) break;
@@ -320,37 +388,38 @@ const SF2 = (() => {
       return val;
     }
 
-    /* -------- mix strumenti --------
-       banda      = tutti i canali con i volumi del brano
-       leggero    = batteria e basso contenuti, melodia in evidenza
-       senzaBatt  = toglie la batteria (canale 10)
-       soloMelodia= tiene solo il canale che porta la melodia
-       I valori sono moltiplicatori: 0 = muto. */
+    /* pitch bend del canale all'istante t, in semitoni */
+    _bendAt(ch, t) {
+      const a = this._bendByCh[ch];
+      if (!a || !a.length) return 0;
+      let val = null;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i].t > t) break;
+        val = a[i].val;
+      }
+      if (val == null) return 0;
+      return (val / 8192) * (this._bendRange[ch] || 2);
+    }
+
     setMix(nome, melodiaCh) {
       this.mix = nome;
       const m = new Array(16).fill(1);
       if (nome === 'leggero') {
-        m[9] = 0.55;
+        m[9] = 0.7;
         for (let c = 0; c < 16; c++) {
           const p = this._progAt(c, 0).prog;
-          if (p === 33 || p === 34 || p === 35 || p === 36 || p === 37 || p === 38 || p === 39) m[c] = 0.8;
+          if (p >= 32 && p <= 39) m[c] = 0.85;
         }
       } else if (nome === 'senzaBatt') {
         m[9] = 0;
       } else if (nome === 'soloMelodia') {
         const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
-        /* se la melodia non è ancora stata riconosciuta (player appena
-           creato, nessun brano caricato) NON mutiamo nulla: altrimenti
-           tutti i canali resterebbero a zero e il brano partirebbe senza
-           audio, con il testo che scorreva da solo. */
         if (ch >= 0) for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
       }
       this._chMul = m;
       return nome;
     }
 
-    /* quale canale porta la melodia: quello che, in media, ha la nota
-       più alta mentre suona (la stessa regola usata per la guida melodica) */
     trovaMelodia(notes) {
       if (!notes || !notes.length) return -1;
       const buck = new Map();
@@ -367,11 +436,15 @@ const SF2 = (() => {
       return best;
     }
 
-    /* carica il SoundFont (una sola volta) */
+    /* carica il SoundFont (una sola volta per banco) */
     ensureReady(url, parsed) {
       this._url = url || this._url;
       if (parsed) this._brano = parsed;
-      if (this.ready && this._sfUrl === this._url) return Promise.resolve(true);
+      if (this.ready && this._sfUrl === this._url) {
+        /* banco già pronto: se il brano chiede campioni non ancora decodificati,
+           li decodifichiamo ora (senza ricostruire tutto il banco) */
+        return this._ensureNeeded().then(() => true);
+      }
       if (this.ready) {
         /* banco strumenti diverso scelto dall'utente: ricarica */
         this.ready = false;
@@ -380,13 +453,14 @@ const SF2 = (() => {
       }
       if (this._loading && this._loadingUrl === this._url) return this._loading;
       this._loadingUrl = this._url;
-      const brano = this._brano;
       this._loading = (async () => {
         const r = await fetch(this._url, { cache: 'force-cache' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const ab = await r.arrayBuffer();
         this.sf = parse(ab);
-        await this._decodeAll(brano);
+        this._buffers = new Array(this.sf.samples.length).fill(null);
+        this._loop = new Array(this.sf.samples.length).fill(null);
+        await this._decodeNeeded(this._brano);
         this._sfUrl = this._url;
         this.ready = true;
         if (this._pending) { const p = this._pending; this._pending = null; this._applyParsed(p); }
@@ -396,11 +470,13 @@ const SF2 = (() => {
       return this._loading;
     }
 
-    /* ---- quali campioni servono a QUESTO brano ----
-       Un banco GM ha centinaia di strumenti ma un brano ne usa una
-       quindicina. Decodificare solo quelli taglia il caricamento da decine
-       di secondi a un istante: era la causa del palco «fermo» (e del
-       caricamento a volte «nulla») al primo .kar. */
+    /* decodifica i campioni che servono al brano corrente (e solo quelli) */
+    _ensureNeeded() {
+      if (!this.ready || !this.sf) return Promise.resolve(true);
+      return this._decodeNeeded(this._brano);
+    }
+
+    /* ---- quali campioni servono a QUESTO brano ---- */
     _neededSamples(parsed) {
       const notes = parsed && parsed.notes;
       if (!notes || !notes.length) return null;
@@ -423,11 +499,10 @@ const SF2 = (() => {
         let k = idx[n.ch];
         while (k < a.length && a[k].t <= n.t) k++;
         if (k !== idx[n.ch]) { idx[n.ch] = k; cur[n.ch] = a[k - 1]; }
-        /* stessa regola di _progAt: il canale 9 è sempre la batteria GM */
         const prog = (n.ch === 9) ? { bank: 128, prog: 0 } : (cur[n.ch] || { bank: 0, prog: 0 });
         add(n.ch, prog, n.midi, n.vel || 80);
       }
-      /* tutta la mappa batteria (per il metronomo e il conto alla rovescia) */
+      /* mappa batteria completa (metronomo, conto alla rovescia, guida) */
       for (let k = 35; k <= 81; k++) add(9, { bank: 128, prog: 0 }, k, 100);
       add(9, { bank: 0, prog: 113 }, 81, 100);
       add(9, { bank: 0, prog: 9 }, 76, 100);
@@ -441,6 +516,7 @@ const SF2 = (() => {
     }
 
     _applyParsed(parsed) {
+      const cambioBrano = !this._brano || this._brano !== parsed;
       this._brano = parsed;
       this.notes = (parsed.notes || []).slice().sort((a, b) => a.t - b.t);
       this.progChanges = parsed.progChanges || [];
@@ -449,16 +525,28 @@ const SF2 = (() => {
         if (pc.ch >= 0 && pc.ch < 16) this._progByCh[pc.ch].push(pc);
       }
       for (const a of this._progByCh) a.sort((x, y) => x.t - y.t);
-      /* volume / pan / espressione del brano */
+
+      /* controlli (volume, pan, espressione, sustain, riverbero, RPN) */
       this.cc = parsed.cc || [];
       this._ccByCh = Array.from({ length: 16 }, () => []);
       for (const e of this.cc) {
         if (e.ch >= 0 && e.ch < 16) this._ccByCh[e.ch].push(e);
       }
       for (const a of this._ccByCh) a.sort((x, y) => x.t - y.t);
+
+      /* pitch bend e range di bend (RPN 0) */
+      this.bend = parsed.bend || [];
+      this._bendByCh = Array.from({ length: 16 }, () => []);
+      this._bendRange = new Array(16).fill(2);
+      for (const b of this.bend) {
+        if (b.ch >= 0 && b.ch < 16) this._bendByCh[b.ch].push(b);
+      }
+      for (const a of this._bendByCh) a.sort((x, y) => x.t - y.t);
+      for (const rr of (parsed.bendRange || [])) {
+        if (rr.ch >= 0 && rr.ch < 16) this._bendRange[rr.ch] = rr.range;
+      }
+
       this.trovaMelodia(this.notes);
-      /* Ora il canale della melodia è noto: riapplichiamo il mix scelto
-         dall'utente («solo melodia» prima azzerava tutti i canali). */
       if (this.mix && this.mix !== 'banda') {
         try { this.setMix(this.mix, this._chMelodia); } catch (e) { /* noop */ }
       }
@@ -469,20 +557,35 @@ const SF2 = (() => {
         this.duration = Math.max(this.duration, m);
       }
       this.offset = 0;
+      /* decodifica in background i campioni di questo brano (se mancano) */
+      if (cambioBrano) this._ensureNeeded().catch(() => {});
     }
 
-    /* ---- decodica campioni (ricampionati a ctx.sampleRate) ---- */
-    async _decodeAll(parsed) {
-      const smpl = this.sf.smpl;
-      const buf = this.sf.buffer;
-      this._buffers = new Array(this.sf.samples.length).fill(null);
-      this._loop = new Array(this.sf.samples.length).fill(null);
-      if (!smpl) return;
-      const solo = (parsed && this._neededSamples) ? this._neededSamples(parsed) : null;
-      for (let i = 0; i < this.sf.samples.length; i++) {
-        if (solo && !solo.has(i)) continue;      // strumento non usato: salta
+    /* ---- decodifica dei campioni necessari ---- */
+    async _decodeNeeded(parsed) {
+      if (!this.sf || !this.sf.smpl) return;
+      let solo = parsed ? this._neededSamples(parsed) : null;
+      if (!solo) {
+        /* nessun brano noto: decodifica tutto il banco (comportamento
+           storico; nell'app il brano c'è sempre e si decodifica solo
+           ciò che serve) */
+        solo = new Set();
+        for (let i = 0; i < this.sf.samples.length; i++) solo.add(i);
+      }
+      const gen = this._decodeGen;
+      const daFare = [];
+      for (const i of solo) {
+        if (this._buffers[i]) continue;
+        if (!this.sf.samples[i] || this.sf.samples[i].type === 0) continue;
+        daFare.push(i);
+      }
+      if (!daFare.length) return;
+      const smpl = this.sf.smpl, buf = this.sf.buffer;
+      let conta = 0;
+      for (const i of daFare) {
+        if (gen !== this._decodeGen) return;        // altro banco/brano nel frattempo
         const s = this.sf.samples[i];
-        if (!s || s.type === 0 || s.end <= s.start) continue;
+        if (!s || s.end <= s.start) continue;
         const frames = s.end - s.start;
         const byteOff = smpl.off + s.start * 2;
         if (byteOff + frames * 2 > smpl.off + smpl.len) continue;
@@ -494,56 +597,21 @@ const SF2 = (() => {
         } catch (e) { continue; }
         const rate = (s.rate >= 1000 && s.rate <= 100000) ? s.rate : 44100;
         this._buffers[i] = this._resample(int16, rate);
-        /* sstart/send sono OFFSET ASSOLUTI nel file, non relativi al campione:
-           vanno sottratti di start prima del ricampionamento (altrimenti il
-           loop finiva fuori dal buffer e il campione veniva suonato tronco). */
+        /* loop del SoundFont: sono offset ASSOLUTI nel file → si tolgono
+           start. Si usa il loop COSÌ COM'È: i campioni GM (GeneralUser,
+           TimGM) hanno loop già chiusi. */
         const k = this.ctx.sampleRate / rate;
         const ls = Math.max(0, Math.round((s.sstart - s.start) * k));
         const le = Math.min(this._buffers[i].length, Math.round((s.send - s.start) * k));
-        this._loop[i] = { s: ls, e: le };
-        /* Chiusura del loop: molti soundfont (GeneralUser GS compreso) hanno
-           loop che non si chiudono e il wrap del BufferSource farebbe sentire
-           un clicchio a ogni giro. Si crossfada la coda sul capo: costa pochi
-           campioni, al contrario della stima del periodo che bloccava il
-           thread per decine di secondi. */
-        const lb = this._buffers[i];
-        const len = le - ls;
-        if (lb && len > 8) {
-          const d0 = lb.getChannelData(0);
-          const c1 = lb.numberOfChannels > 1 ? lb.getChannelData(1) : null;
-          const wrap0 = Math.abs(d0[le - 1] - d0[ls]);
-          if (wrap0 > 0.008 && len >= 128) {
-            /* duty-cycle breve (2,9 ms) all'uscita e all'ingresso del loop:
-               l'ultimo campione e il primo valgono ~0, quindi il wrap non
-               produce alcun salto. Costa un micro-silenzio periodico molto
-               più dolce del clicchio che sostituisce. */
-            const fade = Math.min(128, Math.floor(len / 4));
-            for (let q = 0; q < fade; q++) {
-              const a = q / fade;
-              const so = le - fade + q, si = ls + q;
-              d0[so] *= a; d0[si] *= a;
-              if (c1) { c1[so] *= a; c1[si] *= a; }
-            }
-            this._loopFixed++;
-          } else if (wrap0 > 0.008) {
-            /* loop troppo corto per essere una nota: meglio non ripeterlo */
-            this._loop[i] = null;
-            this._loopDropped++;
-          }
-        }
-        if (i % 24 === 0) await new Promise(r => setTimeout(r, 0));
+        this._loop[i] = { s: ls, e: le, raw: { s: s.sstart, e: s.send } };
+        if (++conta % 8 === 0) await new Promise(r => setTimeout(r, 0));
       }
     }
 
-    /* Ricampionamento con interpolazione cubica (Catmull-Rom): la vecchia
-       interpolazione lineare lasciava "scalini" che aggiungevano grana e
-       immagini speculari, soprattutto sui campioni a 12000/22050 Hz. */
+    /* Ricampionamento con interpolazione cubica (Catmull-Rom) */
     _resample(int16, nativeRate) {
       const ctxRate = this.ctx.sampleRate || 44100;
       const inv = 1 / 32768;
-      /* Campione già alla frequenza del contesto: copia diretta, senza
-         ricampionamento. È più veloce (il caricamento del banco GM è il
-         collo di bottiglia del primo avvio) e più fedele. */
       if (Math.abs(nativeRate - ctxRate) < 1) {
         const o = this.ctx.createBuffer(1, int16.length, ctxRate);
         const dd = o.getChannelData(0);
@@ -573,10 +641,6 @@ const SF2 = (() => {
 
     /* ---- strumento attivo per canale/nota ---- */
     _progAt(ch, t) {
-      /* il canale 9 è SEMPRE la batteria GM (banco 128): senza questa regola
-         il player usava il programma melodico del brano anche per i tamburi,
-         e i piatti/charleston venivano suonati con campioni melodici
-         distortissimi — una delle fonti dei fruscii. */
       if (ch === 9) return { bank: 128, prog: 0 };
       const a = this._progByCh[ch];
       if (!a || !a.length) return { bank: 0, prog: 0 };
@@ -588,20 +652,17 @@ const SF2 = (() => {
       return ans || { bank: 0, prog: 0 };
     }
 
+    /* zone (dello strumento) che suonano questa nota, con i generatori
+       del preset sommati a quelli dello strumento (regola SF2) */
     _zonesFor(ch, prog, key, vel) {
       const pm = this.sf.presetMap;
       let pi = null;
       const get = k => (pm.has(k) ? pm.get(k) : null);
       if (ch === 9) {
-        /* batteria: banco 128 (GM drum). Le zone "orfane" (senza campione)
-           che molti file includono per ogni nota vanno scartate subito: prima
-           venivano comunque valutate e aggiungevano confusione. */
         pi = get(128 * 128 + (prog.prog & 127));
         if (pi == null) pi = get((prog.bank || 0) * 128 + (prog.prog & 127));
       } else {
-        /* canali melodici: il banco 128 è quello della batteria — mai usarlo
-           come strumento melodico (alcuni file lo impostano per errore). */
-        if (prog.bank < 128) pi = get(prog.bank * 128 + prog.prog);
+        if ((prog.bank || 0) < 128) pi = get((prog.bank || 0) * 128 + (prog.prog & 127));
       }
       if (pi == null) pi = get(prog.prog & 127);
       if (pi == null) pi = get(0);
@@ -615,15 +676,33 @@ const SF2 = (() => {
           let lo = 0, hi = 127, vlo = 0, vhi = 127;
           if (z[43] != null) { lo = z[43] & 0xFF; hi = (z[43] >> 8) & 0xFF; }
           if (z[44] != null) { vlo = z[44] & 0xFF; vhi = (z[44] >> 8) & 0xFF; }
-          if (key >= lo && key <= hi && vel >= vlo && vel <= vhi) out.push(z);
+          if (key >= lo && key <= hi && vel >= vlo && vel <= vhi) {
+            if (pz.gens && Object.keys(pz.gens).length) {
+              /* copia con i generatori del preset sommati (solo quelli che
+                 influenzano il suono: inviluppo, filtro, attenuazione, pan) */
+              const m = z.slice();
+              for (const k in pz.gens) {
+                const kk = +k;
+                m[kk] = (m[kk] != null ? m[kk] : 0) + pz.gens[k];
+              }
+              out.push(m);
+            } else out.push(z);
+          }
         }
       }
       return out;
     }
 
+    /* timecents -> secondi (con il limite SF2: sotto -11950 = 0) */
+    _tc(v) {
+      if (v == null || v <= -11950) return 0;
+      const s = Math.pow(2, Math.max(-12000, Math.min(8000, v)) / 1200);
+      return Math.max(0, Math.min(30, s));
+    }
+
     /* ---- una nota ---- */
     _scheduleNote(n, when, dur) {
-      if (this._chMul[n.ch] === 0) return;      // canale mutato dal mix
+      if (this._chMul[n.ch] === 0) return;
       const prog = this._progAt(n.ch, n.t);
       const vel = n.vel || 80;
       const zones = this._zonesFor(n.ch, prog, n.midi, vel);
@@ -638,198 +717,310 @@ const SF2 = (() => {
 
     _voice(z, sid, sample, buf, n, when, dur, prog) {
       const ctx = this.ctx;
-      const key = n.midi + this.keySemi;
-      const root = (z[58] != null) ? z[58] : (sample.orig !== 255 ? sample.orig : 60);
-      const tune = (z[51] || 0) * 100 + (z[52] || 0) + (sample.pitchCorr || 0);
-      const semi = key - root + tune / 100;
+      const ch = n.ch;
+      const perc = (ch === 9);
+      const vel = n.vel || 80;
 
+      /* --- intonazione ---
+         semi = (nota - nota fondamentale) * scaleTuning/100 + trasposizione
+         + accordatura fine. scaleTuning (gen 56) è 100 di norma, 0 sulle
+         percussioni: lì il campione si suona SEMPRE alla sua altezza (era
+         il motivo per cui rullante e cassa uscivano 2 ottave più acute e
+         più forti del dovuto). */
+      const bend = this._bendAt(ch, n.t);
+      const key = n.midi + this.keySemi + bend;
+      const root = (z[58] != null) ? z[58] : (sample.orig !== 255 ? sample.orig : 60);
+      const scaleT = (z[56] != null) ? z[56] : 100;
+      const tune = (z[51] || 0) * 100 + (z[52] || 0) + (sample.pitchCorr || 0);
+      const semi = (key - root) * (scaleT / 100) + tune / 100;
+      const rate = Math.pow(2, semi / 12);
+      if (!isFinite(rate) || rate <= 0) return;
+
+      /* --- lettura del campione (con loop, se previsto) ---
+         Web Audio non ha un «loopStart/loopEnd in campioni sorgente»: si
+         usa AudioBufferSourceNode con loop sulla copia già ricampionata. */
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.playbackRate.value = Math.pow(2, semi / 12);
+      src.playbackRate.value = rate;
 
-      /* loop mode a livello di zona; se assente, eredita quello dello
-         strumento (regola SF2). Molti campioni GM hanno un loop che non
-         chiude: in quel caso il player lo ripara o lo scarta (vedi sotto). */
-      const modes = z[54] || this._instLoopMode(z) || 0;
+      const modes = (z[54] != null) ? z[54] : 0;      // SF2: default = nessun loop
       const lp = this._loop[sid];
-      /* Le percussioni (canale 10) hanno loop che nei soundfont sono spesso
-         rumore o segmenti non periodici: ripeterli rende il fruscio che si
-         sente in riproduzione. Lasciamo che il campione decada. */
-      const usaLoop = (modes & 1) && lp && n.ch !== 9;
+      let usaLoop = ((modes & 1) !== 0) && lp && lp.e > lp.s + 8 && lp.e <= buf.length;
+      if (perc) usaLoop = false;              // percussioni: un colpo, senza loop
       if (usaLoop) {
-        const ls = lp.s || 0;
-        const le = lp.e || 0;
-        if (le > ls && le <= buf.length) {
-          src.loop = true;
-          src.loopStart = ls;
-          src.loopEnd = le;
-          /* i loop che non si chiudono sono già stati riparati in fase di
-             decodifica: qui non c'è lavoro da fare */
-        }
+        src.loop = true;
+        src.loopStart = lp.s;
+        src.loopEnd = lp.e;
       }
 
-      /* inviluppo */
-      /* attacco/rilascio minimi: evitano il "clic" sui campioni che non
-         hanno gli inviluppi (molti soundfont economici) */
-      const atk = Math.max(0.004, tcToSec(z[34]));
-      const hold = tcToSec(z[35]);
-      const dec = tcToSec(z[36]);
-      const susCb = (z[37] != null) ? Math.max(0, Math.min(1000, z[37])) : 0;
-      const sus = Math.pow(10, -susCb / 200);
-      const rel = Math.max(0.03, tcToSec(z[38]));
-      /* i piatti/hi-hat hanno un'energia altissima e durate lunghe: con l'attacco
-         minimo (4 ms) e il rilascio corto il suono "scoppia" e il limitatore
-         pompa, producendo il fruscio percepiuto. Per le percussioni meteorologiche
-         allunghiamo il rilascio e riduciamo il picco. */
-      const perc = (n.ch === 9);
-
-      const vel = n.vel || 80;
-      const velGain = Math.pow(vel / 127, 1.3);
-      let atten = (z[48] != null) ? z[48] : 0;
-      atten = Math.max(0, Math.min(1440, atten));
-      const attGain = Math.pow(10, -atten / 200);
-      /* il GM dà una dinamica disomogenea: compensiamo i registri per
-         evitare che chitarra/piano/basso coprano la melodia della canzone */
-      let zone = 1;
-      const p = prog.prog != null ? prog.prog : prog;
-      if (n.ch !== 9) {
-        if (p === 25) zone = 0.72;          // chitarra acustica
-        else if (p === 26) zone = 0.7;      // chitarra elettrica jazz
-        else if (p === 33 || p === 34) zone = 0.8;   // basso
-        else if (p === 0) zone = 0.9;       // piano
-        else if (p === 27) zone = 0.62;     // overdrive
-        else if (p === 30) zone = 0.6;      // distorsa
-        else if (p === 56 || p === 57) zone = 0.66;  // ottoni
-        else if (p === 41 || p === 42 || p === 55) zone = 0.78; // archi
-      }
-      let peak = Math.max(0.0005, velGain * attGain * 0.78 * zone);
-      /* volume ed espressione del canale (CC7 / CC11) e il «mix» scelto
-         dall'utente: è questo che dipinge l'equilibrio della band, non i
-         soli velocity delle note. */
-      const mixCh = this._chMul[n.ch] != null ? this._chMul[n.ch] : 1;
-      const ccV = this._ccAt(n.ch, n.t, 7);
-      const ccE = this._ccAt(n.ch, n.t, 11);
-      /* 100 è il valore «normale» del GM: il moltiplicatore è 1 lì */
-      const volCh = Math.pow(Math.max(0, (ccV == null ? 100 : ccV) / 100), 1.1)
-        * Math.pow(Math.max(0, (ccE == null ? 127 : ccE) / 127), 0.6);
-      /* un canale a volume 0 non deve pur produrre un inviluppo illegale
-         (rampe exponentiali fino a 0) né sprecare voci */
-      peak = Math.max(0.0005, peak * mixCh * volCh);
-      let rel2 = Math.max(0.06, rel);
-      /* chitarra elettrica: coda più breve (il rumore non trascina) e
-         picco appena contenuto, così il fruscio si sente molto meno
-         senza togliere lo strumento */
-      const gtrLv = (n.ch !== 9) ? (GTR_LIVELLO[p] || 0) : 0;
-      if (gtrLv) {
-        rel2 = Math.max(0.05, rel2 * 0.55);
-        peak *= (gtrLv === 2 ? 0.88 : 0.95);
-      }
-      if (perc) {
-        /* hi-hat/piatti: picco ridotto e coda lunga (niente strozzini) */
-        peak *= 0.55;
-        rel2 = Math.max(0.25, rel * 2);
-      }
-      const g = ctx.createGain();
+      /* --- inviluppo dell'ampiezza (SF2: delay, attack, hold, decay,
+             sustain, release — in timecents). stessa matematica del
+             sintetizzatore di riferimento (stile FluidSynth/LinuxSampler):
+             attacco lineare, decadimento esponenziale che in «decay»
+             secondi scende di -9.226 nEP (circa -80 dB) passando per il
+             sustain, rilascio esponenziale con la stessa inclinazione. --- */
       const t0 = when;
-      const tEnd = when + dur;
-      /* Le note possono essere brevissime (0,05 s): attacco e hold non devono
-         mangiare tutta la nota, altrimenti l'inviluppo si riduce a un gradino
-         che il microfono sente come un clic. */
-      const atkT = Math.min(atk, Math.max(0.003, dur * 0.25));
-      const holdT = Math.min(hold, Math.max(0, dur - atkT));
-      const tPeak = t0 + atkT;
-      const tHold = tPeak + holdT;
-      g.gain.setValueAtTime(0.0001, t0);
-      if (tPeak > t0) g.gain.exponentialRampToValueAtTime(peak, tPeak);
-      if (tHold > tPeak) g.gain.setValueAtTime(peak, tHold);
-      /* SF2 prevede un decadimento ESAONENZIALE verso il sustain; Web Audio ha
-         solo rampe lineari. Con dec lunghissimi (bassi GM spesso 17 s) la nota
-         restava a livello pieno e poi crollava: era la fonte dei fruscii. Ora
-         il decadimento viene limitato al tempo di nota residuo e il livello
-         finale è quello corretto del sustain. */
-      const decT = Math.min(dec, Math.max(0, tEnd - tHold));
-      const tDec = tHold + decT;
-      if (decT > 0.0005) {
-        const frac = dec > 0.0005 ? decT / dec : 1;
-        const lvlFine = Math.max(0.0005, peak * Math.pow(sus, Math.min(1, frac)));
-        if (tDec < tEnd - 0.0005) {
-          g.gain.exponentialRampToValueAtTime(lvlFine, tDec);
-          g.gain.setValueAtTime(lvlFine, tEnd);
-        } else {
-          g.gain.linearRampToValueAtTime(lvlFine, tEnd);
-        }
-      } else if (tEnd > tHold) {
-        g.gain.setValueAtTime(peak, tEnd);
-      }
-      g.gain.exponentialRampToValueAtTime(0.0001, tEnd + rel);
+      const tOff = when + Math.max(0.04, dur);        // note-off
+      const delayT = this._tc(z[33]);
+      const atk = this._tc(z[34]);
+      /* KeyNumToVolEnvHold/Decay (39, 40): in centesimi di timecents per
+         semitono sotto il Do centrale; per le percussioni variano il
+         decadimento con la nota (tom più alti suonano più corti). */
+      let holdTc = (z[35] != null) ? z[35] : -12000;
+      let decTc = (z[36] != null) ? z[36] : -12000;
+      if (z[39]) holdTc += z[39] * (60 - n.midi);
+      if (z[40]) decTc += z[40] * (60 - n.midi);
+      const holdT = holdTc < -11950 ? 0 : this._tc(holdTc);
+      const decT = decTc < -11950 ? 0 : this._tc(decTc);
+      const susCb = (z[37] != null) ? Math.max(0, Math.min(1440, z[37])) : 0;
+      const sus = Math.pow(10, -susCb / 200);
+      const relT = Math.max(0.01, this._tc(z[38]));
+      /* SF2/LinuxSampler: in «decay» secondi il livello scende di 9,226
+         neper (in ampiezza lineare) = 9,226*20/ln(10) ≈ 80 dB. */
+      const EXP = 9.226;
+      const EXP_DB = EXP * 20 / Math.LN10;            // ≈ 80,14 dB
 
+      /* --- volume come un sintetizzatore MIDI ---
+         gain = 10^(-attenuazione/200) * (velocity/127)
+         attenuazione = generatore 48 in centesimi di dB (0,1 dB per unità);
+         la velocity è lineare in ampiezza, come in FluidSynth/LinuxSampler
+         (dB = -20*log10(1/vel)). */
+      const atten = (z[48] != null) ? Math.max(0, Math.min(1440, z[48])) : 0;
+      const attGain = Math.pow(10, -atten / 200);
+      const vn = Math.max(1, Math.min(127, vel));
+      const velGain = Math.max(0.00001, vn / 127);
+
+      /* CC7 (volume) e CC11 (espressione): curva cubica come il GM reale.
+         Se il file non li manda valgono 127 (=1.0), come su un synth. */
+      const ccV = this._ccAt(ch, n.t, 7);
+      const ccE = this._ccAt(ch, n.t, 11);
+      const vol7 = Math.pow((ccV == null ? 127 : ccV) / 127, 3);
+      const expr11 = Math.pow((ccE == null ? 127 : ccE) / 127, 3);
+      const mixCh = this._chMul[ch] != null ? this._chMul[ch] : 1;
+
+      /* Livello di riferimento = quello del sintetizzatore MIDI vero
+         (FluidSynth/TinySoundFont): il banco è già bilanciato, i volumi li
+         dà il file MIDI (CC7/CC11) e la velocity. Niente «compensazioni»
+         per singolo strumento: quelle erano la causa del +9 dB su chitarra
+         e archi (che saturava il limitatore) e del -7 dB su flauto e organo. */
+      const GAIN_BASE = 1.0;
+      let amp = GAIN_BASE * attGain * velGain * vol7 * expr11 * mixCh;
+      if (!(amp > 0.000001)) amp = 0.000001;
+
+      /* --- filtro passa-basso di zona + MODULAZIONE dell'inviluppo di
+             modulazione sul taglio (generatore 11 ModEnvToFilterFc) e
+             sull'intonazione (generatore 7 ModEnvToPitch) ---
+         È ciò che dà «vita» a pianoforte e chitarra acustica di GeneralUser
+         GS: InitialFilterFc 7931 + ModEnv 2200 apre il filtro a ~2,8 kHz
+         all'attacco e lo richiude a ~800 Hz in ~2,5 s. */
       let head = src;
-      const fc = z[8], fq = z[9];
-      const nodes = [src, g];
-      if (fc != null && fq != null && fq > 0) {
-        const freq = 8.176 * Math.pow(2, fc / 1200);
-        const q = Math.max(0.2, Math.min(12, Math.pow(10, fq / 200)));
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = Math.max(30, Math.min(18000, freq));
-        lp.Q.value = q;
-        src.connect(lp);
-        head = lp;
-        nodes.push(lp);
+      const nodes = [src];
+      const fcBase = (z[8] != null) ? Math.max(1500, Math.min(13500, z[8])) : 13500;
+      const modEnvToFc = (z[11] != null) ? Math.max(-12000, Math.min(12000, z[11])) : 0;
+      const modEnvToPitch = (z[7] != null) ? Math.max(-12000, Math.min(12000, z[7])) : 0;
+
+      /* inviluppo di modulazione (generatori 25…32), stessa matematica
+         dell'ampiezza: delay, attack lineare 0→1, hold, decay lineare
+         verso il sustain, sustain, release lineare verso 0.
+         Il sustain è «quanto scende»: 1000 = 0, 0 = 1. */
+      const mDelayT = this._tc(z[25]);
+      let mAtkT = this._tc(z[26]);
+      let mHoldTc = (z[27] != null) ? z[27] : -12000;
+      let mDecTc = (z[28] != null) ? z[28] : -12000;
+      if (z[31]) mHoldTc += z[31] * (60 - n.midi);          // KeyNumToModEnvHold
+      if (z[32]) mDecTc += z[32] * (60 - n.midi);           // KeyNumToModEnvDecay
+      const mHoldT = mHoldTc < -11950 ? 0 : this._tc(mHoldTc);
+      const mDecT = mDecTc < -11950 ? 0 : this._tc(mDecTc);
+      const mSus = (z[29] != null) ? 1 - Math.max(0, Math.min(1000, z[29])) / 1000 : 1;
+      const mRelT = this._tc(z[30]);
+      /* l'attacco dell'inviluppo di modulazione si accorcia con la velocity
+         (regola SF2: durata × (145 − velocity)/144) */
+      const mAtkV = mAtkT * ((145 - Math.min(127, vel)) / 144);
+
+      const mStart = t0 + mDelayT;
+      const mA = mStart + mAtkV;
+      const mH = mA + mHoldT;
+      const mD = mH + Math.max(0, mDecT * (1 - mSus));
+      const mRelEnd = tOff + Math.max(0.01, mRelT);
+      /* livello dell'inviluppo di modulazione (0…1) a un istante t */
+      const modEnvAt = t => {
+        if (t < mStart) return 0;
+        if (t < mA) return mAtkV > 0 ? (t - mStart) / mAtkV : 1;
+        if (t < mH) return 1;
+        if (t < mD) return 1 - (1 - mSus) * ((t - mH) / (mD - mH));
+        return mSus;
+      };
+      /* dopo il note-off scende linearmente a 0 in release secondi */
+      const mAtOff = modEnvAt(tOff);
+      const modEnv2 = t => {
+        if (t <= tOff) return modEnvAt(t);
+        if (mRelT <= 0) return 0;
+        return mAtOff * Math.max(0, 1 - (t - tOff) / mRelT);
+      };
+      const fcHz = t => {
+        const fres = fcBase + modEnvToFc * modEnv2(t);
+        if (fres > 13500) return 20000;        // filtro «spento» come il riferimento
+        return Math.max(20, Math.min(20000, 8.176 * Math.pow(2, fres / 1200)));
+      };
+
+      let flt = null;
+      const qGen = (z[9] != null) ? Math.max(0, Math.min(960, z[9])) : 0;
+      const qVal = Math.max(0.5, Math.min(20, Math.pow(10, qGen / 200)));   // gen9 assente → Q = 1
+      if (modEnvToFc !== 0) {
+        /* filtro modulato: la frequenza segue l'inviluppo, spezzata nei
+           suoi punti di giunzione (in Hz, rampe esponenziali) */
+        flt = ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.Q.value = qVal;
+        const punti = [];
+        punti.push([t0, fcHz(t0)]);
+        if (mA > t0 + 0.0005) punti.push([mA, fcHz(mA)]);
+        if (mH > mA + 0.0005) punti.push([mH, fcHz(mH)]);
+        if (mD > mH + 0.0005) punti.push([mD, fcHz(mD)]);
+        if (tOff > mD + 0.0005) punti.push([tOff, fcHz(tOff)]);
+        if (mRelT > 0) punti.push([mRelEnd, fcHz(mRelEnd)]);
+        let last = punti[0];
+        flt.frequency.setValueAtTime(last[1], last[0]);
+        for (let i = 1; i < punti.length; i++) {
+          const [tt, hz] = punti[i];
+          if (tt <= last[0] + 0.0005) { flt.frequency.setValueAtTime(hz, Math.max(tt, last[0])); last = [tt, hz]; continue; }
+          if (Math.abs(hz - last[1]) < 1) flt.frequency.setValueAtTime(hz, tt);
+          else flt.frequency.exponentialRampToValueAtTime(hz, tt);
+          last = [tt, hz];
+        }
+        src.connect(flt);
+        head = flt;
+        nodes.push(flt);
+      } else if (fcBase <= 13500) {
+        const hz = 8.176 * Math.pow(2, fcBase / 1200);
+        if (hz < 13500) {
+          flt = ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.value = Math.max(30, Math.min(18000, hz));
+          flt.Q.value = qVal;
+          src.connect(flt);
+          head = flt;
+          nodes.push(flt);
+        }
       }
-      /* chitarra elettrica: un taglio dolce e mirato sui soprasuoni,
-         solo per queste zone (6,8-8,6 kHz) */
-      if (gtrLv) {
-        const gLp = ctx.createBiquadFilter();
-        gLp.type = 'lowpass';
-        gLp.frequency.value = (gtrLv === 2) ? 6800 : 8600;
-        gLp.Q.value = 0.5;
-        head.connect(gLp);
-        head = gLp;
-        nodes.push(gLp);
+
+      /* modulazione dell'intonazione (generatore 7): variazione in cent */
+      if (modEnvToPitch !== 0) {
+        const centsAt = t => modEnvToPitch * modEnv2(t);
+        try {
+          src.detune.setValueAtTime(centsAt(t0), t0);
+          if (mA > t0 + 0.0005) src.detune.linearRampToValueAtTime(centsAt(mA), mA);
+          if (mH > mA + 0.0005) src.detune.setValueAtTime(centsAt(mH), mH);
+          if (mD > mH + 0.0005) src.detune.linearRampToValueAtTime(centsAt(mD), mD);
+          if (tOff > mD + 0.0005) src.detune.setValueAtTime(centsAt(tOff), tOff);
+          if (mRelT > 0) src.detune.linearRampToValueAtTime(centsAt(mRelEnd), mRelEnd);
+        } catch (e) { /* noop */ }
       }
+
+      /* --- guadagno con inviluppo, esattamente come il riferimento ---
+         livello *amp* (0…1) → dB = 20*log10(amp) ; inviluppo in dB è
+         lineare a tratti: attack da -100 dB a 0, decay da 0 a -9.226 nEP
+         in decT secondi (passando per il sustain), release -9.226 nEP in
+         relT secondi. In lineare: level = amp * exp(rate*n). */
+      const dbAmp = 20 * Math.log10(amp);
+      const g = ctx.createGain();
+      const t1 = t0 + delayT;                // inizio attacco
+      const t2 = t1 + atk;                   // fine attacco (0 dB)
+      const t3 = t2 + holdT;                 // fine hold
+      const t4 = t3 + decT;                  // fine decadimento
+      const tRel = Math.max(tOff, t1 + 0.004);        // note-off
+
+      const valAt = db => Math.pow(10, Math.max(-110, db) / 20);
+      /* livello (dB sotto il picco) col decadimento SF2/LinuxSampler:
+         esponenziale, -9,226 nEP (≈ -80 dB) in «decay» secondi, e si ferma
+         al livello di sustain (gen 37, in centesimi di dB). */
+      const dbSus = -susCb / 10;
+      const dBDecayAt = t => {
+        if (decT <= 0) return 0;
+        return Math.max(-EXP_DB * Math.min(1, Math.max(0, (t - t3) / decT)), dbSus);
+      };
+      /* fine del decadimento: quando il livello tocca il sustain */
+      const decLen = (decT <= 0) ? 0 : (susCb <= 0 ? decT : Math.min(decT, decT * (susCb / 10) / EXP_DB));
+      const tDecEnd = t3 + decLen;
+      /* livello (dB sotto il picco) all'istante t */
+      const dBAt = t => {
+        if (t <= t1) return -100;
+        if (t < t2) return -100 + 100 * ((t - t1) / atk);
+        if (t < t3) return 0;
+        if (t < tDecEnd) return dBDecayAt(t);
+        return Math.min(0, dbSus);
+      };
+      /* rampa esponenziale in dB fra due istanti (a tratti: Web Audio
+         interpola in lineare, in dB la retta è più fedele) */
+      const rampDb = (tA, dbA, tB, dbB) => {
+        if (tB - tA < 0.0005) { g.gain.setValueAtTime(valAt(dbB), tB); return; }
+        const N = 4;
+        for (let i = 1; i <= N; i++) {
+          const f = i / N;
+          g.gain.exponentialRampToValueAtTime(valAt(dbA + (dbB - dbA) * f), tA + (tB - tA) * f);
+        }
+      };
+
+      g.gain.setValueAtTime(valAt(dbAmp - 100), t0);
+      if (delayT > 0) g.gain.setValueAtTime(valAt(dbAmp - 100), t1);
+      const dbAtRel = dBAt(tRel);
+      const dBEnd = dbAtRel - EXP_DB;                   // fine release: -80 dB dal livello
+      const tEnd2 = tRel + relT;
+
+      if (tRel <= t2) {
+        /* nota più corta dell'attacco */
+        if (tRel > t1 + 0.0005) g.gain.linearRampToValueAtTime(valAt(dbAmp + dbAtRel), tRel);
+        else g.gain.setValueAtTime(valAt(dbAmp + dbAtRel), tRel);
+        rampDb(tRel, dbAmp + dbAtRel, tEnd2, dbAmp + dBEnd);
+      } else {
+        /* attacco completo */
+        g.gain.linearRampToValueAtTime(valAt(dbAmp), t2);
+        if (holdT > 0) g.gain.setValueAtTime(valAt(dbAmp), t3);
+        const tDecSeg = Math.min(tDecEnd, tRel);
+        if (tDecSeg > t3 + 0.0005) rampDb(t3, dbAmp, tDecSeg, dbAmp + dBDecayAt(tDecSeg));
+        if (tDecEnd > t3 + 0.0005 && tRel > tDecEnd + 0.0005) {
+          g.gain.setValueAtTime(valAt(dbAmp + Math.min(0, dbSus)), tDecEnd);
+        }
+        if (tRel > tDecEnd + 0.0005) g.gain.setValueAtTime(valAt(dbAmp + dbAtRel), tRel);
+        if (tRel > t2 + 0.0005 && tRel <= tDecEnd + 0.0005) g.gain.setValueAtTime(valAt(dbAmp + dbAtRel), tRel);
+        rampDb(tRel, dbAmp + dbAtRel, tEnd2, dbAmp + dBEnd);
+      }
+      g.gain.setValueAtTime(valAt(dbAmp + dBEnd), tEnd2 + 0.001);
+      g.gain.linearRampToValueAtTime(0, tEnd2 + 0.012);
+
       head.connect(g);
 
+      /* --- pan: generatore 17 (-500…+500 = -50%…+50%) + CC10 --- */
+      const pz = (z[17] != null) ? Math.max(-500, Math.min(500, z[17])) / 1000 : 0;  // -0.5…0.5
+      const pc = this._ccAt(ch, n.t, 10);
+      const pm = (pc == null ? 64 : pc) / 127 - 0.5;          // -0.5…0.5
+      const panv = Math.max(-1, Math.min(1, perc ? pz : (pz + pm)));
+      let tail = g;
       if (ctx.createStereoPanner) {
         const pan = ctx.createStereoPanner();
-        const pz = (z[16] != null) ? Math.max(-500, Math.min(500, z[16])) / 500 : 0;
-        /* CC10 del brano (0 = sinistra, 64 = centro, 127 = destra) */
-        const pc = this._ccAt(n.ch, n.t, 10);
-        const pm = (pc == null ? 64 : pc) / 127 - 0.5;
-        pan.pan.value = Math.max(-1, Math.min(1, pz + pm * 0.9));
+        pan.pan.value = panv;
         g.connect(pan);
-        pan.connect(this.bus);
+        tail = pan;
         nodes.push(pan);
-      } else {
-        g.connect(this.bus);
       }
+      tail.connect(this.bus);
+      nodes.push(g);
 
-      /* release un po' più lunga e fade di coda: il rilascio breve faceva
-         sentire un leggero "fruscio"/tronco sulle note finali */
-      src.start(when);
-      src.stop(tEnd + rel2 + 0.05);
-      this._addVoice(src, nodes, g);
-    }
-
-
-    /* Loop mode dello strumento che contiene la zona (SF2: se la zona non lo
-       specifica, vale quello dello strumento). */
-    _instLoopMode(z) {
-      if (!this._instLoop) {
-        this._instLoop = new Map();
-        for (let ii = 0; ii < this.sf.instruments.length; ii++) {
-          const ins = this.sf.instruments[ii];
-          if (!ins || !ins.zones) continue;
-          let m = 0;
-          for (const zz of ins.zones) m |= (zz[54] || 0);
-          this._instLoop.set(ii, m);
+      /* --- riverbero (CC91): quanto ne chiede il file --- */
+      const rev = this._ccAt(ch, n.t, 91);
+      if (rev != null && rev > 8) {
+        this._ensureVerb();
+        if (this.verb && !this._verbBus) {
+          /* il riverbero si inserisce sul bus: qui basta alzare il send
+             quando il brano lo chiede (una volta per brano) */
         }
+        if (this.verbSend && !this._verbOn) { this._verbOn = true; }
       }
-      for (let ii = 0; ii < this.sf.instruments.length; ii++) {
-        const ins = this.sf.instruments[ii];
-        if (ins && ins.zones && ins.zones.indexOf(z) >= 0) return this._instLoop.get(ii);
-      }
-      return 0;
+
+      src.start(t0);
+      const stopAt = tEnd2 + 0.06;
+      src.stop(stopAt);
+      this._addVoice(src, nodes, g);
     }
 
     _addVoice(src, nodes, gain) {
@@ -847,13 +1038,7 @@ const SF2 = (() => {
       for (const v of this._voices) {
         try {
           v.src.onended = null;
-          /* rilascio breve prima di fermare: niente clic/fruscio a pausa/seek */
-          if (v.gain) {
-            const g = v.gain.gain;
-            g.cancelScheduledValues(now);
-            g.setTargetAtTime(0.0001, now, 0.012);
-          }
-          v.src.stop(now + 0.08);
+          v.src.stop(now);
         } catch (e) { /* noop */ }
         for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
       }
@@ -867,15 +1052,19 @@ const SF2 = (() => {
         catch (e) { if (this.onblocked) this.onblocked(e); return; }
       }
       this._stopVoices();
-      if (this.ctx.state && this.ctx.state !== 'running') {
+      /* (un OfflineAudioContext parte da solo con startRendering: resume()
+         lì non risolve mai) */
+      if (this.ctx.state && this.ctx.state !== 'running' && typeof this.ctx.startRendering !== 'function') {
         try { await this.ctx.resume(); } catch (e) { /* noop */ }
-        if (this.onblocked) this.onblocked();
       }
       this._t0 = this.ctx.currentTime + 0.06;
       this.startedAt = this._t0;
       this.offset = Math.max(0, offset);
       this.playing = true;
       this._schedIdx = 0;
+      /* salta le note già finite prima di offset */
+      while (this._schedIdx < this.notes.length &&
+             this.notes[this._schedIdx].t + this.notes[this._schedIdx].dur < this.offset) this._schedIdx++;
       try { this._tick(); } catch (e) { console.warn('scheduler:', e && e.message); }
       if (this._timer) clearTimeout(this._timer);
       const remain = (this.duration - this.offset) / this.rate;
@@ -900,16 +1089,16 @@ const SF2 = (() => {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;
         if (when > finestra) break;
-        if (n.t + n.dur >= this.offset && when > now - 0.05) {
-          /* una nota anomala non deve mai fermare tutto il brano */
+        if (n.t + n.dur >= this.offset) {
+          const w = Math.max(when, now + 0.005);
           try {
-            this._scheduleNote(n, when, Math.max(0.05, n.dur / this.rate));
+            this._scheduleNote(n, w, Math.max(0.03, (n.t + n.dur - Math.max(n.t, this.offset)) / this.rate));
           } catch (e) { console.warn('nota saltata:', e && e.message, n.midi); }
         }
         this._schedIdx++;
       }
       if (this._schedIdx < this.notes.length) {
-        this._timeout = setTimeout(() => this._tick(), 160);
+        this._timeout = setTimeout(() => this._tick(), 120);
       }
     }
 
@@ -944,9 +1133,7 @@ const SF2 = (() => {
     setRate(r) { this.rate = r; if (this.playing) this.play(this.currentTime()); }
     setKey(k) { this.keySemi = k || 0; if (this.playing) this.play(this.currentTime()); }
 
-    /* ------- campanelli del banco GM (metronomo, guida, conto) -------
-       Usa il soundfont vero, non oscillatori: niente sintetizzatori.
-       I campioni sono decodificati una sola volta e condivisi. */
+    /* ------- campanelli del banco GM (metronomo, guida, conto) ------- */
     _bellGain() {
       if (!this._bg) {
         this._bg = this.ctx.createGain();
@@ -955,13 +1142,11 @@ const SF2 = (() => {
       }
       return this._bg;
     }
-    _bellBuf(midi, when) {
+    _bellBuf(midi) {
       const key = midi + '|' + this._sfUrl;
-      if (this._bellCache && this._bellCache.has(key)) {
-        return { buf: this._bellCache.get(key), age: when - this._t0 };
-      }
+      if (this._bellCache && this._bellCache.has(key)) return this._bellCache.get(key);
       try {
-        const prog = { bank: 0, prog: 113 };            // percussione: vibraslap
+        const prog = { bank: 0, prog: 113 };
         const prog2 = { bank: 0, prog: 9 };
         const zones = this._zonesFor(9, prog, midi, 100)
           .concat(this._zonesFor(9, prog2, midi, 100));
@@ -977,10 +1162,7 @@ const SF2 = (() => {
           const o = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
           const d = o.getChannelData(0);
           const src = buf.getChannelData(0);
-          const ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
-          for (let i = 0; i < n; i++) {
-            d[i] = ch1 ? (src[i] * 0.62 + ch1[i] * 0.38) : src[i];
-          }
+          for (let i = 0; i < n; i++) d[i] = src[i];
           out = o;
           break;
         }
@@ -988,18 +1170,18 @@ const SF2 = (() => {
         if (!this._bellCache) this._bellCache = new Map();
         this._bellCache.set(key, out);
         if (this._bellCache.size > 8) this._bellCache.clear();
-        return { buf: out, age: when - this._t0 };
+        return out;
       } catch (e) { return null; }
     }
     bell(midi, when, dur, vol) {
       if (!this.ready) return false;
       const t = Math.max(when, this.ctx.currentTime + 0.01);
-      const hit = this._bellBuf(midi, t);
-      if (!hit) return false;
+      const buf = this._bellBuf(midi);
+      if (!buf) return false;
       const src = this.ctx.createBufferSource();
-      src.buffer = hit.buf;
+      src.buffer = buf;
       const g = this.ctx.createGain();
-      const peak = Math.max(0.0005, (vol == null ? 0.5 : vol));
+      const peak = Math.max(0.0005, (vol == null ? 0.5 : vol) * 0.6);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, dur));

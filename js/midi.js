@@ -52,8 +52,12 @@ const MIDI = (() => {
     const rawNotes = [];          // {t0, t1, midi, vel, ch}
     const programs = new Array(16).fill(null);   // programma GM per canale
     const progChanges = [];       // {tick, ch, bank, prog} — strumento nel tempo
-    const ccEvents = [];          // {tick, ch, cc, val} — volume/pressione/pan
+    const ccEvents = [];          // {tick, ch, cc, val} — volume/espressione/pan/sustain/riverbero
+    const bendEvents = [];        // {tick, ch, val} — pitch bend (-8192…8191)
+    const bendRangeEv = [];       // {tick, ch, range} — RPN 0 (semibraccio in semitoni)
     const bankMsb = new Array(16).fill(0);
+    const rpn = new Array(16).fill(127);        // RPN attivo per canale
+    const rpnVal = new Array(16).fill(0);
     const bankLsb = new Array(16).fill(0);
     let trackName = '';
 
@@ -108,9 +112,24 @@ const MIDI = (() => {
               /* volume (7), expressione (11) e panorama (10): senza questi
                  valori tutti i canali escono alla stessa forza e il mix
                  diventa confuso (la melodia sepolta dagli altri strumenti) */
-              if (d1 === 7 || d1 === 10 || d1 === 11) {
+              if (d1 === 7 || d1 === 10 || d1 === 11 || d1 === 64 || d1 === 91) {
                 ccEvents.push({ tick, ch, cc: d1, val: d2 });
               }
+              /* RPN: 100/101 scelgono il parametro, 6/38 ne danno il valore.
+                 Il primo RPN che interessa è lo 0 = ampiezza del pitch bend. */
+              if (d1 === 101) rpn[ch] = (rpn[ch] & 0x7F) | (d2 << 7);
+              else if (d1 === 100) rpn[ch] = (rpn[ch] & 0x3F80) | d2;
+              else if (d1 === 6) { rpnVal[ch] = (rpnVal[ch] & 0x7F) | (d2 << 7); }
+              else if (d1 === 38) {
+                rpnVal[ch] = (rpnVal[ch] & 0x3F80) | d2;
+                if (rpn[ch] === 0) {
+                  bendRangeEv.push({ tick, ch, range: (rpnVal[ch] >> 7) + (rpnVal[ch] & 0x7F) / 100 });
+                }
+              }
+            }
+            if (kind === 0xE0) {               // pitch bend
+              const v = (d2 << 7 | d1) - 8192;
+              bendEvents.push({ tick, ch, val: v });
             }
             if (kind === 0x90 && d2 > 0) {
               open.set(ch * 128 + d1, { tick, vel: d2 });
@@ -399,11 +418,17 @@ const MIDI = (() => {
     const ccSec = ccEvents
       .map(e => ({ t: tickToSec(e.tick), ch: e.ch, cc: e.cc, val: e.val }))
       .sort((a, b) => a.t - b.t);
+    const bendSec = bendEvents
+      .map(e => ({ t: tickToSec(e.tick), ch: e.ch, val: e.val }))
+      .sort((a, b) => a.t - b.t);
+    const bendRangeSec = bendRangeEv
+      .map(e => ({ t: tickToSec(e.tick), ch: e.ch, range: e.range }))
+      .sort((a, b) => a.t - b.t);
 
     return {
       format, ppq, title, artist, language, version, trackName,
       lyrics: lyricsPulite, notes, pitch, duration, programs, progChanges: progChangesSec,
-      cc: ccSec, trackNames,
+      cc: ccSec, bend: bendSec, bendRange: bendRangeSec, trackNames,
       startOffset,
     };
   }

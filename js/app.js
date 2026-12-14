@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v26';
+  const VERSIONE = 'v30';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -240,14 +240,14 @@
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
-      /* Guardia anti-clipping: una saturazione morbida (tanh) che lascia
-         invariato tutto ciò che è sotto la soglia e curva solo i picchi.
-         Prima i brani fitti superavano 0 dB e si tagliavano in uscita
-         (fino a ~1.300 campioni), percepite come fracasso/grana. */
+      /* Niente saturazione in uscita: qualunque curva (anche morbida)
+         applicata a un segnale già pieno colora e «sporca» il suono, e il
+         limitatore a monte basta a evitare il clipping. Il nodo resta (senza
+         curva = passaggio identico) per non rompere i riferimenti
+         all'elemento. */
       try {
         S.clip = S.ctx.createWaveShaper();
-        S.clip.curve = curvaSaturazione(0.92);
-        S.clip.oversample = '4x';
+        S.clip.curve = null;
         masterOut.connect(S.clip);
       } catch (e) { S.clip = null; }
       const masterFinal = S.clip || masterOut;
@@ -665,11 +665,11 @@
         const eqd = S.eq || (S.eq = {});
         const eq = eqd.preset || 'piatto';
         S.player.applyEq(eq);
-        /* valori predefiniti «puliti»: taglio gravi 34 Hz, soprasuoni -2 dB,
-           alti a 13 kHz. Il pannello Suono può cambiarli (Pulisci audio). */
-        const hp = (typeof eqd.hp === 'number') ? eqd.hp : 34;
-        const lp = (typeof eqd.lp === 'number') ? eqd.lp : 13000;
-        const hs = (typeof eqd.hs === 'number') ? eqd.hs : -2;
+        /* valori predefiniti «puliti»: nessun taglio (il banco GM e il file
+           MIDI sono già bilanciati). Il pannello Suono può cambiarli. */
+        const hp = (typeof eqd.hp === 'number') ? eqd.hp : 20;
+        const lp = (typeof eqd.lp === 'number') ? eqd.lp : 20000;
+        const hs = (typeof eqd.hs === 'number') ? eqd.hs : 0;
         S.player.cleanNoise(hp, lp, hs);
       } catch (e) { /* noop */ }
     } else if (!isMidi && !(S.player instanceof Player)) {
@@ -922,7 +922,9 @@
     const duetto = duettoAttivo();
     slot.classList.toggle('duetto-a', duetto && !!cur && cur.team === 'A');
     slot.classList.toggle('duetto-b', duetto && !!cur && cur.team === 'B');
-    slot.classList.toggle('together', duetto && !!cur && !!(cur.together && (insiemeAutomatico() || !cur.auto)));
+    slot.classList.toggle('together', duetto && !!cur && rigaInsieme(idx, 0));
+    /* la riga «insieme» è prima di tutto una riga bicolore: niente squadra */
+    if (slot.classList.contains('together')) { slot.classList.remove('duetto-a', 'duetto-b'); }
   }
 
   function duettoAttivo() {
@@ -1170,6 +1172,14 @@
      da assegnaDuetti() (le strofe si alternano, i ritornelli sono «insieme»).
      Prima si usava l'indice della riga: una strofa veniva spezzata a metà
      tra le due voci. */
+  /* riga cantata insieme (ritornello in duetto): la cantano entrambi */
+  function rigaInsieme(idx, t) {
+    const lines = S.song && S.song.lines;
+    if (!lines || idx < 0 || !lines[idx]) return false;
+    const l = lines[idx];
+    return !!(l.together && (insiemeAutomatico() || !l.auto));
+  }
+
   function duettoTeamAt(t) {
     const S2 = S;
     if (!S2.song || !S2.song.lines || !$('ctl-duetto').checked) return null;
@@ -1221,7 +1231,19 @@
         const pts = Math.round(10 + 20 * (1 - ad / 55));
         sc.score += pts;
         const team = duettoTeamAt(t);
-        if (team) { sc['score' + team] = (sc['score' + team] || 0) + pts; sc['time' + team] = (sc['time' + team] || 0) + dt; }
+        if (team) {
+          const idxRiga = lineIndexAt(t - S.offsetMs / 1000);
+          if (rigaInsieme(idxRiga, t)) {
+            /* ritornello cantato insieme: i punti vanno a entrambi */
+            ['A', 'B'].forEach(sq => {
+              sc['score' + sq] = (sc['score' + sq] || 0) + pts;
+              sc['time' + sq] = (sc['time' + sq] || 0) + dt;
+            });
+          } else {
+            sc['score' + team] = (sc['score' + team] || 0) + pts;
+            sc['time' + team] = (sc['time' + team] || 0) + dt;
+          }
+        }
         if (sc.perNote[idx]) { sc.perNote[idx].hit += dt; sc.perNote[idx].tot += dt; }
       } else {
         sc.combo = 0;
@@ -1290,31 +1312,56 @@
      Le righe si assegnano in sequenza al cantante A o B; i punti sono
      contati per chi canta quella riga. Se non c'è microfono/pitch il
      risultato resta vuoto e si mostra solo il riparto dei versi. */
+  /* Firma melodica di un intervallo di righe: la sequenza delle note del
+     canto (canale della melodia) fra l'inizio della prima riga e l'inizio
+     della riga dopo l'ultima, ridotta a «intervalli» in semitoni. Serve a
+     riconoscere il ritornello anche quando il testo cambia (nel karaoke
+     capita spesso: stesso giro musicale, parole diverse). */
+  function firmaMelodia(lines, da, a) {
+    const p = S.song && S.song.pitch;
+    if (!p || !p.length || da < 0 || a < da) return '';
+    const t0 = lines[da].time;
+    const t1 = (a + 1 < lines.length) ? lines[a + 1].time : (t0 + 12);
+    if (!(t1 > t0)) return '';
+    let lo = 0, hi = p.length - 1, k = 0;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (p[m].s < t0) { k = m + 1; lo = m + 1; } else hi = m - 1; }
+    const note = [];
+    for (let i = k; i < p.length && p[i].s < t1; i++) note.push(p[i].midi);
+    if (note.length < 4) return '';
+    /* intervalli fra note vicine: indipendenti dalla tonalità e dal tempo */
+    const out = [];
+    for (let i = 1; i < note.length; i++) {
+      const d = note[i] - note[i - 1];
+      if (d !== 0) out.push((d > 0 ? '+' : '-') + Math.abs(d));
+    }
+    return out.join(',');
+  }
+
   function assegnaDuetti() {
     const lines = S.song && S.song.lines;
     if (!lines || !lines.length) return;
     /* «Insieme» automatico: quando una strofa si ripete (ritornello), in
-       duetto la cantano entrambi. Il testo è normalizzato (niente punteggi-
-       atura, spazi o maiuscole) e conta solo se è abbastanza lungo, così un
-       semplice «oh oh» non accende la modalità. Il tasto «Insieme» resto un
-       override manuale. */
-    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9àèéìòù']/g, '');
+       duetto la cantano entrambi. Si riconosce in DUE modi:
+       1) il testo si ripete (righe identiche, normalizzate);
+       2) la MELODIA si ripete (stesso giro di note, anche con parole
+          diverse: è il caso più comune nei karaoke).
+       Il tasto «Insieme» resta l'override manuale. */
+    /* normalizzazione: minuscole, via gli accenti (oblò = oblo, pò = po',
+       così le ripetizioni scritte in modo diverso si riconoscono) */
+    const norm = s => String(s || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
     const n = lines.length;
     const seq = lines.map(l => norm(l.text));
     const auto = new Array(n).fill(false);
-    /* singole righe che si ripetono (es. un ritornello di una riga sola):
-       solo se abbastanza lunghe, altrimenti un semplice ritornello da due
-       parole diventerebbe «insieme» e spezzerebbe la strofa */
+    /* 1) singole righe che si ripetono (es. ritornello di una riga sola) */
     const visteSingole = {};
     seq.forEach((k, i) => {
       if (k.length < 12) return;
       if (visteSingole[k] != null) { auto[i] = true; auto[visteSingole[k]] = true; }
       else visteSingole[k] = i;
     });
-    /* Le due voci non si alternano riga per riga: ogni STROFA è di un solo
-       cantante (nel file le righe d'una strofa formano un blocco unico). Il
-       ritornello si riconosce dalle sequenze di righe che si ripetono: è
-       cantato da entrambi, le strofe intorno si alternano A e B. */
+    /* 1b) ritornelli di più righe (stesso testo) */
     for (let len = 4; len >= 2; len--) {
       const viste = new Map();
       for (let i = 0; i + len <= n; i++) {
@@ -1329,7 +1376,28 @@
         } else viste.set(chiave, i);
       }
     }
-    /* blocchi di righe non ripetute */
+    /* 2) ritornelli riconosciuti dalla melodia: blocchi di righe con la
+       stessa firma (almeno 2 righe, almeno 8 note, e separati fra loro) */
+    try {
+      const firme = new Map();
+      for (let len = 4; len >= 2; len--) {
+        for (let i = 0; i + len <= n; i++) {
+          const f = firmaMelodia(lines, i, i + len - 1);
+          if (!f || f.split(',').length < 8) continue;
+          if (firme.has(f)) {
+            const occ = firme.get(f);
+            const j = occ[occ.length - 1];
+            if (i >= j + len || i + len <= j) {        // occorrenze distinte
+              occ.push(i);
+              if (occ.length >= 2) {
+                for (const o of occ) for (let k = o; k < o + len; k++) auto[k] = true;
+              }
+            }
+          } else firme.set(f, [i]);
+        }
+      }
+    } catch (e) { /* la melodia è un di più: se manca si va avanti col testo */ }
+    /* blocchi di righe non ripetute = strofe */
     const blocchi = [];
     let cur = null;
     for (let i = 0; i < n; i++) {
@@ -1349,13 +1417,9 @@
       b.forEach(i => { lines[i].team = team; });
     }
     lines.forEach(l => { if (l.team == null) l.team = ''; });
-    /* Niente alternanza riga per riga: se il file non ha strofe riconosci-
-       bili (tutto «insieme»), le righe restano senza squadra e si decide
-       a mano col tasto «Insieme». */
     if (strofe === 0) lines.forEach(l => { if (!l.auto) l.team = ''; });
-    /* Se il file dichiara due voci (es. tracce «CANTO» e «CANTO 2», oppure
-       nomi di cantanti), le strofe vanno in ordine: prima voce A, poi B,
-       poi di nuovo A. Le righe già marcate «insieme» non si toccano. */
+    /* Se il file dichiara due voci (es. tracce «CANTO» e «CANTO 2»), le
+       strofe vanno in ordine: prima voce A, poi B, poi di nuovo A. */
     if (strofe >= 2 && S.song && S.song.parsed && S.song.parsed.trackNames && S.song.parsed.trackNames.length) {
       const nomi = S.song.parsed.trackNames.map(x => String(x || '').toLowerCase());
       const cantanti = nomi.filter(x => /canto|voce|vocal|singer|lead|duet|male|female|masch|femmin|tenor|bariton|bass|sopran/i.test(x));
