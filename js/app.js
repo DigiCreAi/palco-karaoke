@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v32';
+  const VERSIONE = 'v33';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -255,13 +255,17 @@
       const tel = eMobile();
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
-        /* sul telefono il diffusore è piccolo: si lascia più margine
-           (soglia −3 dBFS) così i fortissimo non storpiano il cono */
-        S.limiter.threshold.value = tel ? -3 : -0.5;
-        S.limiter.knee.value = tel ? 8 : 1;
-        S.limiter.ratio.value = tel ? 6 : 20;
-        S.limiter.attack.value = 0.003;
-        S.limiter.release.value = 0.12;
+        /* Guardia anti-clipping anche sul telefono: prima qui c'era un
+           compressore vero (soglia −3 dB, knee 8 → comprimeva già da −7 dBFS,
+           ratio 6, release 0,12 s) che «pompava» per tutto il brano e da
+           altoparlanti piccoli si sentiva come un disturbo. Ora il profilo
+           telefono ha solo un soffitto appena più basso (−1 dBFS) con
+           ginocchio strettissimo: sotto la soglia il segnale passa identico. */
+        S.limiter.threshold.value = tel ? -1 : -0.5;
+        S.limiter.knee.value = 1;
+        S.limiter.ratio.value = 20;
+        S.limiter.attack.value = 0.001;
+        S.limiter.release.value = tel ? 0.08 : 0.06;
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
@@ -892,7 +896,7 @@
         } else {
           if (!word) {
             word = document.createElement('span');
-            /* parole alterne: servono ai versi «insieme» (blu e rosa) */
+            /* parole alterne: servono ai versi «insieme» (giallo e verde) */
             word.className = 'word' + ((wi % 2) ? ' alt' : '');
             wi++;
           }
@@ -900,7 +904,7 @@
           s.className = 'ch';
           s.textContent = ch;
           word.appendChild(s);
-          nodes.push({ el: s, t: c.t });
+          nodes.push({ el: s, t: c.t, w: word });
         }
       }
     }
@@ -945,13 +949,15 @@
     const slot = $('lyr-current');
     if (!cur) slot.innerHTML = '<span class="ph">•</span>';
     slot.dataset.team = cur && cur.team ? cur.team : '';
-    /* colori del duetto: A blu, B rosa; le righe «insieme» sono entrambi */
+    /* colori del duetto: A giallo, B verde; le righe «insieme» sono entrambi */
     const duetto = duettoAttivo();
     slot.classList.toggle('duetto-a', duetto && !!cur && cur.team === 'A');
     slot.classList.toggle('duetto-b', duetto && !!cur && cur.team === 'B');
     slot.classList.toggle('together', duetto && !!cur && rigaInsieme(idx, 0));
     /* la riga «insieme» è prima di tutto una riga bicolore: niente squadra */
     if (slot.classList.contains('together')) { slot.classList.remove('duetto-a', 'duetto-b'); }
+    /* la riga occupa tutta la larghezza disponibile */
+    requestAnimationFrame(fitCurrent);
   }
 
   function duettoAttivo() {
@@ -966,7 +972,7 @@
   }
 
   /* Segna la riga corrente come cantata insieme (duetto): le parole
-     alternano blu e rosa. */
+     si colorano una parola alla volta alternando giallo e verde. */
   function toggleInsieme() {
     const lines = S.song && S.song.lines;
     if (!lines || !duettoAttivo()) { toast('Prima attiva il duetto.', 2200); return; }
@@ -990,12 +996,47 @@
     const nodes = slot._nodes;
     if (!nodes) return;
     let nowDone = false;
+    if (slot.classList.contains('together')) {
+      /* riga «insieme»: la PAROLA si colora tutta in un colpo (giallo o
+         verde a parole alterne) quando parte la sua prima sillaba — niente
+         sfumatura sillaba per sillaba dentro la parola */
+      const parolaOn = new Set();
+      for (const n of nodes) if (n.t <= et && n.w) parolaOn.add(n.w);
+      for (const n of nodes) {
+        const sung = n.w ? parolaOn.has(n.w) : (n.t <= et);
+        n.el.classList.toggle('sung', sung);
+        if (!sung && !nowDone) { n.el.classList.add('now'); nowDone = true; }
+        else n.el.classList.remove('now');
+      }
+      return;
+    }
     for (const n of nodes) {
       const sung = n.t <= et;
       n.el.classList.toggle('sung', sung);
       if (!sung && !nowDone) { n.el.classList.add('now'); nowDone = true; }
       else n.el.classList.remove('now');
     }
+  }
+
+  /* La riga corrente occupa TUTTA la larghezza dello schermo: misuro la
+     riga a corpo 100 px (senza a capo) e scalo il corpo in proporzione,
+     con un tetto legato all'altezza così le righe corte diventano grandi
+     ma non escono dal palco. Ricalcolata a ogni riga e a ogni resize. */
+  function fitCurrent() {
+    const slot = $('lyr-current');
+    if (!slot || !slot._nodes || !slot._nodes.length) return;
+    /* la larghezza utile è quella dello slot stesso (width:100% del box
+       di testo): il contenitore ha un padding laterale che altrimenti
+       farebbe sbordare la riga oltre i bordi */
+    const avail = Math.max(80, slot.clientWidth * 0.98);
+    const BASE = 100;
+    slot.classList.add('fit');
+    slot.style.fontSize = BASE + 'px';
+    const w = slot.scrollWidth || 1;
+    let px = BASE * (avail / w);
+    const maxPx = Math.max(56, Math.round(window.innerHeight * 0.3));
+    px = Math.max(15, Math.min(px, maxPx));
+    slot.style.fontSize = px.toFixed(1) + 'px';
   }
 
   /* ---------------- visualizzatore ---------------- */
@@ -1013,6 +1054,7 @@
       if (rc.width !== w || rc.height !== h) { rc.width = w; rc.height = h; }
     }
     updateViz(true);
+    fitCurrent();
   }
 
   /* ---------------- palco live: visualizzatori, luci, faccia ---------------- */
@@ -2995,7 +3037,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v27', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v33', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }

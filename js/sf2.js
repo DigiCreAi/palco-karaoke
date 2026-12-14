@@ -261,6 +261,7 @@ const SF2 = (() => {
       this.sub.Q.value = 0.7;
       this.sub.gain.value = 0;      // 0 dB = spento (usiamo un passaggio diretto)
       this._subOn = false;
+      this._liteVerb = false;
 
       this.bus.connect(this.hp);
       this.hp.connect(this.lp);
@@ -291,7 +292,10 @@ const SF2 = (() => {
       if (this.verb) return;
       const ctx = this.ctx;
       try {
-        const sr = ctx.sampleRate, len = Math.floor(sr * 1.8);
+        /* sul telefono la coda è più corta (0,75 s): il convolver è il nodo
+           più pesante della catena e sugli altoparlantini la coda lunga
+           si sente a malapena, così la CPU respira e non gracchia */
+        const sr = ctx.sampleRate, len = Math.floor(sr * (this._liteVerb ? 0.75 : 1.8));
         const ir = ctx.createBuffer(2, len, sr);
         for (let c = 0; c < 2; c++) {
           const d = ir.getChannelData(c);
@@ -321,6 +325,7 @@ const SF2 = (() => {
     setMobileOut(on) {
       try {
         const t = this.ctx.currentTime;
+        this._liteVerb = !!on;                 // riverbero più corto su telefono
         const già = this._subOn === !!on;
         this._subOn = !!on;
         if (già) return !!on;                           // stato già applicato
@@ -883,7 +888,10 @@ const SF2 = (() => {
       const t0 = when;
       const tOff = when + Math.max(0.04, dur);        // note-off
       const delayT = this._tc(z[33]);
-      const atk = this._tc(z[34]);
+      /* attack SF2 può essere 0: un gradino di guadagno istantaneo è un
+         click a ogni nota (sui piccoli diffusori è il classico «tic»).
+         Minimo 2 ms: impercettibile come inviluppo, elimina lo scalino. */
+      const atk = Math.max(0.002, this._tc(z[34]));
       /* KeyNumToVolEnvHold/Decay (39, 40): in centesimi di timecents per
          semitono sotto il Do centrale; per le percussioni variano il
          decadimento con la nota (tom più alti suonano più corti). */
@@ -1162,7 +1170,14 @@ const SF2 = (() => {
       for (const v of this._voices) {
         try {
           v.src.onended = null;
-          v.src.stop(now);
+          /* tagliare le voci di colpo è un click: breve fade (~30 ms) */
+          if (v.gain) {
+            try {
+              v.gain.gain.cancelScheduledValues(now);
+              v.gain.gain.setTargetAtTime(0, now, 0.008);
+            } catch (e) { /* noop */ }
+            v.src.stop(now + 0.06);
+          } else v.src.stop(now);
         } catch (e) { /* noop */ }
         for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
       }

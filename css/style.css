@@ -1793,3 +1793,12 @@ body.player-mode { background: var(--stage-bg); }
   html body #screen-player #lyr-current.together .word .ch,
   html body #lyr-current.together .word .ch { font-weight: 900; }
 }
+
+/* ---------- v33: palco a tutta larghezza, bold vero, duetto netto ---------- */
+/* bold: un'unica regola forte che vale su ogni dispositivo e orientamento */
+html body #screen-player #lyr-current .word .ch,
+html body #lyr-current .word .ch { font-weight: 900; }
+/* riga «insieme»: la parola cambia colore di colpo, niente sfumatura */
+#lyr-current.together .ch { transition: none; }
+/* fit a larghezza: la riga sta su una sola riga e il corpo lo decide il JS */
+#lyr-current.fit { white-space: nowrap; overflow: visible; }
