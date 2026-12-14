@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v38';
+  const VERSIONE = 'v39';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -3172,9 +3172,39 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v38', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v39', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
+    /* controllo versione remota: se il sito serve una versione più nuova di
+       quella in memoria (PWA in cache), mostra un banner e si ricarica da sola.
+       Così gli aggiornamenti arrivano sempre, senza hard refresh. */
+    const checkVersione = async () => {
+      try {
+        const r = await fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' });
+        const remota = (await r.text()).trim();
+        if (!remota || remota === VERSIONE) return;
+        const S = window.PALCO && window.PALCO.S;
+        const inRiproduzione = S && (S.playing || (S.song && S.song.playing));
+        let barra = document.getElementById('auto-aggiorna');
+        if (!barra) {
+          barra = document.createElement('div');
+          barra.id = 'auto-aggiorna';
+          barra.setAttribute('role', 'button');
+          barra.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;' +
+            'background:#1D4ED8;color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;' +
+            'box-shadow:0 8px 30px rgba(0,0,0,.5);cursor:pointer;font-size:15px;text-align:center;max-width:92vw';
+          barra.textContent = '🔄 Nuova versione ' + remota + ' disponibile — tocca per aggiornare';
+          barra.addEventListener('click', () => location.reload());
+          document.body.appendChild(barra);
+        }
+        if (!inRiproduzione) {
+          /* se non sta cantando/suonando nulla, si aggiorna da sola */
+          setTimeout(() => { try { location.reload(); } catch (e) { /* noop */ } }, 4000);
+        }
+      } catch (e) { /* offline o file assente: niente di grave */ }
+    };
+    setTimeout(checkVersione, 3000);
+    setInterval(checkVersione, 5 * 60 * 1000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
