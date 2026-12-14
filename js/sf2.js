@@ -295,6 +295,7 @@ const SF2 = (() => {
       this._timeout = null;
       this._bellCache = null;
       this._bg = null;
+      this._brano = null;          // MIDI del brano: serve per decodificare solo i campioni usati
 
       /* mix della band: moltiplicatore per canale (1 = normale) */
       this.mix = 'banda';
@@ -338,7 +339,11 @@ const SF2 = (() => {
         m[9] = 0;
       } else if (nome === 'soloMelodia') {
         const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
-        for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
+        /* se la melodia non è ancora stata riconosciuta (player appena
+           creato, nessun brano caricato) NON mutiamo nulla: altrimenti
+           tutti i canali resterebbero a zero e il brano partirebbe senza
+           audio, con il testo che scorreva da solo. */
+        if (ch >= 0) for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
       }
       this._chMul = m;
       return nome;
@@ -363,8 +368,9 @@ const SF2 = (() => {
     }
 
     /* carica il SoundFont (una sola volta) */
-    ensureReady(url) {
+    ensureReady(url, parsed) {
       this._url = url || this._url;
+      if (parsed) this._brano = parsed;
       if (this.ready && this._sfUrl === this._url) return Promise.resolve(true);
       if (this.ready) {
         /* banco strumenti diverso scelto dall'utente: ricarica */
@@ -374,12 +380,13 @@ const SF2 = (() => {
       }
       if (this._loading && this._loadingUrl === this._url) return this._loading;
       this._loadingUrl = this._url;
+      const brano = this._brano;
       this._loading = (async () => {
         const r = await fetch(this._url, { cache: 'force-cache' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const ab = await r.arrayBuffer();
         this.sf = parse(ab);
-        await this._decodeAll();
+        await this._decodeAll(brano);
         this._sfUrl = this._url;
         this.ready = true;
         if (this._pending) { const p = this._pending; this._pending = null; this._applyParsed(p); }
@@ -389,6 +396,44 @@ const SF2 = (() => {
       return this._loading;
     }
 
+    /* ---- quali campioni servono a QUESTO brano ----
+       Un banco GM ha centinaia di strumenti ma un brano ne usa una
+       quindicina. Decodificare solo quelli taglia il caricamento da decine
+       di secondi a un istante: era la causa del palco «fermo» (e del
+       caricamento a volte «nulla») al primo .kar. */
+    _neededSamples(parsed) {
+      const notes = parsed && parsed.notes;
+      if (!notes || !notes.length) return null;
+      const set = new Set();
+      const byCh = Array.from({ length: 16 }, () => []);
+      for (const p of (parsed.progChanges || [])) {
+        if (p.ch >= 0 && p.ch < 16) byCh[p.ch].push(p);
+      }
+      for (const a of byCh) a.sort((x, y) => x.t - y.t);
+      const idx = new Array(16).fill(0);
+      const cur = new Array(16).fill(null);
+      for (let c = 0; c < 16; c++) if (byCh[c].length) cur[c] = byCh[c][0];
+      const add = (ch, prog, key, vel) => {
+        let zones;
+        try { zones = this._zonesFor(ch, prog, key, vel); } catch (e) { return; }
+        for (const z of zones) if (z[53] != null) set.add(z[53]);
+      };
+      for (const n of notes) {
+        const a = byCh[n.ch];
+        let k = idx[n.ch];
+        while (k < a.length && a[k].t <= n.t) k++;
+        if (k !== idx[n.ch]) { idx[n.ch] = k; cur[n.ch] = a[k - 1]; }
+        /* stessa regola di _progAt: il canale 9 è sempre la batteria GM */
+        const prog = (n.ch === 9) ? { bank: 128, prog: 0 } : (cur[n.ch] || { bank: 0, prog: 0 });
+        add(n.ch, prog, n.midi, n.vel || 80);
+      }
+      /* tutta la mappa batteria (per il metronomo e il conto alla rovescia) */
+      for (let k = 35; k <= 81; k++) add(9, { bank: 128, prog: 0 }, k, 100);
+      add(9, { bank: 0, prog: 113 }, 81, 100);
+      add(9, { bank: 0, prog: 9 }, 76, 100);
+      return set;
+    }
+
     load(parsed) {
       this.stop();
       if (!this.ready) { this._pending = parsed; return; }
@@ -396,6 +441,7 @@ const SF2 = (() => {
     }
 
     _applyParsed(parsed) {
+      this._brano = parsed;
       this.notes = (parsed.notes || []).slice().sort((a, b) => a.t - b.t);
       this.progChanges = parsed.progChanges || [];
       this._progByCh = Array.from({ length: 16 }, () => []);
@@ -411,6 +457,11 @@ const SF2 = (() => {
       }
       for (const a of this._ccByCh) a.sort((x, y) => x.t - y.t);
       this.trovaMelodia(this.notes);
+      /* Ora il canale della melodia è noto: riapplichiamo il mix scelto
+         dall'utente («solo melodia» prima azzerava tutti i canali). */
+      if (this.mix && this.mix !== 'banda') {
+        try { this.setMix(this.mix, this._chMelodia); } catch (e) { /* noop */ }
+      }
       this.duration = parsed.duration || 0;
       if (this.notes.length) {
         let m = 0;
@@ -421,13 +472,15 @@ const SF2 = (() => {
     }
 
     /* ---- decodica campioni (ricampionati a ctx.sampleRate) ---- */
-    async _decodeAll() {
+    async _decodeAll(parsed) {
       const smpl = this.sf.smpl;
       const buf = this.sf.buffer;
       this._buffers = new Array(this.sf.samples.length).fill(null);
       this._loop = new Array(this.sf.samples.length).fill(null);
       if (!smpl) return;
+      const solo = (parsed && this._neededSamples) ? this._neededSamples(parsed) : null;
       for (let i = 0; i < this.sf.samples.length; i++) {
+        if (solo && !solo.has(i)) continue;      // strumento non usato: salta
         const s = this.sf.samples[i];
         if (!s || s.type === 0 || s.end <= s.start) continue;
         const frames = s.end - s.start;
@@ -487,11 +540,20 @@ const SF2 = (() => {
        immagini speculari, soprattutto sui campioni a 12000/22050 Hz. */
     _resample(int16, nativeRate) {
       const ctxRate = this.ctx.sampleRate || 44100;
+      const inv = 1 / 32768;
+      /* Campione già alla frequenza del contesto: copia diretta, senza
+         ricampionamento. È più veloce (il caricamento del banco GM è il
+         collo di bottiglia del primo avvio) e più fedele. */
+      if (Math.abs(nativeRate - ctxRate) < 1) {
+        const o = this.ctx.createBuffer(1, int16.length, ctxRate);
+        const dd = o.getChannelData(0);
+        for (let i = 0; i < int16.length; i++) dd[i] = int16[i] * inv;
+        return o;
+      }
       const ratio = nativeRate / ctxRate;
       const outLen = Math.min(10000000, Math.max(1, Math.ceil(int16.length / ratio)));
       const out = this.ctx.createBuffer(1, outLen, ctxRate);
       const d = out.getChannelData(0);
-      const inv = 1 / 32768;
       const n = int16.length;
       if (!n) return out;
       const at = i => int16[(i < 0) ? 0 : (i >= n ? n - 1 : i)];

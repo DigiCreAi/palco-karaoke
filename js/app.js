@@ -41,8 +41,13 @@
     rate: 1,
     keySemi: 0,
     volume: 0.9,
-    sfUrl: 'soundfont/GeneralUser-GS.sf2',   // banco strumenti GM predefinito
+    /* banco strumenti GM predefinito: il leggero (5,7 MB). Quello da 32 MB
+       richiede una decodifica lunga e su mobile lascia il palco fermo
+       decine di secondi al primo brano: meglio partire subito e cambiare
+       banco dal menù (vale dal brano successivo). */
+    sfUrl: 'soundfont/TimGM6mb.sf2',
     lyrIdx: -2,            // indice riga corrente mostrata
+    loading: false,        // banco GM in decodifica (pulsante play disabilitato)
     demoBusy: false,
     seeking: false,
     vizData: null,
@@ -378,6 +383,7 @@
   async function tryStartPending() {
     if (!S.pending.audio || !S.pending.lyrics) return;
     const audio = S.pending.audio, lyricsFile = S.pending.lyrics, pitchFile = S.pending.pitch;
+    const nomeAudio = S.pending.audioName;
     S.pending = { audio: null, lyrics: null, pitch: null, audioName: '' };
     renderPending();
     const lrcText = await lyricsFile.text();
@@ -389,7 +395,7 @@
     }
     toast('Caricamento brano…');
     await startSong({
-      title: parsed.meta.title || S.pending.audioName.replace(/\.[^.]+$/, ''),
+      title: parsed.meta.title || nomeAudio.replace(/\.[^.]+$/, ''),
       artist: parsed.meta.artist || '',
       audioFile: audio,
       lines: parsed.lines,
@@ -432,36 +438,45 @@
     S.playing = false;
     cancelAnimationFrame(S.raf);
 
+    const duration = isMidi ? (opts.midi.duration || 0) : buffer.duration;
+    /* L'audio (mp3/wav) è pronto subito. Il banco GM di un .kar invece pesa
+       32 MB e la decodifica blocca: la lasciamo in background, così il palco
+       e il conto rovescio partono già e la musica arriva quando è pronta
+       (prima l'utente restava a guardare una schermata ferma). */
+    let banco = Promise.resolve(true);
     if (isMidi) {
       const nomi = {
         'soundfont/GeneralUser-GS.sf2': 'GeneralUser GS (32 MB, solo la prima volta)',
         'soundfont/TimGM6mb.sf2': 'TimGM6mb (5,7 MB)',
       };
       const etichetta = nomi[S.sfUrl] || S.sfUrl;
-      try {
-        const giaPronto = S.player.ready && S.player._sfUrl === S.sfUrl;
-        if (!giaPronto) toast('Carico il banco ' + etichetta + '…', 4000);
-        await S.player.ensureReady(S.sfUrl);
-        S.sfReady = true;
-      } catch (e) {
-        /* se il banco scelto non arriva (rete lenta, file mancante), ripiega
-           sul leggero: meglio un suono meno ricco che il silenzio */
-        const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
+      banco = (async () => {
         try {
-          toast('Attenzione: ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
-          await S.player.ensureReady(alternativo);
-          S.sfUrl = alternativo;
-          const sf = $('ctl-sf'); if (sf) sf.value = alternativo;
+          const giaPronto = S.player.ready && S.player._sfUrl === S.sfUrl;
+          if (!giaPronto) toast('Carico il banco ' + etichetta + '…', 4000);
+          await S.player.ensureReady(S.sfUrl, opts.midi);
           S.sfReady = true;
-        } catch (e2) {
-          S.sfReady = false;
-          toast('SoundFont GM non caricato: ' + (e && e.message ? e.message : e), 4200);
+        } catch (e) {
+          /* se il banco scelto non arriva (rete lenta, file mancante), ripiega
+             sul leggero: meglio un suono meno ricco che il silenzio */
+          const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
+          try {
+            toast('Attenzione: ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
+            await S.player.ensureReady(alternativo, opts.midi);
+            S.sfUrl = alternativo;
+            const sf = $('ctl-sf'); if (sf) sf.value = alternativo;
+            S.sfReady = true;
+          } catch (e2) {
+            S.sfReady = false;
+            toast('SoundFont GM non caricato: ' + (e && e.message ? e.message : e), 4200);
+          }
         }
-      }
+        try { S.player.load(opts.midi); } catch (e) { /* noop */ }
+        return S.sfReady;
+      })();
+    } else {
+      try { S.player.load(buffer); } catch (e) { /* noop */ }
     }
-
-    const duration = isMidi ? (opts.midi.duration || 0) : buffer.duration;
-    S.player.load(isMidi ? opts.midi : buffer);
 
     S.song = {
       title: opts.title || 'Senza titolo',
@@ -469,6 +484,8 @@
       buffer,
       bufferOriginal: buffer,
       midi: isMidi,
+      /* il MIDI vero (serve per i nomi delle tracce: duetto per strofa) */
+      parsed: isMidi ? opts.midi : null,
       duration,
       lines: opts.lines,
       // la guida melodica usa le note del brano (file .kar/track note);
@@ -502,7 +519,7 @@
     showScreen('player');
     saveRecent();
     mostraIntro(S.song.title, S.song.artist);
-    startCountdown(() => playFromBeginning());
+    startCountdown(() => playFromBeginning(banco));
   }
 
   /* ---------------- titolo di apertura ----------------
@@ -528,15 +545,37 @@
     if (el) el.classList.add('hide');
   }
 
-  function playFromBeginning() {
+  function playFromBeginning(banco) {
     ensureCtx();
     fadeIntro();
-    S.player.seek(0);
-    S.player.play(0);
-    seekVideo(0);
-    S.playing = true;
-    updatePlayUI();
-    S.raf = requestAnimationFrame(loop);
+    const avvia = () => {
+      S.loading = false;
+      updatePlayUI();
+      S.player.seek(0);
+      S.player.play(0);
+      seekVideo(0);
+      S.playing = true;
+      updatePlayUI();
+      S.raf = requestAnimationFrame(loop);
+    };
+    /* il banco GM può essere ancora in decodifica: aspettiamolo senza
+       lasciare il palco fermo. Se non arriva, meglio dirlo che partire con
+       il testo senza musica. */
+    if (banco && typeof banco.then === 'function') {
+      S.loading = true;
+      updatePlayUI();
+      banco.then(pronto => {
+        if (!pronto) {
+          S.loading = false;
+          updatePlayUI();
+          toast('Audio non disponibile: il banco strumenti non è stato caricato.', 4600);
+          return;
+        }
+        avvia();
+      });
+      return;
+    }
+    avvia();
   }
 
   function startCountdown(cb) {
@@ -600,8 +639,13 @@
   }
 
   function updatePlayUI() {
+    const btn = $('btn-play');
+    if (!btn) return;
+    btn.disabled = !!S.loading;
     if (window.ICONE) window.ICONE.puro('btn-play', S.playing ? 'pause' : 'play');
-    else $('btn-play').textContent = S.playing ? '❚❚' : '▶';
+    else btn.textContent = S.loading ? '…' : (S.playing ? '❚❚' : '▶');
+    const caric = $('loading-sf');
+    if (caric) caric.textContent = S.loading ? 'Carico il banco GM…' : '';
   }
 
   /* ---------------- player audio vs MIDI ---------------- */
@@ -1122,12 +1166,17 @@
     fb.textContent = ''; fb.className = 'sing-feedback';
   }
 
-  /* squadra del verso corrente (duetto): A righe pari, B righe dispari */
+  /* squadra del verso corrente (duetto): è quella assegnata a inizio brano
+     da assegnaDuetti() (le strofe si alternano, i ritornelli sono «insieme»).
+     Prima si usava l'indice della riga: una strofa veniva spezzata a metà
+     tra le due voci. */
   function duettoTeamAt(t) {
     const S2 = S;
     if (!S2.song || !S2.song.lines || !$('ctl-duetto').checked) return null;
     let idx = lineIndexAt(t - S2.offsetMs / 1000);
     if (idx < 0) return null;
+    const l = S2.song.lines[idx];
+    if (l && l.team) return l.team;
     return idx % 2 === 0 ? 'A' : 'B';
   }
 
@@ -1244,28 +1293,88 @@
   function assegnaDuetti() {
     const lines = S.song && S.song.lines;
     if (!lines || !lines.length) return;
-    lines.forEach((l, i) => { l.team = (i % 2 === 0) ? 'A' : 'B'; });
     /* «Insieme» automatico: quando una strofa si ripete (ritornello), in
        duetto la cantano entrambi. Il testo è normalizzato (niente punteggi-
        atura, spazi o maiuscole) e conta solo se è abbastanza lungo, così un
        semplice «oh oh» non accende la modalità. Il tasto «Insieme» resto un
        override manuale. */
     const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9àèéìòù']/g, '');
-    const conteggio = {};
-    lines.forEach(l => {
-      const k = norm(l.text);
-      if (k.length >= 8) conteggio[k] = (conteggio[k] || 0) + 1;
+    const n = lines.length;
+    const seq = lines.map(l => norm(l.text));
+    const auto = new Array(n).fill(false);
+    /* singole righe che si ripetono (es. un ritornello di una riga sola):
+       solo se abbastanza lunghe, altrimenti un semplice ritornello da due
+       parole diventerebbe «insieme» e spezzerebbe la strofa */
+    const visteSingole = {};
+    seq.forEach((k, i) => {
+      if (k.length < 12) return;
+      if (visteSingole[k] != null) { auto[i] = true; auto[visteSingole[k]] = true; }
+      else visteSingole[k] = i;
     });
-    lines.forEach(l => {
-      const k = norm(l.text);
-      l.auto = !!(k.length >= 8 && conteggio[k] > 1);
-      if (l.together == null) l.together = l.auto;
-    });
+    /* Le due voci non si alternano riga per riga: ogni STROFA è di un solo
+       cantante (nel file le righe d'una strofa formano un blocco unico). Il
+       ritornello si riconosce dalle sequenze di righe che si ripetono: è
+       cantato da entrambi, le strofe intorno si alternano A e B. */
+    for (let len = 4; len >= 2; len--) {
+      const viste = new Map();
+      for (let i = 0; i + len <= n; i++) {
+        let tot = 0;
+        for (let k = i; k < i + len; k++) tot += seq[k].length;
+        if (tot < 16) continue;
+        const chiave = seq.slice(i, i + len).join('\u0001');
+        if (viste.has(chiave)) {
+          for (let k = i; k < i + len; k++) auto[k] = true;
+          const j = viste.get(chiave);
+          for (let k = j; k < j + len; k++) auto[k] = true;
+        } else viste.set(chiave, i);
+      }
+    }
+    /* blocchi di righe non ripetute */
+    const blocchi = [];
+    let cur = null;
+    for (let i = 0; i < n; i++) {
+      if (auto[i]) { if (cur) { blocchi.push(cur); cur = null; } }
+      else { if (!cur) cur = []; cur.push(i); }
+    }
+    if (cur) blocchi.push(cur);
+    /* una strofa ha almeno 3 righe: i blocchi più corti sono parte del
+       ritornello (versetti, «oh oh», ponti) */
+    blocchi.forEach(b => { if (b.length < 3) b.forEach(i => { auto[i] = true; }); });
+    lines.forEach((l, i) => { l.auto = auto[i]; if (l.together == null) l.together = l.auto; });
+    let team = 'A', strofe = 0;
+    for (const b of blocchi) {
+      if (b.length < 3) continue;
+      if (strofe > 0) team = (team === 'A') ? 'B' : 'A';
+      strofe++;
+      b.forEach(i => { lines[i].team = team; });
+    }
+    lines.forEach(l => { if (l.team == null) l.team = ''; });
+    /* Niente alternanza riga per riga: se il file non ha strofe riconosci-
+       bili (tutto «insieme»), le righe restano senza squadra e si decide
+       a mano col tasto «Insieme». */
+    if (strofe === 0) lines.forEach(l => { if (!l.auto) l.team = ''; });
+    /* Se il file dichiara due voci (es. tracce «CANTO» e «CANTO 2», oppure
+       nomi di cantanti), le strofe vanno in ordine: prima voce A, poi B,
+       poi di nuovo A. Le righe già marcate «insieme» non si toccano. */
+    if (strofe >= 2 && S.song && S.song.parsed && S.song.parsed.trackNames && S.song.parsed.trackNames.length) {
+      const nomi = S.song.parsed.trackNames.map(x => String(x || '').toLowerCase());
+      const cantanti = nomi.filter(x => /canto|voce|vocal|singer|lead|duet|male|female|masch|femmin|tenor|bariton|bass|sopran/i.test(x));
+      if (cantanti.length >= 2) {
+        const primi = lines.filter(l => !l.auto);
+        const meta = Math.ceil(primi.length / 2);
+        primi.forEach((l, i) => { l.team = (i < meta) ? 'A' : 'B'; });
+      }
+    }
     const b = $('duetto-badge');
     if (b && $('ctl-duetto') && $('ctl-duetto').checked) {
       b.hidden = false;
-      b.querySelector('.duetto-a').textContent = 'A';
-      b.querySelector('.duetto-b').textContent = 'B';
+      /* i nomi veri dei cantanti, se il conduttore li ha impostati */
+      const ca = (S.cantanti && S.cantanti.a) || 'A';
+      const cb = (S.cantanti && S.cantanti.b) || 'B';
+      const ea = b.querySelector('.duetto-a');
+      const eb = b.querySelector('.duetto-b');
+      if (ea) ea.textContent = ca;
+      if (eb) eb.textContent = cb;
     }
   }
 
@@ -1973,45 +2082,29 @@
     // ma i tempi dei caratteri vengono presi dai chunk KAR originali: così le
     // parole si colorano seguendo le note (e si fermano sulle note lunghe)
     // invece di scorrere a tempo uniforme per tutta la riga.
-    /* le righe originali del file (con i chunk-sillaba e i loro tempi) restano
-       la base dell'allineamento col testo da rete */
+    /* I tempi giusti sono quelli del file: è la stessa base che produce
+       l'audio, quindi le sue righe sono sincronizzate per costruzione. I
+       tempi dell'indice derivano a volte da un'altra versione del brano e
+       possono sfasare le parole di molti secondi. */
     const righeOriginali = parsed.lyrics || [];
-    const righe = (b.testo || []).filter(r => r.x).map(r => ({
-      t: r.t, x: MIDI.unisciParole ? MIDI.unisciParole(r.x) : r.x,
-    }));
-    if (righe.length >= 3) {
-      const fileRows = parsed.lyrics || [];
-      const byText = new Map();
-      fileRows.forEach((l, i) => {
-        const k = normTxt(l.text);
-        if (!byText.has(k)) byText.set(k, []);
-        byText.get(k).push(i);
-      });
-      const used = new Set();
-      const trova = (i, x) => {
-        if (fileRows[i] && normTxt(fileRows[i].text) === normTxt(x)) { used.add(i); return fileRows[i]; }
-        const arr = byText.get(normTxt(x)) || [];
-        const j = arr.find(k => !used.has(k));
-        if (j != null) { used.add(j); return fileRows[j]; }
-        return null;
-      };
-      const fine = Math.max(parsed.duration || 0, b.durata || 0);
-      parsed.lyrics = righe.map((r, i) => {
-        const next = i + 1 < righe.length ? righe[i + 1].t : r.t + 2.5;
+    let lines;
+    if (righeOriginali.length >= 3) {
+      lines = righeOriginali.map(l => ({ time: l.t, text: l.text, chars: l.chars || null }));
+    } else {
+      /* il file non contiene il testo: ricadiamo sull'indice */
+      const indice = (b.testo || []).filter(r => r.x).map(r => ({
+        t: r.t, x: MIDI.unisciParole ? MIDI.unisciParole(r.x) : r.x,
+      }));
+      lines = indice.map((r, i) => {
+        const next = i + 1 < indice.length ? indice[i + 1].t : r.t + 2.5;
         const span = Math.max(0.3, next - r.t);
-        let chars = null;
-        const f = trova(i, r.x);
-        if (f && f.chunks) {
-          chars = charsDaChunks(f.chunks, r.x, r.t, next);
-        }
-        if (!chars) {
-          chars = [...r.x].map((ch, k) => ({ t: r.t + (k / Math.max(1, r.x.length)) * span, text: ch }));
-        }
-        return { t: r.t, text: r.x, chars };
-      }).filter(l => !fine || l.t <= fine + 2);
+        return {
+          time: r.t, text: r.x,
+          chars: [...r.x].map((ch, k) => ({ t: r.t + (k / Math.max(1, r.x.length)) * span, text: ch })),
+        };
+      });
       if (b.durata && Math.abs(parsed.duration - b.durata) > 10) parsed.duration = b.durata;
     }
-    let lines = (parsed.lyrics || []).map(l => ({ time: l.t, text: l.text, chars: l.chars || null }));
     /* testo da rete allineato ai tempi del file: parole giuste + ritmo giusto */
     try {
       const testoWeb = await testoWebP;
@@ -2811,7 +2904,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v28', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v27', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
