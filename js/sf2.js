@@ -1371,9 +1371,11 @@ const SF2 = (() => {
         const g = v.gain;
         if (g && g.gain) {
           g.gain.cancelScheduledValues(t);
-          g.gain.setTargetAtTime(0.0001, t, 0.004);
+          /* release morbido (τ 20 ms, ~120 ms di coda): con τ=4 ms ogni kill
+             faceva un piccolo click percettibile come sf fruscio/interferenza */
+          g.gain.setTargetAtTime(0.0001, t, 0.02);
         }
-        v.src.stop(t + 0.06);
+        v.src.stop(t + 0.2);
       } catch (e) { /* noop */ }
     }
 

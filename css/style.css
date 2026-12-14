@@ -43,9 +43,9 @@
   --stage-prev: color-mix(in srgb, var(--text) 45%, transparent);
   --stage-next: color-mix(in srgb, var(--text) 55%, transparent);
   --stage-intro: color-mix(in srgb, var(--bg) 94%, #050811);
-  /* duetto: cantante A blu, cantante B arancione — coppia complementare,
-     massimo contrasto fra loro e distinguibile anche con il daltonismo */
-  --duetto-a: #1D4ED8; --duetto-b: #C2410C;
+  /* duetto: cantante A blu, cantante B rosso — coppia a massimo contrasto,
+     distinguibile anche con il daltonismo */
+  --duetto-a: #1D4ED8; --duetto-b: #B91C1C;
   --word-unsung: #0B1220;
   --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
   --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));
@@ -71,8 +71,8 @@ html[data-theme="dark"] {
   --toast-bg: #0C1222; --toast-txt: #F1F5F9;
   --pre-bg: #050811; --pre-txt: #DCE7F7;
   --brand-bg: rgba(5,8,17,.55); --brand-line: rgba(102,200,255,.25); --brand-txt: #98A9C4;
-  /* palco: duetto celeste/ambra sullo sfondo scuro (stesse famiglie, più luminose) */
-  --duetto-a: #56B4E9; --duetto-b: #F59E0B;
+  /* palco: duetto celeste/rosso sullo sfondo scuro (stesse famiglie, più luminose) */
+  --duetto-a: #56B4E9; --duetto-b: #EF4444;
   --word-unsung: #FFFFFF;
   --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
   --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));
@@ -1153,10 +1153,10 @@ body.fs #sheet { display: none !important; }
 body.fs #screen-player > .player-main { height: 100%; }
 body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 
-/* ---------- duetto: cantante A giallo, cantante B verde; le parole sono
+/* ---------- duetto: cantante A blu, cantante B rosso; le parole sono
    BIANCHE finché non vengono cantate, poi si colorano del colore di chi canta.
-   Le righe «insieme» (ritornello) si colorano sillaba per sillaba di ENTRAMBI
-   i colori: il primo cantante inizia in giallo, il secondo in verde ---------- */
+   Le righe «insieme» (ritornello) sono una sfumatura blu → rosso con più
+   spazio al primo colore ---------- */
 #lyr-current.duetto-a .ch { color: var(--word-unsung, #fff); }
 #lyr-current.duetto-a .ch.sung { color: var(--duetto-a); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 60%, transparent); }
 #lyr-current.duetto-b .ch { color: var(--word-unsung, #fff); }
@@ -1165,7 +1165,9 @@ body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
    cantanti si fondono, niente parole alternate). Le sillabe non ancora cantate
    restano bianche; appena partono lasciano vedere la sfumatura sotto. */
 #lyr-current.together {
-  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-b) 100%);
+  /* la sfumatura dà più spazio al primo colore: il secondo copre solo la
+     coda, prima era troppo dominante */
+  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-a) 38%, var(--duetto-b) 100%);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -1718,7 +1720,9 @@ body.player-mode { background: var(--stage-bg); }
 /* riga «insieme» sul palco: sfumatura unica giallo → verde, bianca finché
    non viene cantata */
 #screen-player #lyr-current.together {
-  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-b) 100%);
+  /* la sfumatura dà più spazio al primo colore: il secondo copre solo la
+     coda, prima era troppo dominante */
+  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-a) 38%, var(--duetto-b) 100%);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent;
 }
