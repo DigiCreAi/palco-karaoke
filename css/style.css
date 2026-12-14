@@ -43,8 +43,9 @@
   --stage-prev: color-mix(in srgb, var(--text) 45%, transparent);
   --stage-next: color-mix(in srgb, var(--text) 55%, transparent);
   --stage-intro: color-mix(in srgb, var(--bg) 94%, #050811);
-  /* duetto: cantante A giallo, cantante B verde (leggibili su tema chiaro) */
-  --duetto-a: #B8860B; --duetto-b: #15803D;
+  /* duetto: cantante A blu, cantante B arancione — coppia complementare,
+     massimo contrasto fra loro e distinguibile anche con il daltonismo */
+  --duetto-a: #1D4ED8; --duetto-b: #C2410C;
   --word-unsung: #0B1220;
   --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
   --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));
@@ -70,8 +71,8 @@ html[data-theme="dark"] {
   --toast-bg: #0C1222; --toast-txt: #F1F5F9;
   --pre-bg: #050811; --pre-txt: #DCE7F7;
   --brand-bg: rgba(5,8,17,.55); --brand-line: rgba(102,200,255,.25); --brand-txt: #98A9C4;
-  /* palco: duetto giallo/verde anche nel tema scuro */
-  --duetto-a: #FFD43B; --duetto-b: #4ADE80;
+  /* palco: duetto celeste/ambra sullo sfondo scuro (stesse famiglie, più luminose) */
+  --duetto-a: #56B4E9; --duetto-b: #F59E0B;
   --word-unsung: #FFFFFF;
   --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
   --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));

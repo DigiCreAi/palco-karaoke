@@ -295,7 +295,7 @@
   /* ---------------- avvio ---------------- */
   function avvia() {
     bind();
-    const v = ((window.PALCO && window.PALCO.VERSIONE) || 'v35').replace(/^v/i, 'v');
+    const v = ((window.PALCO && window.PALCO.VERSIONE) || 'v36').replace(/^v/i, 'v');
     const hv = $('hero-vers');
     if (hv) hv.textContent = v;
     const ma = $('mn-agg');

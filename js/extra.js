@@ -520,17 +520,17 @@
   function chiudiSheet() { const s = $('sheet'); if (s) { s.classList.remove('open'); s.hidden = true; s.setAttribute('aria-hidden', 'true'); } }
 
   /* ---------------- EQ / SUONO ---------------- */
-  function setEqPreset(nome) {
+  function setEqPreset(nome, silenzioso) {
     const api = A();
     const S = api && api.S;
     if (S && S.player && S.player.applyEq) S.player.applyEq(nome);
     if (!S.eq) S.eq = {};
     S.eq.preset = nome;
     document.querySelectorAll('#eq-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.eq === nome));
-    TX('Suono: ' + nome, 1600);
+    if (!silenzioso) TX('Suono: ' + nome, 1600);
   }
 
-  function setClean(v) {
+  function setClean(v, silenzioso) {
     const api = A();
     const S = api && api.S;
     if (!S) return;
@@ -545,7 +545,118 @@
     document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.clean === String(v)));
     const val = $('val-clean');
     if (val) val.textContent = v > 0 ? '+' + v : 'spento';
-    TX(v > 0 ? ' Pulizia audio: +' + v : ' Pulizia audio: spenta', 1800);
+    if (!silenzioso) TX(v > 0 ? ' Pulizia audio: +' + v : ' Pulizia audio: spenta', 1800);
+  }
+
+  /* ---------------- PROFILI AUDIO / ULTIMO USO ----------------
+     Ogni cambiamento delle impostazioni resta in «palco-audio» (ultimo uso).
+     I 3 profili («palco-profili») permettono di salvare combinazioni complete
+     (casa, cuffie, serata…) e richiamarle con un tocco. */
+  const PROF_KEY = 'palco-profili', AUD_KEY = 'palco-audio';
+  let profAttivo = 1;
+
+  function statoAudio() {
+    const S = A() && A().S;
+    const num = (id, d) => { const el = $(id); return el ? parseInt(el.value, 10) || 0 : d; };
+    return {
+      preset: (S && S.eq && S.eq.preset) || 'piatto',
+      clean: (S && S.eq && typeof S.eq.clean === 'number') ? S.eq.clean : 1,
+      low: num('ctl-low', 0), high: num('ctl-high', 0),
+      mix: (S && S.mix) || 'banda',
+      volume: (S && typeof S.volume === 'number') ? S.volume : 1,
+      riverbero: num('ctl-riverbero', 0), eco: num('ctl-eco', 0),
+      voce: num('ctl-voce', 70), gate: num('ctl-gate', 12),
+      cuffie: $('ctl-cuffie') ? $('ctl-cuffie').checked : false,
+      fx: (S && S.fx && S.fx.preset) || '',
+      sf: (S && S.sfUrl) || ''
+    };
+  }
+
+  function applicaStatoAudio(st, silenzioso) {
+    if (!st) return;
+    const api = A(); const S = api && api.S;
+    if (!S) return;
+    try {
+      setEqPreset(st.preset || 'piatto', silenzioso);
+      setClean(typeof st.clean === 'number' ? st.clean : 1, silenzioso);
+      const low = $('ctl-low');
+      if (low) { low.value = st.low || 0; low.dispatchEvent(new Event('input', { bubbles: true })); }
+      const high = $('ctl-high');
+      if (high) { high.value = st.high || 0; high.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (st.mix) {
+        S.mix = st.mix;
+        const mx = $('ctl-mix');
+        if (mx) { mx.value = st.mix; mx.dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+      if (typeof st.volume === 'number') {
+        S.volume = st.volume;
+        if (S.master) S.master.gain.value = st.volume;
+        const vv = $('ctl-volume');
+        if (vv) vv.value = Math.round(st.volume * 100);
+      }
+      const setSl = (id, v) => { const el = $(id); if (el && typeof v === 'number') { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+      setSl('ctl-riverbero', st.riverbero); setSl('ctl-eco', st.eco);
+      setSl('ctl-voce', st.voce); setSl('ctl-gate', st.gate);
+      const cf = $('ctl-cuffie');
+      if (cf && typeof st.cuffie === 'boolean') { cf.checked = st.cuffie; cf.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (st.fx && api.impostaFx) api.impostaFx(st.fx);
+      if (st.sf) { S.sfUrl = st.sf; try { localStorage.setItem('palco-sf', st.sf); } catch (e) { } }
+    } catch (e) { /* noop */ }
+    if (!silenzioso) TX('Impostazioni ripristinate', 1800);
+  }
+
+  function salvaUltimoUso() {
+    try { localStorage.setItem(AUD_KEY, JSON.stringify(statoAudio())); } catch (e) { /* noop */ }
+  }
+
+  function caricaProfili() {
+    try { return JSON.parse(localStorage.getItem(PROF_KEY)) || { profili: {}, attivo: 1 }; } catch (e) { return { profili: {}, attivo: 1 }; }
+  }
+  function salvaProfili(db) {
+    try { localStorage.setItem(PROF_KEY, JSON.stringify(db)); } catch (e) { /* noop */ }
+  }
+  function aggiornaProfUI() {
+    const db = caricaProfili();
+    document.querySelectorAll('#prof-bar .btn').forEach(b => {
+      const n = parseInt(b.dataset.prof, 10);
+      const p = db.profili[n];
+      b.classList.toggle('on', n === profAttivo);
+      b.textContent = (p && p.nome) ? p.nome : ('Profilo ' + n);
+      b.title = p ? 'Richiama «' + (p.nome || 'Profilo ' + n) + '»' : 'Slot vuoto: regola le impostazioni e premi «Salva nel profilo»';
+    });
+    const cur = db.profili[profAttivo];
+    const h = $('prof-hint');
+    if (h) h.textContent = cur
+      ? 'Slot ' + profAttivo + ' («' + (cur.nome || 'Profilo ' + profAttivo) + '») contiene una combinazione salvata. «Salva nel profilo» la aggiorna con le impostazioni correnti.'
+      : 'Slot ' + profAttivo + ' vuoto: regola le impostazioni come le vuoi e premi «Salva nel profilo».';
+  }
+  function profiloRichiama(n) {
+    const db = caricaProfili();
+    profAttivo = n;
+    db.attivo = n; salvaProfili(db);
+    const p = db.profili[n];
+    if (p && p.st) applicaStatoAudio(p.st, false);
+    else TX('Profilo ' + n + ' vuoto: premi «Salva nel profilo» per crearlo', 2800);
+    aggiornaProfUI();
+  }
+  function profiloSalva() {
+    const db = caricaProfili();
+    const n = profAttivo;
+    const vecchio = db.profili[n];
+    db.profili[n] = { nome: (vecchio && vecchio.nome) || ('Profilo ' + n), st: statoAudio() };
+    salvaProfili(db);
+    aggiornaProfUI();
+    TX('Salvato nel ' + db.profili[n].nome, 2200);
+  }
+  function profiloRinomina() {
+    const db = caricaProfili();
+    const n = profAttivo;
+    const p = db.profili[n] || { nome: 'Profilo ' + n, st: statoAudio() };
+    const nuovo = (window.prompt('Nome del profilo ' + n, p.nome || 'Profilo ' + n) || '').trim().slice(0, 18);
+    if (!nuovo) return;
+    p.nome = nuovo; db.profili[n] = p;
+    salvaProfili(db); aggiornaProfUI();
+    TX('Profilo rinominato in «' + nuovo + '»', 2200);
   }
 
   function toggleSerata(on) {
@@ -621,6 +732,25 @@
       document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', parseInt(b.dataset.clean || '0', 10) === c0));
       const vc = $('val-clean'); if (vc) vc.textContent = c0 > 0 ? '+' + c0 : 'spento';
     }
+    /* profili audio */
+    document.querySelectorAll('#prof-bar .btn').forEach(b => {
+      b.addEventListener('click', () => profiloRichiama(parseInt(b.dataset.prof, 10)));
+    });
+    bindSafe('prof-salva', profiloSalva);
+    bindSafe('prof-rinomina', profiloRinomina);
+    try { profAttivo = caricaProfili().attivo || 1; } catch (e) { }
+    aggiornaProfUI();
+    /* ultimo uso: ogni cambiamento resta memorizzato */
+    const salvaSeAudio = (e) => {
+      const t = e && e.target;
+      if (t && t.id && /^ctl-(low|high|riverbero|eco|voce|gate|volume|cuffie|mix|metronomo)/.test(t.id)) salvaUltimoUso();
+    };
+    document.addEventListener('input', salvaSeAudio);
+    document.addEventListener('change', salvaSeAudio);
+    try {
+      const salvato = JSON.parse(localStorage.getItem(AUD_KEY) || 'null');
+      if (salvato) applicaStatoAudio(salvato, true);
+    } catch (e) { /* noop */ }
     const low = $('ctl-low'), high = $('ctl-high');
     if (low) low.addEventListener('input', () => {
       const api2 = A(); const p = api2 && api2.S && api2.S.player;

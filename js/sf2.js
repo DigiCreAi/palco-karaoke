@@ -291,35 +291,68 @@ const SF2 = (() => {
     }
 
     /* ---- effetti (creati al primo uso): riverbero (CC91) e coro (CC93) ----
-       Il riverbero è un convolutore con una risposta sintetica stereo di
-       1,8 s; il coro è fatto di due linee di ritardo modulato (0,8–1,1 Hz).
+       V36 — il riverbero è ora Schroeder/Freeverb (4 filtri pettine + 2
+       all-pass per canale, coda ~1,8 s): la vecchia risposta di convoluzione
+       era fatta di RUMORE BIANCO decaduto e «frusciava» in modo continuo
+       (come un vinile o un'interferenza radio) appena il file chiedeva un
+       po' di riverbero. Questo è lo stesso tipo di riverbero dei synth MIDI
+       classici: pulito, senza rumore proprio.
+       Il coro è fatto di due linee di ritardo modulato (0,8–1,1 Hz).
        Il livello di ciascuno NON è fisso: ogni voce manda al riverbero/coro
        una quantità proporzionale al valore che il file MIDI chiede per il
-       suo canale (CC91 / CC93, 0…127). Prima il riverbero aveva un send
-       fisso e il coro non esisteva affatto. */
+       suo canale (CC91 / CC93, 0…127). */
     _ensureFx() {
       if (this.verb || this._fxFail) return;
       const ctx = this.ctx;
       try {
-        const sr = ctx.sampleRate, len = Math.floor(sr * 1.8);
-        const ir = ctx.createBuffer(2, len, sr);
-        for (let c = 0; c < 2; c++) {
-          const d = ir.getChannelData(c);
-          let seed = 12345 + c * 777;
-          for (let i = 0; i < len; i++) {
-            seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-            const r = (seed / 0x7fffffff) * 2 - 1;
-            const t = i / sr;
-            d[i] = r * Math.exp(-t * 3.2) * (1 - Math.exp(-t * 60));
-          }
-        }
-        this.verb = ctx.createConvolver();
-        this.verb.buffer = ir;
+        /* pettine con feedback e smorzamento: delay → lowpass → gain → delay */
+        const pettine = (ritardo, fb, damp) => {
+          const d = ctx.createDelay(0.15);
+          d.delayTime.value = ritardo;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = damp;
+          lp.Q.value = 0.5;          // niente risonanza: con Q=1 il loop a 0.84 esplodeva
+          const f = ctx.createGain();
+          f.gain.value = fb;
+          d.connect(lp); lp.connect(f); f.connect(d);
+          this._fxNodes.push(d, lp, f);
+          return d;
+        };
+        const allpass = (ritardo, g) => {
+          const d = ctx.createDelay(0.05);
+          d.delayTime.value = ritardo;
+          const f = ctx.createGain();
+          f.gain.value = -g;
+          d.connect(f); f.connect(d);
+          const out = ctx.createGain();
+          d.connect(out);
+          this._fxNodes.push(d, f, out);
+          return { in: d, out };
+        };
+        this.verb = ctx.createGain();       // nodo «capo» della rete (per compatibilità)
         this.verbGain = ctx.createGain();
-        this.verbGain.gain.value = 0.9;
+        this.verbGain.gain.value = 0.45;   // 4 pettini in parallelo sommano x4: 0.45 tiene il livello come v35
         this.revIn = ctx.createGain();
         this.revIn.gain.value = 1;
-        this.revIn.connect(this.verb);
+        /* due set stereo leggermente diversi (spread ~0,5 ms) */
+        const set = (base, dest) => {
+          const ritardi = [0.0253, 0.0269, 0.0290, 0.0308].map(x => x * base);
+          let ap = null;
+          const bus = ctx.createGain();
+          for (const r of ritardi) {
+            const c = pettine(r, 0.72, 3200);   // 0.72: stabile (|loop|<1) e coda ~1,5 s
+            this.revIn.connect(c);
+            c.connect(bus);
+          }
+          ap = allpass(0.0126 * base, 0.5);
+          bus.connect(ap.in);
+          const ap2 = allpass(0.0100 * base, 0.5);
+          ap.out.connect(ap2.in);
+          ap2.out.connect(dest);
+        };
+        set(1.0, this.verbGain);
+        set(1.0118, this.verbGain);
         this.verb.connect(this.verbGain);
         this.verbGain.connect(this.lp);
 
@@ -891,11 +924,23 @@ const SF2 = (() => {
           if (key >= lo && key <= hi && vel >= vlo && vel <= vhi) {
             if (pz.gens && Object.keys(pz.gens).length) {
               /* copia con i generatori del preset sommati (solo quelli che
-                 influenzano il suono: inviluppo, filtro, attenuazione, pan) */
+                 influenzano il suono: inviluppo, filtro, attenuazione, pan).
+                 Eccezioni come in TSF: loopMode (54), ExclusiveClass (57) e
+                 OverridingRootKey (58) non sono offset additivi — valgono
+                 quelli dello strumento; il preset conta solo se lo strumento
+                 non li dichiara. Prima si sommavano e i range/loop dei
+                 campioni uscivano corrotti. */
               const m = z.slice();
               for (const k in pz.gens) {
                 const kk = +k;
-                m[kk] = (m[kk] != null ? m[kk] : 0) + pz.gens[k];
+                if (kk === 54 || kk === 57 || kk === 58) {
+                  /* ignorati, come nel merge di TSF: valgono quelli dello
+                     strumento. Il fallback dal preset faceva raddoppiare
+                     l'ExclusiveClass sui rullanti (v1+v2 si uccidevano a
+                     vicenda e il colpo usciva a metà volume). */
+                } else {
+                  m[kk] = (m[kk] != null ? m[kk] : 0) + pz.gens[k];
+                }
               }
               out.push(m);
             } else out.push(z);
@@ -932,6 +977,21 @@ const SF2 = (() => {
       const ch = n.ch;
       const perc = (ch === 9);
       const vel = n.vel || 80;
+
+      /* --- ExclusiveClass (gen 57) ---
+         Come in TSF: ogni voce con lo stesso «gruppo» dello stesso banco
+         viene spenta all'istante dalla nuova. Nei kit delle percussioni è
+         ciò che tiene i colpi netti (charleston che taglia la coda del
+         precedente, piatto che spegne il ride): senza questo le code si
+         accumulano in una continua «sfrigolio». Il gen 57 è già incluso
+         in z dal merge preset×strumento. */
+      const grp = (z[57] != null && z[57] !== 0) ? z[57] : 0;
+      const presetKey = ((prog && prog.bank != null) ? prog.bank : 0) * 128 + ((prog && prog.prog != null) ? prog.prog : 0);
+      if (grp) {
+        for (const w of this._voices) {
+          if (w.group === grp && w.presetKey === presetKey) this._endQuick(w, when);
+        }
+      }
 
       /* --- intonazione ---
          semi = (nota - nota fondamentale) * scaleTuning/100 + trasposizione
@@ -1149,18 +1209,26 @@ const SF2 = (() => {
       }
 
       /* --- vibrato (CC1 modulazione) ---
-         Il valore del CC1 (0…127) dà la profondità: fino a ±50 cent
-         (mezzo semitono), con LFO a 5,5 Hz. Si somma al detune già usato
-         dall'inviluppo di modulazione (in Web Audio i segnali collegati a
-         un AudioParam si sommano al valore automatizzato). */
+         Il valore del CC1 (0…127) dà la profondità: fino a ±30 cent,
+         con LFO a 5,5 Hz. V36 — due correzioni per la melodia:
+         (1) la profondità scende da 50 a 30 cent: mezzo semitono di
+         oscillazione continua rendeva la linea melodica «ballerina» e
+         poco riconoscibile; (2) il vibrato NON parte subito: come nei
+         synth veri c'è un attendo di ~0,2 s e la profondità sale in
+         ~0,25 s, così le note brevi restano dritte e solo le note tenute
+         vibrano. Si somma al detune già usato dall'inviluppo di
+         modulazione (in Web Audio i segnali collegati a un AudioParam si
+         sommano al valore automatizzato). */
       const mod1 = this._ccAt(ch, n.t, 1);
       if (mod1 != null && mod1 > 0 && !perc && ch !== 9 && this.mix !== 'soloMelodia') {
         try {
           this._ensureLfo();
           if (this._vibLfo) {
-            const prof = (Math.min(127, mod1) / 127) * 50;    // cent
+            const prof = (Math.min(127, mod1) / 127) * 30;    // cent
             const vg = ctx.createGain();
-            vg.gain.value = prof;
+            vg.gain.setValueAtTime(0, when);
+            vg.gain.setValueAtTime(0, when + 0.2);
+            vg.gain.linearRampToValueAtTime(prof, when + 0.45);
             this._vibLfo.connect(vg);
             vg.connect(src.detune);
             nodes.push(vg);
@@ -1287,11 +1355,30 @@ const SF2 = (() => {
       src.start(t0);
       const stopAt = tEnd2 + 0.06;
       src.stop(stopAt);
-      this._addVoice(src, nodes, g);
+      this._addVoice(src, nodes, g, grp, presetKey);
     }
 
-    _addVoice(src, nodes, gain) {
-      const v = { src, nodes, gain: gain || null };
+    /* TSF «endquick»: la voce esce subito, con una micro-dissolvenza per
+       non fare uno scatto. Usato dall'ExclusiveClass.
+       V36 — il kill è PROGRAMMATO al tempo di avvio della voce nuova
+       («quando»): il player schedula le note in anticipo, e spegnere le
+       voci future non ancora suonate faceva sparire tutti i colpi tranne
+       l'ultimo di ogni finestra di programmazione. Qui la vecchia voce
+       finisce esattamente quando la nuova parte, come nel riferimento. */
+    _endQuick(v, quando) {
+      try {
+        const t = Math.max(this.ctx.currentTime, (quando != null) ? quando : 0);
+        const g = v.gain;
+        if (g && g.gain) {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setTargetAtTime(0.0001, t, 0.004);
+        }
+        v.src.stop(t + 0.06);
+      } catch (e) { /* noop */ }
+    }
+
+    _addVoice(src, nodes, gain, group, presetKey) {
+      const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0 };
       this._voices.push(v);
       src.onended = () => {
         const i = this._voices.indexOf(v);
