@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v40';
+  const VERSIONE = 'v41';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -1048,9 +1048,11 @@
       const words = cur.querySelectorAll('.word');
       if (!words.length) return cur.scrollWidth;
       let wmax = 0;
+      /* V41 — una sola misura per parola (prima: una per ogni sillaba,
+         con getBoundingClientRect: centinaia di misure e blocchi del
+         telefono a ogni cambio riga = il brano «andava a scatti») */
       for (const w of words) {
-        let lw = 0;
-        for (const c of w.children) lw += c.getBoundingClientRect().width;
+        const lw = w.offsetWidth;
         if (lw > wmax) wmax = lw;
       }
       return wmax;
@@ -1078,7 +1080,8 @@
     /* ricerca binaria: la dimensione più grande che sta in 3 righe dentro il palco */
     const cerca = controllaLarghezza => {
       let lo = MIN, hi = MAX, best = MIN;
-      for (let k = 0; k < 11; k++) {
+      /* V41 — 4 iterazioni (prima 11): precisione ~6 px, un quarto dei blocchi */
+      for (let k = 0; k < 4; k++) {
         const mid = (lo + hi) / 2;
         if (fitAt(mid, controllaLarghezza).ok) { best = mid; lo = mid; } else hi = mid;
       }
@@ -3185,7 +3188,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v40', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v41', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
     /* controllo versione remota: se il sito serve una versione più nuova di

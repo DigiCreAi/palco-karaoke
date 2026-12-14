@@ -262,13 +262,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
    solo un po' più grande senza rempicciolire il resto */
 .lyrics { --cur: clamp(2.2rem, 6.6vw, 7rem); --cur-t: clamp(2.5rem, 7.4vw, 7.8rem); }
 .lyr-slot.prev { font-size: clamp(1.1rem, 2.4vw, 1.9rem); color: rgba(241,245,249,.42); font-weight: 800; }
-.lyr-slot.current { font-size: var(--cur); font-weight: 900; line-height: 1.06; letter-spacing: -.01em; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
+.lyr-slot.current { font-size: var(--cur); font-weight: 900; line-height: 1.06; letter-spacing: -.01em; text-shadow: 0 3px 12px rgba(0,0,0,.55); }
 .lyr-slot.next { font-size: clamp(1.2rem, 2.7vw, 2.1rem); color: rgba(241,245,249,.48); font-weight: 800; }
 .lyr-slot .ph { color: rgba(241,245,249,.28); font-size: 1.2rem; }
 /* V40 — niente transizione sui caratteri: a ogni sillaba cantata causava
    un repaint animato, su telefono/TV contribuiva agli scatti */
-.ch { color: var(--word-unsung, #fff); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.ch.sung { color: var(--stage-sung); text-shadow: 0 0 18px color-mix(in srgb, var(--stage-sung) 55%, transparent); }
+.ch { color: var(--word-unsung, #fff); text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.ch.sung { color: var(--stage-sung); text-shadow: 0 0 6px color-mix(in srgb, var(--stage-sung) 45%, transparent); }
 .ch.now { animation: pulse .55s ease-in-out infinite alternate; }
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.09); } }
 .lyr-slot.current { text-align: center; }
@@ -1160,9 +1160,9 @@ body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
    Le righe «insieme» (ritornello) sono una sfumatura blu → rosso con più
    spazio al primo colore ---------- */
 #lyr-current.duetto-a .ch { color: var(--word-unsung, #fff); }
-#lyr-current.duetto-a .ch.sung { color: var(--duetto-a); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 60%, transparent); }
+#lyr-current.duetto-a .ch.sung { color: var(--duetto-a); text-shadow: 0 0 6px color-mix(in srgb, var(--duetto-a) 50%, transparent); }
 #lyr-current.duetto-b .ch { color: var(--word-unsung, #fff); }
-#lyr-current.duetto-b .ch.sung { color: var(--duetto-b); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 60%, transparent); }
+#lyr-current.duetto-b .ch.sung { color: var(--duetto-b); text-shadow: 0 0 6px color-mix(in srgb, var(--duetto-b) 50%, transparent); }
 /* riga cantata INSIEME: la riga è una SFUMATURA unica giallo → verde (i due
    cantanti si fondono, niente parole alternate). Le sillabe non ancora cantate
    restano bianche; appena partono lasciano vedere la sfumatura sotto. */
