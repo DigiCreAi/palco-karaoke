@@ -332,27 +332,33 @@ const SF2 = (() => {
         };
         this.verb = ctx.createGain();       // nodo «capo» della rete (per compatibilità)
         this.verbGain = ctx.createGain();
-        this.verbGain.gain.value = 0.45;   // 4 pettini in parallelo sommano x4: 0.45 tiene il livello come v35
+        this.verbGain.gain.value = 0.22;   // 8 pettini in parallelo sommano x8
         this.revIn = ctx.createGain();
         this.revIn.gain.value = 1;
-        /* due set stereo leggermente diversi (spread ~0,5 ms) */
-        const set = (base, dest) => {
-          const ritardi = [0.0253, 0.0269, 0.0290, 0.0308].map(x => x * base);
-          let ap = null;
+        /* V38 — Freeverb completo: 8 pettini + 4 allpass per canale (prima
+           4+2: pochi stadi = riverbero «metallico/robotico»). Ritardi e
+           stereo spread sono i valori standard di Freeverb. */
+        const set = (dest) => {
+          const ritardi = [0.02531, 0.02694, 0.02896, 0.03075, 0.03225, 0.03381, 0.03533, 0.03669]
+            .map(x => x + dest);
+          const passa = [0.01261, 0.01000, 0.00773, 0.00510].map(x => x + dest);
           const bus = ctx.createGain();
           for (const r of ritardi) {
-            const c = pettine(r, 0.72, 3200);   // 0.72: stabile (|loop|<1) e coda ~1,5 s
+            const c = pettine(r, 0.80, 3200);
             this.revIn.connect(c);
             c.connect(bus);
           }
-          ap = allpass(0.0126 * base, 0.5);
-          bus.connect(ap.in);
-          const ap2 = allpass(0.0100 * base, 0.5);
-          ap.out.connect(ap2.in);
-          ap2.out.connect(dest);
+          /* 4 allpass in cascata: diffondono la coda (prima solo 2) */
+          let nodo = bus;
+          for (const r of passa) {
+            const stadio = allpass(r, 0.5);
+            nodo.connect(stadio.in);
+            nodo = stadio.out;
+          }
+          nodo.connect(this.verbGain);
         };
-        set(1.0, this.verbGain);
-        set(1.0118, this.verbGain);
+        set(0.0);
+        set(0.00052);   // il canale destro è leggermente più lungo
         this.verb.connect(this.verbGain);
         this.verbGain.connect(this.lp);
 
@@ -363,6 +369,8 @@ const SF2 = (() => {
         this.choOut.gain.value = 1;
         this.choOut.connect(this.lp);
         const linea = (ritardo, freq, prof, dove) => {
+          /* V38 — la modulazione era ±4,5 ms su 21 ms = ±350 cent di pitch:
+             un effetto «sirena/robot». Un coro vero oscilla di ±40-70 cent. */
           const d = ctx.createDelay(0.08);
           d.delayTime.value = ritardo;
           const lfo = ctx.createOscillator();
@@ -391,8 +399,8 @@ const SF2 = (() => {
             this._fxNodes.push(lfo, lg, d, g);
           }
         };
-        linea(0.021, 0.83, 0.0045, -0.55);
-        linea(0.030, 1.07, 0.0055, 0.55);
+        linea(0.025, 0.83, 0.0010, -0.55);
+        linea(0.035, 1.07, 0.0013, 0.55);
       } catch (e) { this.verb = null; this.choIn = null; this._fxFail = true; }
     }
 
@@ -1220,15 +1228,18 @@ const SF2 = (() => {
          modulazione (in Web Audio i segnali collegati a un AudioParam si
          sommano al valore automatizzato). */
       const mod1 = this._ccAt(ch, n.t, 1);
-      if (mod1 != null && mod1 > 0 && !perc && ch !== 9 && this.mix !== 'soloMelodia') {
+      const durNota = (n.off != null ? n.off : n.t + 1) - n.t;
+      if (mod1 != null && mod1 > 0 && !perc && ch !== 9 && this.mix !== 'soloMelodia' && durNota > 0.5) {
         try {
           this._ensureLfo();
           if (this._vibLfo) {
-            const prof = (Math.min(127, mod1) / 127) * 30;    // cent
+            /* V38 — 15 cent (prima 30) e solo sulle note tenute oltre mezzo
+               secondo: un vibrato profondo su ogni nota suona «robotico» */
+            const prof = (Math.min(127, mod1) / 127) * 15;    // cent
             const vg = ctx.createGain();
             vg.gain.setValueAtTime(0, when);
-            vg.gain.setValueAtTime(0, when + 0.2);
-            vg.gain.linearRampToValueAtTime(prof, when + 0.45);
+            vg.gain.setValueAtTime(0, when + 0.35);
+            vg.gain.linearRampToValueAtTime(prof, when + 0.6);
             this._vibLfo.connect(vg);
             vg.connect(src.detune);
             nodes.push(vg);
