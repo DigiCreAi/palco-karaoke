@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v30';
+  const VERSIONE = 'v32';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -221,22 +221,47 @@
     return c;
   }
 
+  /* telefono/tablet: schermo piccolo e tocco. Su questi apparecchi gli
+     altoparlanti non riproducono i sub-bassi (e il cono distorce), quindi si
+     attiva il taglio sotto ~110 Hz; su TV/PC/console resta tutto com'è. */
+  function eMobile() {
+    try {
+      if (S._mobile != null) return S._mobile;
+      const touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+      const piccolo = Math.min(window.innerWidth, window.innerHeight) < 820;
+      S._mobile = !!(touch && piccolo);
+    } catch (e) { S._mobile = false; }
+    return S._mobile;
+  }
+  function audioProfilo() {
+    /* profilo d'uscita: 'telefono' | 'normale' */
+    return eMobile() ? 'telefono' : 'normale';
+  }
+
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       S.ctx = new AC();
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
-      /* Limitatore morbido: è solo una rete di sicurezza (feedback,
-         picchi evidenti). Non deve comprimere il brano: un limitatore forte
-         schiaccia la dinamica e il suono risulta «artificiale». */
+      /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
+         (threshold −2, knee 30, ratio 3, release 0,6 s) entrava in azione
+         per il 70–85% del brano — con knee 30 comincia già a −17 dBFS — e
+         «pompava» il suono: da altoparlanti piccoli (telefono) si sente
+         come un disturbo. Qui la soglia è a −0,5 dBFS, con ginocchio
+         strettissimo (1 dB) e rilascio corto (0,06 s): sotto −1 dBFS il
+         segnale passa identico, sopra si abbassa quel tanto che basta a
+         non superare lo zero. La dinamica del brano resta intatta. */
+      const tel = eMobile();
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
-        S.limiter.threshold.value = -2;
-        S.limiter.knee.value = 30;
-        S.limiter.ratio.value = 3;
-        S.limiter.attack.value = 0.02;
-        S.limiter.release.value = 0.6;
+        /* sul telefono il diffusore è piccolo: si lascia più margine
+           (soglia −3 dBFS) così i fortissimo non storpiano il cono */
+        S.limiter.threshold.value = tel ? -3 : -0.5;
+        S.limiter.knee.value = tel ? 8 : 1;
+        S.limiter.ratio.value = tel ? 6 : 20;
+        S.limiter.attack.value = 0.003;
+        S.limiter.release.value = 0.12;
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
@@ -671,6 +696,8 @@
         const lp = (typeof eqd.lp === 'number') ? eqd.lp : 20000;
         const hs = (typeof eqd.hs === 'number') ? eqd.hs : 0;
         S.player.cleanNoise(hp, lp, hs);
+        /* profilo telefono: taglio dei sub-bassi che il diffusore non regge */
+        if (S.player.setMobileOut) S.player.setMobileOut(eMobile());
       } catch (e) { /* noop */ }
     } else if (!isMidi && !(S.player instanceof Player)) {
       if (S.player) { S.player.stop(); try { S.player.out.disconnect(); } catch (e) { /* noop */ } }
@@ -3048,7 +3075,7 @@
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
-    toggleTheme, beep, ensureCtx,
+    toggleTheme, beep, ensureCtx, audioProfilo, eMobile,
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,

@@ -43,7 +43,9 @@
   --stage-prev: color-mix(in srgb, var(--text) 45%, transparent);
   --stage-next: color-mix(in srgb, var(--text) 55%, transparent);
   --stage-intro: color-mix(in srgb, var(--bg) 94%, #050811);
-  --duetto-a: #1747D1; --duetto-b: #C2257A;
+  /* duetto: cantante A giallo, cantante B verde (leggibili su tema chiaro) */
+  --duetto-a: #B8860B; --duetto-b: #15803D;
+  --word-unsung: #0B1220;
   --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
   --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));
   color-scheme: light;
@@ -68,8 +70,11 @@ html[data-theme="dark"] {
   --toast-bg: #0C1222; --toast-txt: #F1F5F9;
   --pre-bg: #050811; --pre-txt: #DCE7F7;
   --brand-bg: rgba(5,8,17,.55); --brand-line: rgba(102,200,255,.25); --brand-txt: #98A9C4;
-  /* palco: duetto classico blu/rosa anche nel tema scuro */
-  --duetto-a: #38bdf8; --duetto-b: #ff7a9c;
+  /* palco: duetto giallo/verde anche nel tema scuro */
+  --duetto-a: #FFD43B; --duetto-b: #4ADE80;
+  --word-unsung: #FFFFFF;
+  --duetto-a-soft: color-mix(in srgb, var(--duetto-a) 74%, var(--stage-ch));
+  --duetto-b-soft: color-mix(in srgb, var(--duetto-b) 74%, var(--stage-ch));
   color-scheme: dark;
 }
 
@@ -259,8 +264,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .lyr-slot.current { font-size: var(--cur); font-weight: 900; line-height: 1.06; letter-spacing: -.01em; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
 .lyr-slot.next { font-size: clamp(1.2rem, 2.7vw, 2.1rem); color: rgba(241,245,249,.48); font-weight: 700; }
 .lyr-slot .ph { color: rgba(241,245,249,.28); font-size: 1.2rem; }
-.ch { color: rgba(255,255,255,.94); transition: color .06s linear; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-.ch.sung { color: #38bdf8; text-shadow: 0 0 18px rgba(56,189,248,.6); }
+.ch { color: var(--word-unsung, #fff); transition: color .08s linear; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.ch.sung { color: var(--stage-sung); text-shadow: 0 0 18px color-mix(in srgb, var(--stage-sung) 55%, transparent); }
 .ch.now { animation: pulse .55s ease-in-out infinite alternate; }
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.09); } }
 .lyr-slot.current { text-align: center; }
@@ -629,19 +634,27 @@ input[type="range"] { width: 100%; accent-color: var(--primary); height: 22px; }
   .presentatore.speaking .pres-avatar, .dj-spin { animation: none; }
 }
 
-/* --- duetto: colori dei due cantanti --- */
-#lyr-current.duetto-a .ch { color: #e8f4ff; }
-#lyr-current.duetto-a .ch.sung { color: #38bdf8; }
-#lyr-current.duetto-b .ch { color: #fff0f5; }
-#lyr-current.duetto-b .ch.sung { color: #ff7a9c; }
+/* --- duetto: colori dei due cantanti (bianco finché non cantate) --- */
+#lyr-current.duetto-a .ch { color: var(--word-unsung, #fff); }
+#lyr-current.duetto-a .ch.sung { color: var(--duetto-a); }
+#lyr-current.duetto-b .ch { color: var(--word-unsung, #fff); }
+#lyr-current.duetto-b .ch.sung { color: var(--duetto-b); }
 .duetto-badge {
   position: absolute; top: 12px; right: 14px; z-index: 6;
   font-size: .8rem; font-weight: 800; letter-spacing: .1em;
   padding: 5px 10px; border-radius: 999px;
   background: rgba(5,8,17,.6); border: 1px solid rgba(102,200,255,.3);
 }
-.duetto-badge.a { color: #66C8FF; }
-.duetto-badge.b { color: #FF7A9C; }
+.duetto-badge.a {
+  color: var(--duetto-a);
+  background: color-mix(in srgb, var(--duetto-a) 22%, #050811);
+  border-color: color-mix(in srgb, var(--duetto-a) 60%, transparent);
+}
+.duetto-badge.b {
+  color: var(--duetto-b);
+  background: color-mix(in srgb, var(--duetto-b) 22%, #050811);
+  border-color: color-mix(in srgb, var(--duetto-b) 60%, transparent);
+}
 
 /* --- effetti video extra --- */
 #viz.fx-retro { filter: sepia(.55) saturate(1.5) contrast(1.05); }
@@ -690,7 +703,11 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
   /* carattere marcato anche da telefono: niente testo "sottile" */
   body { font-weight: 600; }
   .lyr-slot.current { font-weight: 900; }
+  .lyr-slot.current .word, .lyr-slot.current .ch { font-weight: 900; }
+  /* righe «insieme» (specificità maggiore): restano le più marcate anche qui */
+  #lyr-current .word, #lyr-current .ch, #lyr-current.together .word .ch { font-weight: 900; }
   .lyr-slot.prev, .lyr-slot.next { font-weight: 800; }
+  .lyr-slot.prev .ch, .lyr-slot.next .ch { font-weight: 800; }
   .btn, .quickbtn, .sheet-item { font-weight: 800; }
   .cbtn { font-weight: 800; }
   #screen-player .now-title { font-weight: 900; }
@@ -726,8 +743,8 @@ body.compact #screen-player .topbar { flex-wrap: nowrap; }
 #pres-names .btn.on { background: var(--grad); color: #fff; border-color: transparent; }
 
 /* --- duetto: riga della squadra --- */
-#lyr-current[data-team="A"] { box-shadow: inset 3px 0 0 #38bdf8; }
-#lyr-current[data-team="B"] { box-shadow: inset 3px 0 0 #ff7a9c; }
+#lyr-current[data-team="A"] { box-shadow: inset 3px 0 0 var(--duetto-a); }
+#lyr-current[data-team="B"] { box-shadow: inset 3px 0 0 var(--duetto-b); }
 
 /* --- bottoni stato (metronomo / guida / ripeti verso) --- */
 .btn.small.on, .cbtn.on { background: var(--grad); color: #fff; border-color: transparent; }
@@ -1135,40 +1152,26 @@ body.fs #sheet { display: none !important; }
 body.fs #screen-player > .player-main { height: 100%; }
 body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 
-/* ---------- duetto: cantante A blu, cantante B rosa, righe «insieme» con
-   ENTRAMBI i colori sulla stessa parola (sfumatura blu → rosa) ---------- */
-#lyr-current.duetto-a .ch { color: rgba(232,244,255,.92); }
-#lyr-current.duetto-a .ch.sung { color: #38bdf8; text-shadow: 0 0 18px rgba(56,189,248,.65); }
-#lyr-current.duetto-b .ch { color: rgba(255,240,245,.92); }
-#lyr-current.duetto-b .ch.sung { color: #ff7a9c; text-shadow: 0 0 18px rgba(255,122,156,.65); }
-/* riga cantata INSIEME: ogni parola porta i due colori (blu a sinistra,
-   rosa a destra) — prima si alternavano le parole, ora la parola è
-   bicolore come chiede il duetto */
-#lyr-current.together .ch { color: transparent; }
-#lyr-current.together .word {
-  background-image: linear-gradient(90deg, var(--duetto-a, #38bdf8) 0%, var(--duetto-b, #ff7a9c) 100%);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; color: transparent;
-  opacity: .5;                                  /* non ancora cantata: smorzata */
-  transition: opacity .12s linear, filter .12s linear;
-  font-weight: 800;
-}
-#lyr-current.together .word:has(.ch.sung) {     /* la parola si accende appena parte */
-  opacity: 1;
-  filter: drop-shadow(0 0 10px rgba(120,180,255,.55));
-}
-#lyr-current.together .word .ch.sung { color: transparent; text-shadow: none; }
-/* compatibilità: i browser senza :has() tengono le parole accese */
-@supports not selector(:has(*)) {
-  #lyr-current.together .word { opacity: 1; }
-}
+/* ---------- duetto: cantante A giallo, cantante B verde; le parole sono
+   BIANCHE finché non vengono cantate, poi si colorano del colore di chi canta.
+   Le righe «insieme» (ritornello) si colorano sillaba per sillaba di ENTRAMBI
+   i colori: il primo cantante inizia in giallo, il secondo in verde ---------- */
+#lyr-current.duetto-a .ch { color: var(--word-unsung, #fff); }
+#lyr-current.duetto-a .ch.sung { color: var(--duetto-a); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 60%, transparent); }
+#lyr-current.duetto-b .ch { color: var(--word-unsung, #fff); }
+#lyr-current.duetto-b .ch.sung { color: var(--duetto-b); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 60%, transparent); }
+/* riga cantata INSIEME: bianca, poi le sillabe si colorano una alla volta;
+   quelle del primo cantante in giallo, quelle del secondo in verde */
+#lyr-current.together .ch { color: var(--word-unsung, #fff); }
+#lyr-current.together .ch.sung { color: var(--duetto-a); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 55%, transparent); }
+#lyr-current.together .word.alt .ch.sung { color: var(--duetto-b); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 55%, transparent); }
 /* ritornelli cantati insieme: bold e più grande */
 #lyr-current.together { font-size: var(--cur-t); }
 #lyr-current.together .word .ch { font-weight: 800; }
-#btn-insieme.on { background: linear-gradient(90deg, rgba(56,189,248,.35), rgba(255,122,156,.35)); color: #fff; border-color: transparent; }
+#btn-insieme.on { background: linear-gradient(90deg, color-mix(in srgb, var(--duetto-a) 35%, transparent), color-mix(in srgb, var(--duetto-b) 35%, transparent)); color: #fff; border-color: transparent; }
 
 /* ---------- modalità gara ---------- */
-.giudice.on { background: linear-gradient(90deg, rgba(56,189,248,.3), rgba(255,122,156,.3)); color:#fff; border-color:transparent; }
+.giudice.on { background: linear-gradient(90deg, color-mix(in srgb, var(--duetto-a) 30%, transparent), color-mix(in srgb, var(--duetto-b) 30%, transparent)); color:#fff; border-color:transparent; }
 #gara-box { border-top:1px solid rgba(255,255,255,.12); padding-top:10px; margin-top:10px; }
 #gara-pubblico { font-size: 12px; opacity: .9; }
 .verdetto-giudici { display:flex; flex-direction:column; gap:6px; margin:10px 0; }
@@ -1233,7 +1236,7 @@ html[data-theme="femminile"] {
   --chip-bg:rgba(194,37,122,.08); --chip-line:rgba(194,37,122,.30); --chip-txt:#8E1B5B;
   --toast-bg:#2A1020; --toast-txt:#FFF0F6; --pre-bg:#2A1020; --pre-txt:#FBE4F1;
   --brand-bg:rgba(255,255,255,.65); --brand-line:rgba(194,37,122,.25); --brand-txt:#7A5570;
-  --accent:#FF3D8A; --accent2:#B96BFF; --grad-3:linear-gradient(100deg,#C2257A 0%,#FF8FB1 100%); --duetto-a:#C2257A; --duetto-b:#7A3FBF;
+  --accent:#FF3D8A; --accent2:#B96BFF; --grad-3:linear-gradient(100deg,#C2257A 0%,#FF8FB1 100%); --duetto-a:#B8860B; --duetto-b:#15803D; --word-unsung:#0B1220;
   color-scheme: light;
 }
 html[data-theme="scifi"] {
@@ -1247,7 +1250,7 @@ html[data-theme="scifi"] {
   --chip-bg:rgba(34,211,238,.10); --chip-line:rgba(34,211,238,.32); --chip-txt:#B8F2FF;
   --toast-bg:#0A1220; --toast-txt:#E6F6FF; --pre-bg:#030712; --pre-txt:#CFF6FF;
   --brand-bg:rgba(3,7,18,.6); --brand-line:rgba(34,211,238,.28); --brand-txt:#7FA8C9;
-  --accent:#22D3EE; --accent2:#A78BFA; --grad-3:linear-gradient(100deg,#22D3EE 0%,#A78BFA 100%); --duetto-a:#22D3EE; --duetto-b:#A78BFA;
+  --accent:#22D3EE; --accent2:#A78BFA; --grad-3:linear-gradient(100deg,#22D3EE 0%,#A78BFA 100%); --duetto-a:#FFD43B; --duetto-b:#4ADE80; --word-unsung:#FFFFFF;
   color-scheme: dark;
 }
 html[data-theme="anni80"] {
@@ -1261,7 +1264,7 @@ html[data-theme="anni80"] {
   --chip-bg:rgba(255,46,136,.12); --chip-line:rgba(255,46,136,.36); --chip-txt:#FFC0DE;
   --toast-bg:#1E1240; --toast-txt:#FFF6E5; --pre-bg:#150A2E; --pre-txt:#FFE9F5;
   --brand-bg:rgba(21,10,46,.6); --brand-line:rgba(255,46,136,.3); --brand-txt:#B9A6E8;
-  --accent:#FFD400; --accent2:#22D3EE; --grad-3:linear-gradient(100deg,#FF2E88 0%,#FFD400 100%); --duetto-a:#FFD400; --duetto-b:#22D3EE;
+  --accent:#FFD400; --accent2:#22D3EE; --grad-3:linear-gradient(100deg,#FF2E88 0%,#FFD400 100%); --duetto-a:#FFD43B; --duetto-b:#4ADE80; --word-unsung:#FFFFFF;
   color-scheme: dark;
 }
 html[data-theme="natale"] {
@@ -1275,7 +1278,7 @@ html[data-theme="natale"] {
   --chip-bg:rgba(246,196,83,.12); --chip-line:rgba(246,196,83,.34); --chip-txt:#FFE3A3;
   --toast-bg:#123A28; --toast-txt:#F4FFF8; --pre-bg:#0B2B1E; --pre-txt:#DDF6E8;
   --brand-bg:rgba(11,43,30,.6); --brand-line:rgba(246,196,83,.3); --brand-txt:#A8D5BF;
-  --accent:#F6C453; --accent2:#E23B3B; --grad-3:linear-gradient(100deg,#E23B3B 0%,#2E8B57 100%); --duetto-a:#F6C453; --duetto-b:#E23B3B;
+  --accent:#F6C453; --accent2:#E23B3B; --grad-3:linear-gradient(100deg,#E23B3B 0%,#2E8B57 100%); --duetto-a:#FFD43B; --duetto-b:#4ADE80; --word-unsung:#FFFFFF;
   color-scheme: dark;
 }
 html[data-theme="capodanno"] {
@@ -1289,7 +1292,7 @@ html[data-theme="capodanno"] {
   --chip-bg:rgba(255,196,0,.12); --chip-line:rgba(255,196,0,.34); --chip-txt:#FFE9A8;
   --toast-bg:#141A38; --toast-txt:#FFF8E1; --pre-bg:#0B1026; --pre-txt:#FFF0C2;
   --brand-bg:rgba(11,16,38,.6); --brand-line:rgba(255,196,0,.3); --brand-txt:#A9B4E0;
-  --accent:#FFC400; --accent2:#FF4D6D; --grad-3:linear-gradient(100deg,#FFC400 0%,#FF4D6D 100%); --duetto-a:#FFC400; --duetto-b:#FF4D6D;
+  --accent:#FFC400; --accent2:#FF4D6D; --grad-3:linear-gradient(100deg,#FFC400 0%,#FF4D6D 100%); --duetto-a:#FFD43B; --duetto-b:#4ADE80; --word-unsung:#FFFFFF;
   color-scheme: dark;
 }
 
@@ -1502,8 +1505,8 @@ html[data-theme="capodanno"] .lyrics-stage { border-radius: 10px; box-shadow: in
 .room-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .room-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .casa-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; }
-.casa-badge.casa-A { background: rgba(56,189,248,.2); color: #38bdf8; }
-.casa-badge.casa-B { background: rgba(255,122,156,.2); color: #ff7a9c; }
+.casa-badge.casa-A { background: color-mix(in srgb, var(--duetto-a) 20%, transparent); color: var(--duetto-a); }
+.casa-badge.casa-B { background: color-mix(in srgb, var(--duetto-b) 20%, transparent); color: var(--duetto-b); }
 .cam-on { color: #38bdf8; font-size: 12px; }
 .cam-off { color: var(--muted); font-size: 12px; }
 .room-squadre { display: flex; flex-direction: column; gap: 8px; }
@@ -1517,10 +1520,10 @@ html[data-theme="capodanno"] .lyrics-stage { border-radius: 10px; box-shadow: in
 .casa span { font-size: 12px; font-weight: 700; }
 .casa b { font-size: 26px; }
 .casa i { font-size: 11px; font-style: normal; opacity: .85; }
-.casa-a { background: rgba(56,189,248,.14); color: #38bdf8; }
-.casa-b { background: rgba(255,122,156,.14); color: #ff7a9c; }
-.casa-a-btn { border-color: rgba(56,189,248,.5); }
-.casa-b-btn { border-color: rgba(255,122,156,.5); }
+.casa-a { background: color-mix(in srgb, var(--duetto-a) 14%, transparent); color: var(--duetto-a); }
+.casa-b { background: color-mix(in srgb, var(--duetto-b) 14%, transparent); color: var(--duetto-b); }
+.casa-a-btn { border-color: color-mix(in srgb, var(--duetto-a) 50%, transparent); }
+.casa-b-btn { border-color: color-mix(in srgb, var(--duetto-b) 50%, transparent); }
 .room-voti { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .voto-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .voto-btns .voto-btn { width: 40px; height: 40px; font-size: 20px; }
@@ -1683,36 +1686,31 @@ body.player-mode { background: var(--stage-bg); }
 #screen-player .lyr-slot.prev { color: var(--stage-prev); font-weight: 700; }
 #screen-player .lyr-slot.current { color: var(--stage-ch); font-weight: 900; }
 #screen-player .lyr-slot.next { color: var(--stage-next); font-weight: 700; }
-#screen-player .ch { color: var(--stage-ch); }
+/* parole della canzone: BIANCHE finché non vengono cantate */
+#screen-player .ch { color: var(--word-unsung, #fff); }
 #screen-player .ch.sung {
   color: var(--stage-sung);
   text-shadow: 0 0 18px color-mix(in srgb, var(--stage-sung) 60%, transparent);
 }
-#screen-player #lyr-current.duetto-a .ch { color: var(--duetto-a-soft); }
+#screen-player #lyr-current.duetto-a .ch { color: var(--word-unsung, #fff); }
 #screen-player #lyr-current.duetto-a .ch.sung {
   color: var(--duetto-a);
   text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 65%, transparent);
 }
-#screen-player #lyr-current.duetto-b .ch { color: var(--duetto-b-soft); }
+#screen-player #lyr-current.duetto-b .ch { color: var(--word-unsung, #fff); }
 #screen-player #lyr-current.duetto-b .ch.sung {
   color: var(--duetto-b);
   text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 65%, transparent);
 }
-/* riga «insieme» sul palco: parola bicolore (blu → rosa) con i colori del tema */
-#screen-player #lyr-current.together .ch { color: transparent; text-shadow: none; }
-#screen-player #lyr-current.together .word {
-  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-b) 100%);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; color: transparent;
-  opacity: .55;
+/* riga «insieme» sul palco: bianca, poi giallo (primo cantante) e verde (secondo) */
+#screen-player #lyr-current.together .ch { color: var(--word-unsung, #fff); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+#screen-player #lyr-current.together .ch.sung {
+  color: var(--duetto-a);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 65%, transparent);
 }
-#screen-player #lyr-current.together .word:has(.ch.sung) {
-  opacity: 1;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--duetto-a) 60%, transparent));
-}
-#screen-player #lyr-current.together .word .ch.sung { color: transparent; text-shadow: none; }
-@supports not selector(:has(*)) {
-  #screen-player #lyr-current.together .word { opacity: 1; }
+#screen-player #lyr-current.together .word.alt .ch.sung {
+  color: var(--duetto-b);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 65%, transparent);
 }
 
 /* titolo di apertura, conto alla rovescia, feedback */
@@ -1786,4 +1784,12 @@ body.player-mode { background: var(--stage-bg); }
 #screen-player .tap-zone:active::after { border-color: var(--stage-sung); }
 #screen-player .fs-exit {
   background: var(--stage-bar); border: 1px solid var(--stage-line); color: var(--stage-text);
+}
+
+/* --- telefono: le parole del palco sono sempre le più marcate (anche le righe
+   «insieme», che hanno una regola propria a specificità più alta: la si batte
+   con un selettore più forte, messo in fondo al foglio) --- */
+@media (max-width: 700px) {
+  html body #screen-player #lyr-current.together .word .ch,
+  html body #lyr-current.together .word .ch { font-weight: 900; }
 }

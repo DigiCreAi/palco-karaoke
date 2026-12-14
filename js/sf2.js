@@ -252,12 +252,23 @@ const SF2 = (() => {
       this.hs.frequency.value = 5200;
       this.hs.gain.value = 0;
 
+      /* taglio dei sub-bassi per gli altoparlanti del telefono (attivato da
+         app.js con setMobileOut(true)): sotto ~110 Hz il diffusore non
+         riproduce e il cono distorce, sporcando tutto il resto */
+      this.sub = ctx.createBiquadFilter();
+      this.sub.type = 'highpass';
+      this.sub.frequency.value = 110;
+      this.sub.Q.value = 0.7;
+      this.sub.gain.value = 0;      // 0 dB = spento (usiamo un passaggio diretto)
+      this._subOn = false;
+
       this.bus.connect(this.hp);
       this.hp.connect(this.lp);
       this.lp.connect(this.low);
       this.low.connect(this.high);
       this.high.connect(this.hs);
-      this.hs.connect(this.eqGain);
+      this.hs.connect(this.sub);
+      this.sub.connect(this.eqGain);
       this.eqGain.connect(this.out);
 
       /* Riverbero: un convolutore con una risposta sintetica (2 s, coda
@@ -303,6 +314,19 @@ const SF2 = (() => {
         this.verb.connect(this.verbGain);
         this.verbGain.connect(this.lp);
       } catch (e) { this.verb = null; }
+    }
+
+    /* uscita «telefono»: inserisce/disinserisce il taglio dei sub-bassi.
+       Spento = il filtro passa tutto (frequenza a 10 Hz, ben sotto l'udibile). */
+    setMobileOut(on) {
+      try {
+        const t = this.ctx.currentTime;
+        const già = this._subOn === !!on;
+        this._subOn = !!on;
+        if (già) return !!on;                           // stato già applicato
+        this.sub.frequency.setTargetAtTime(on ? 110 : 10, t, 0.03);
+      } catch (e) { /* noop */ }
+      return !!on;
     }
 
     /* preset EQ: piatto | caldo | chiaro | discoteca | compatto */
@@ -373,6 +397,7 @@ const SF2 = (() => {
       this._bendByCh = Array.from({ length: 16 }, () => []);
       this._bendRange = new Array(16).fill(2);   // semitoni (RPN 0), default ±2
       this._chMelodia = -1;
+      this._soloOn = false;
       this._decodeGen = 0;
     }
 
@@ -415,23 +440,119 @@ const SF2 = (() => {
       } else if (nome === 'soloMelodia') {
         const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
         if (ch >= 0) for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
+        /* _soloOn: c'è davvero una sola voce isolata (serve al guadagno ×3) */
+        this._soloOn = ch >= 0;
       }
+      if (nome !== 'soloMelodia') this._soloOn = false;
       this._chMul = m;
       return nome;
     }
 
+    /* Trova il canale che porta la MELODIA (la voce da cantare).
+       Non basta contare le note: il canale più affollato è spesso il basso
+       o il tappeto. Si guardano invece:
+         - quante sillabe del testo cadono su una nota del canale (il cantato
+           segue le sillabe; l'accompagnamento no);
+         - la polifonia: la voce è una nota alla volta, il tappeto no;
+         - la tessitura: niente bassi (sotto il DO3) né programmi di basso;
+         - il programma timbrico: fiati/voce/lead premiati, pad/organo no.
+       Le note del testo (parsed.lyrics[].chars[].t) sono facoltative: se
+       mancano si usa solo la forma della linea (monodica, intonata). */
     trovaMelodia(notes) {
       if (!notes || !notes.length) return -1;
-      const buck = new Map();
-      for (const n of notes) {
-        const k = Math.round(n.t * 8);
-        const cur = buck.get(k);
-        if (!cur || n.midi > cur.midi) buck.set(k, { midi: n.midi, ch: n.ch });
+      const b = this._brano || {};
+      /* tempi delle sillabe (una per carattere non vuoto) */
+      const sills = [];
+      const lyrs = b.lyrics || [];
+      for (const l of lyrs) {
+        if (l && l.chars && l.chars.length) {
+          for (const c of l.chars) {
+            if (c && typeof c.t === 'number' && isFinite(c.t) && !/^\s*$/.test(c.text || 'x')) sills.push(c.t);
+          }
+        } else if (l && typeof l.t === 'number') {
+          sills.push(l.t);
+        }
       }
-      const punti = new Array(16).fill(0);
-      for (const v of buck.values()) if (v.ch !== 9) punti[v.ch] += 1;
-      let best = -1, bv = 0;
-      for (let c = 0; c < 16; c++) if (punti[c] > bv) { bv = punti[c]; best = c; }
+      sills.sort((x, y) => x - y);
+      /* se il testo è enorme si campiona (basta la statistica) */
+      const maxS = 400;
+      const sillsU = sills.length > maxS ? sills.filter((_, i) => i % Math.ceil(sills.length / maxS) === 0) : sills;
+
+      const perCh = Array.from({ length: 16 }, () => ({ n: 0, t: [], dur: 0, midi: 0, vel: 0 }));
+      for (const n of notes) {
+        if (n.ch === 9 || n.ch < 0 || n.ch > 15) continue;
+        const a = perCh[n.ch];
+        a.n++; a.t.push(n); a.dur += (n.dur || 0); a.midi += n.midi; a.vel += (n.vel || 80);
+      }
+      let best = -1, bv = -Infinity;
+      for (let c = 0; c < 16; c++) {
+        const a = perCh[c];
+        if (!a.n) continue;
+        const arr = a.t.sort((x, y) => x.t - y.t);
+        const meanMidi = a.midi / a.n;
+        const avgDur = a.dur / a.n;
+        /* polifonia: media delle note contemporanee e massimo */
+        let cur = 0, sum = 0, mx = 0, j = 0;
+        const ev = [];
+        for (const n of arr) { ev.push([n.t, 1]); ev.push([n.t + (n.dur || 0.05), -1]); }
+        ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+        for (const e of ev) { cur += e[1]; if (cur > mx) mx = cur; sum += cur; }
+        const poly = sum / Math.max(1, ev.length);
+        /* programma più usato sul canale */
+        const pcount = new Map();
+        for (const n of arr) {
+          let pr = 0;
+          try { pr = this._progAt(c, n.t).prog || 0; } catch (e) { pr = 0; }
+          pcount.set(pr, (pcount.get(pr) || 0) + 1);
+        }
+        let prog = 0, pcn = 0;
+        for (const [k, v] of pcount) if (v > pcn) { pcn = v; prog = k; }
+        /* quanto il canale "segue" le sillabe */
+        let hit = 0;
+        if (sillsU.length) {
+          const on = arr.map(n => n.t);
+          let k = 0, okS = 0;
+          for (const s of sillsU) {
+            /* nota che inizia vicino alla sillaba, oppure che la tiene */
+            while (k < on.length && on[k] < s - 0.18) k++;
+            let m = 0;
+            for (let q = k; q < arr.length && arr[q].t <= s + 0.18; q++) {
+              const n = arr[q];
+              if (Math.abs(n.t - s) <= 0.18) { m = 1; break; }
+              if (m === 0 && n.t <= s + 0.05 && n.t + (n.dur || 0.05) >= s - 0.02) m = 0.6;
+            }
+            okS += m;
+          }
+          hit = okS / sillsU.length;
+        }
+        let sc = 0;
+        if (sillsU.length) sc += hit * 3.0;      /* il testo è il segnale più forte */
+        /* monodica = voce; il tappeto/accordo viene penalizzato */
+        if (poly <= 1.25) sc += 0.55;
+        else if (poly <= 2.1) sc += 0.25;
+        else if (poly <= 3.1) sc -= 0.45;
+        else sc -= 2.0 * Math.min(3, poly - 3) + 0.9;
+        if (mx > 3) sc -= 0.35 * Math.min(6, mx - 3);
+        /* tessitura: la voce sta in alto, il basso no */
+        if (meanMidi < 45) sc -= 1.8;
+        else if (meanMidi < 53) sc -= 0.9;
+        else if (meanMidi < 57) sc -= 0.2;
+        if (meanMidi > 86) sc -= 1.0;                 /* fischi/campanelli */
+        /* programmi: bassi e batteria fuori; voce/fiato/lead premiati;
+           pad e organi (tappeti) penalizzati */
+        if (prog >= 32 && prog <= 39) sc -= 2.2;
+        if (prog === 119 || (prog >= 112 && prog <= 118)) sc -= 0.8;   /* percussioni */
+        if ((prog >= 52 && prog <= 54) || prog === 85 || prog === 86 || prog === 87) sc += 0.18;
+        if (prog >= 64 && prog <= 79) sc += 0.3;
+        if (prog >= 88 && prog <= 95) sc -= 0.5;      /* pad */
+        if (prog >= 16 && prog <= 23) sc -= 0.35;     /* organi */
+        /* continuità: la voce ha note di durata "cantabile" */
+        if (avgDur >= 0.14 && avgDur <= 1.5) sc += 0.15;
+        if (avgDur < 0.06) sc -= 0.6;                 /* abbellimenti/arpeggi */
+        /* a parità, il canale con più note cantabili */
+        sc += Math.min(0.3, a.n / 2000);
+        if (sc > bv) { bv = sc; best = c; }
+      }
       this._chMelodia = best;
       return best;
     }
@@ -796,7 +917,10 @@ const SF2 = (() => {
       const ccE = this._ccAt(ch, n.t, 11);
       const vol7 = Math.pow((ccV == null ? 127 : ccV) / 127, 3);
       const expr11 = Math.pow((ccE == null ? 127 : ccE) / 127, 3);
-      const mixCh = this._chMul[ch] != null ? this._chMul[ch] : 1;
+      /* in «solo melodia» resta una sola voce: si rialza il livello di ~10 dB
+         (×3,0) così il cantato da solo non suona esile rispetto al brano */
+      const soloMul = (this.mix === 'soloMelodia' && this._soloOn) ? 3.0 : 1;
+      const mixCh = (this._chMul[ch] != null ? this._chMul[ch] : 1) * soloMul;
 
       /* Livello di riferimento = quello del sintetizzatore MIDI vero
          (FluidSynth/TinySoundFont): il banco è già bilanciato, i volumi li
