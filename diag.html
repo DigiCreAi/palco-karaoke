@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PALCO · Diagnosi versione</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#0b1220;color:#e8eef7;
+    font:17px/1.5 system-ui,-apple-system,sans-serif;padding:22px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:#9fb3c8;margin:0 0 22px}
+  .card{background:#111c30;border:1px solid #22334d;border-radius:16px;
+    padding:16px 18px;margin:12px 0}
+  .k{color:#8fb3e8;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .v{font-size:30px;font-weight:900;margin:4px 0 0;word-break:break-all}
+  .ok{color:#4ade80} .bad{color:#f87171} .neutro{color:#fbbf24}
+  .note{color:#9fb3c8;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>🎤 PALCO · Diagnosi</h1>
+<p class="sub">Questa pagina dice cosa sta ricevendo il tuo telefono dal sito, in questo momento.</p>
+
+<div class="card">
+  <div class="k">1 · File della versione (versione.txt)</div>
+  <div class="v" id="r1">…</div>
+  <div class="note">Deve dire <b>v39</b>. Se dice v36, il telefono riceve pagine vecchie.</div>
+</div>
+
+<div class="card">
+  <div class="k">2 · Versione dentro la pagina principale</div>
+  <div class="v" id="r2">…</div>
+  <div class="note">Controllo diretto del file index.html ricevuto dalla rete.</div>
+</div>
+
+<div class="card">
+  <div class="k">3 · Informazioni sul dispositivo</div>
+  <div class="v" id="r3" style="font-size:16px;font-weight:600">…</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function mostra(id, testo, classe) {
+    var el = document.getElementById(id);
+    el.textContent = testo;
+    if (classe) el.className = 'v ' + classe;
+  }
+  var t = Date.now();
+  fetch('versione.txt?t=' + t, { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (x) {
+      x = (x || '').trim();
+      mostra('r1', x || '(vuoto)', x === 'v39' ? 'ok' : 'bad');
+    })
+    .catch(function () { mostra('r1', 'ERRORE di rete', 'bad'); });
+
+  fetch('index.html?t=' + t, { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (html) {
+      var m = html.match(/hero-vers[^>]*>(v3[0-9])/) || html.match(/(v3[0-9])/);
+      var v = m ? m[1] : 'non trovata';
+      mostra('r2', v, v === 'v39' ? 'ok' : 'bad');
+    })
+    .catch(function () { mostra('r2', 'ERRORE di rete', 'bad'); });
+
+  mostra('r3', new Date().toLocaleString('it-IT') + ' — ' + navigator.userAgent.slice(0, 90), 'neutro');
+})();
+</script>
+</body>
+</html>
