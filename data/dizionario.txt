@@ -49268,6 +49268,7 @@ anossiemia
 anossiemie
 anossiemio
 anossio
+another
 anotia
 anotie
 anotio
@@ -142392,6 +142393,7 @@ coturni
 coturnice
 coturnici
 coturno
+could
 coulisse
 coulisses
 coulomb
@@ -170413,6 +170415,7 @@ distando
 distane
 distani
 distano
+distant
 distante
 distanti
 distanza
@@ -172568,6 +172571,7 @@ dodicista
 dodiciste
 dodicisto
 dodo
+does
 doga
 dogale
 dogali
@@ -174660,6 +174664,7 @@ druidiche
 druidici
 druidico
 druido
+drums
 drupa
 drupacea
 drupacee
@@ -177964,6 +177969,7 @@ elevavo
 elevazione
 elevazioni
 eleve
+eleven
 eleverai
 eleveranna
 eleveranne
@@ -193296,6 +193302,7 @@ feduti
 feduto
 feedback
 feedbacks
+feel
 feeling
 feerica
 feerice
@@ -193550,6 +193557,7 @@ femtosecondo
 fenacetina
 fenacetine
 fenacetino
+fenando
 fenantrene
 fenata
 fenate
@@ -193724,6 +193732,7 @@ feracità
 ferai
 ferale
 ferali
+ferando
 feranno
 fercola
 fercole
@@ -194070,6 +194079,7 @@ fermoposta
 fermoposte
 fermoposto
 fermò
+fernando
 fernet
 fernetta
 fernette
@@ -197444,6 +197454,7 @@ fiotto
 fiottò
 firai
 firanno
+firelight
 firemo
 firenze
 firete
@@ -217647,6 +217658,7 @@ gonza
 gonze
 gonzi
 gonzo
+good
 goodbye
 gora
 gorbacioviana
@@ -222391,6 +222403,7 @@ guipure
 guisa
 guise
 guiso
+guitar
 guitta
 guitte
 guitti
@@ -222780,6 +222793,7 @@ haydn
 hazard
 he
 headline
+hear
 hearing
 heavy
 hegel
@@ -222921,6 +222935,7 @@ honduriana
 honduriane
 honduriani
 honduriano
+honey
 honolulu
 honorem
 honoris
@@ -222955,6 +222970,7 @@ huligani
 huligano
 hully
 human
+humming
 hummock
 humour
 humus
@@ -277514,6 +277530,7 @@ knickerbockers
 knockdown
 knockerbocker
 knockout
+know
 ko
 koala
 koale
@@ -292624,6 +292641,7 @@ londinesi
 londra
 londre
 londro
+long
 longa
 longanime
 longanimi
@@ -296359,6 +296377,7 @@ magiaventa
 magiavente
 magiaventi
 magiavento
+magic
 magica
 magicamente
 magice
@@ -305772,6 +305791,7 @@ melzesi
 melzi
 melzo
 melè
+member
 membra
 membrana
 membranacea
@@ -317463,6 +317483,7 @@ monzese
 monzesi
 monzo
 moog
+moonlight
 moore
 moplen
 moquettando
@@ -318938,6 +318959,7 @@ mota
 mote
 motel
 motels
+mother
 moti
 motiglia
 motiglie
@@ -329203,6 +329225,7 @@ nevvera
 nevvere
 nevveri
 nevvero
+new
 news
 newsletter
 newsmagazine
@@ -394731,6 +394754,7 @@ quebracio
 quechua
 quechue
 quechuo
+queen
 quegli
 quei
 quel
@@ -517310,6 +517334,7 @@ sofrologia
 sofrologie
 sofrologio
 softball
+softly
 softwando
 softwano
 software
@@ -519622,6 +519647,7 @@ someremo
 somerete
 somerà
 somerò
+something
 somi
 somia
 somiamo
@@ -545066,6 +545092,7 @@ starosta
 staroste
 starosti
 starosto
+starry
 stars
 starsene
 starsi
@@ -555312,6 +555339,7 @@ strumentisti
 strumentisto
 strumento
 strumentò
+strumming
 strusci
 struscia
 strusciai
@@ -569753,8 +569781,10 @@ taitiani
 taitiano
 taiwan
 taizé
+take
 takeaway
 takeout
+takes
 takigota
 takigote
 takigoti
@@ -575007,6 +575037,7 @@ telferaggie
 telferaggii
 telferaggio
 teli
+tell
 tellina
 telline
 tellini
@@ -583257,6 +583288,7 @@ tonifici
 tonificiamo
 tonifico
 tonificò
+tonight
 tonii
 tonina
 tonine
@@ -619724,6 +619756,7 @@ walzer
 wampum
 wampums
 wankel
+want
 wanted
 wapiti
 wapitis
@@ -620128,6 +620161,7 @@ yankees
 yards
 yatang
 yawls
+year
 yearling
 yeats
 yellowknife
@@ -620179,6 +620213,8 @@ yorube
 yorubo
 yosemite
 young
+your
+yourself
 yprite
 ypsilanti
 ypsilon
@@ -621907,4 +621943,4 @@ zwinglista
 zwingliste
 zwinglisto
 è
-élite
+éliteremember

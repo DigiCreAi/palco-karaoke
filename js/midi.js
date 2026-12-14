@@ -232,10 +232,11 @@ const MIDI = (() => {
         let buf = '', nl = false;
         const flush = () => {
           const lead = /^\s/.test(buf);
+          const trail = /\s$/.test(buf);      // v43 — lo spazio finale SEPARA le parole
           const c = buf.replace(/\s+/g, ' ').trim();
           buf = '';
           if (!c) return;
-          lyricEvents.push({ tick: ev.tick, text: (lead ? ' ' : '') + c, nl });
+          lyricEvents.push({ tick: ev.tick, text: (lead ? ' ' : '') + c + (trail ? ' ' : ''), nl });
           nl = false;
         };
         for (let i = 0; i < line.length; i++) {
@@ -273,7 +274,8 @@ const MIDI = (() => {
       else if (curLine && (tSec - prevT) > gapTh) curLine = null;   // pausa = nuovo verso
       prevT = tSec;
       const lead = /^\s/.test(ev.text) ? ' ' : '';
-      let content = lead + ev.text.replace(/\s+/g, ' ').trim();
+      const trail = /\s$/.test(ev.text) ? ' ' : '';   // v43 — spazio finale = separa parole
+      let content = lead + ev.text.replace(/\s+/g, ' ').trim() + trail;
       if (!content.trim()) continue;
       if (!curLine) { curLine = { tick: ev.tick, chunks: [] }; karaokeLines.push(curLine); }
       curLine.chunks.push({ t: ev.tick, text: content });
@@ -653,7 +655,9 @@ già più però perciò così qua quì lì là sù giù città virtù
       const q = parti[i + 2];
       if (q && !/^\s+$/.test(q)) {
         const a = p.toLowerCase(), b = q.toLowerCase(), u = (p + q).toLowerCase();
-        if (!has(a) && !has(b) && has(u)) { out.push(p + q); i += 2; continue; }
+        /* v43 — unire solo se l'unita' e' una parola nota e lunga almeno 5:
+           «re member» -> «remember» si unisce, «I re» -> «Ire» no */
+        if (has(u) && u.length >= 5 && (!has(a) || !has(b))) { out.push(p + q); i += 2; continue; }
       }
       out.push(p);
     }

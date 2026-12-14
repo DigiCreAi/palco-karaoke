@@ -219,7 +219,7 @@ const SF2 = (() => {
     constructor(ctx) {
       this.ctx = ctx;
       this.out = ctx.createGain();
-      this.out.gain.value = 1;
+      this.out.gain.value = 0.85;   // v43 — margine anti-clipping (guida GeneralUser: gain ridotto)
 
       /* catena: bus → EQ a due bande (pulsanti del pannello Suono) →
          filtro «pulisci audio» → uscita del player. Il limiter/master
@@ -1405,7 +1405,11 @@ const SF2 = (() => {
       for (const v of this._voices) {
         try {
           v.src.onended = null;
-          v.src.stop(now);
+          /* v43 — micro-fade prima dello stop: stop secco = click */
+          if (v.gain && v.gain.gain) {
+            try { v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0.0001, now, 0.01); } catch (e) {}
+          }
+          v.src.stop(now + 0.05);
         } catch (e) { /* noop */ }
         for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
       }
