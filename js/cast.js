@@ -91,10 +91,38 @@
     const u = $('cast-url'); if (u) u.textContent = urlTV();
     const r = $('cast-receiver'); if (r) r.textContent = urlRicevitore();
   }
+  /* ---- Presentation API: selettore «Trasmetti» nativo di Chrome.
+     Niente SDK, niente App ID: il Chromecast carica la pagina della TV
+     e questa connessione porta i comandi del telecomando. */
+  let conn = null;
+  function invia(msg) {
+    if (conn && conn.state === 'connected') {
+      try { conn.send(JSON.stringify(msg)); } catch (e) { /* noop */ }
+    }
+  }
+  async function avviaPresentation() {
+    if (!(window.PresentationRequest)) return false;
+    try {
+      const req = new PresentationRequest([urlTV()]);
+      const c = await req.start();       // appare «Trasmetti a…» con i dispositivi
+      conn = c;
+      c.onconnect = () => TX('Collegato alla TV!', 2600);
+      c.onmessage = () => {};
+      c.onterminate = () => { conn = null; TX('Trasmissione alla TV chiusa.', 2200); };
+      invia({ tipo: 'ciao', titolo: titolo() });
+      TX('Collegato alla TV: il palco è sullo schermo grande.', 3200);
+      return true;
+    } catch (e) {
+      return false;                      // utente ha annullato o niente dispositivi
+    }
+  }
   function apriModale() { const m = $('modal-cast'); if (m) m.classList.add('show'); aggiornaModale(); }
   function chiudiModale() { const m = $('modal-cast'); if (m) m.classList.remove('show'); }
 
   async function azione() {
+    /* 1) via piu semplice: selettore Cast di Chrome */
+    if (await avviaPresentation()) return;
+    /* 2) Cast SDK con l'App ID registrato */
     const ok = await caricaSDK();
     if (!ok || !window.cast || !window.cast.framework) {
       apriModale();
@@ -110,6 +138,13 @@
   }
 
   function bind() {
+    /* telecomando: se la TV e' connessa, play/stop vanno anche a lei */
+    document.addEventListener('click', function (e) {
+      if (!conn || conn.state !== 'connected') return;
+      const t = e.target && e.target.closest ? e.target.closest('#btn-play, #btn-stop, #btn-repeat-verse') : null;
+      if (!t) return;
+      invia({ tipo: t.id === 'btn-play' ? 'toggle' : (t.id === 'btn-stop' ? 'stop' : 'ripeti') });
+    }, true);
     const b1 = $('btn-cast'); if (b1) b1.addEventListener('click', azione);
     const b2 = $('sh-cast'); if (b2) b2.addEventListener('click', () => {
       const s = $('sheet'); if (s) { s.classList.remove('open'); s.hidden = true; s.setAttribute('aria-hidden', 'true'); }
@@ -130,7 +165,28 @@
     if (m) m.addEventListener('click', e => { if (e.target === m) chiudiModale(); });
   }
 
-  window.PALCO_CAST = { azione, urlTV, urlRicevitore };
+  /* ---- modalita TV: la pagina ?tv=1 riceve i comandi dal telefono ---- */
+  if (/[?&]tv=1/.test(location.search) && navigator.presentation && navigator.presentation.receiver) {
+    try {
+      navigator.presentation.receiver.connectionList.then(function (list) {
+        list.connections.forEach(function (c) { c.onmessage = onMsgTV; });
+        list.onconnectionavailable = function (e) { e.connection.onmessage = onMsgTV; };
+      });
+    } catch (e) { /* noop */ }
+  }
+  function onMsgTV(e) {
+    let m = {};
+    try { m = JSON.parse(e.data); } catch (err) { return; }
+    const P = window.PALCO;
+    if (!P) return;
+    if (m.tipo === 'toggle') P.togglePlay();
+    else if (m.tipo === 'stop') { try { P.togglePlay(); } catch (err) {} }
+    else if (m.tipo === 'key' && typeof m.val === 'number') P.setKey(m.val);
+    else if (m.tipo === 'rate' && typeof m.val === 'number') P.setRate(m.val);
+    else if (m.tipo === 'seek' && typeof m.val === 'number') P.seekVideo(m.val);
+    else if (m.tipo === 'tema' && m.val) P.setTema(m.val);
+  }
+  window.PALCO_CAST = { azione, urlTV, urlRicevitore, invia, get connesso() { return !!(conn && conn.state === 'connected'); } };
 
   if (document.body) bind();
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
