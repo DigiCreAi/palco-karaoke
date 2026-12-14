@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v34';
+  const VERSIONE = 'v35';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -41,11 +41,20 @@
     rate: 1,
     keySemi: 0,
     volume: 0.9,
-    /* banco strumenti GM predefinito: il leggero (5,7 MB). Quello da 32 MB
-       richiede una decodifica lunga e su mobile lascia il palco fermo
-       decine di secondi al primo brano: meglio partire subito e cambiare
-       banco dal menù (vale dal brano successivo). */
-    sfUrl: 'soundfont/TimGM6mb.sf2',
+    /* banco strumenti GM predefinito (v35): GeneralUser GS (32 MB) su
+       computer/TV perché è più pieno e più fedele; sul telefono resta il
+       leggero TimGM6mb (5,7 MB) per non far aspettare il palco.
+       Ora si decodificano solo i campioni del brano corrente (111 su 921):
+       il primo caricamento misurato è 543 ms contro 244 ms — su un
+       computer/TV non si nota. La scelta si può sempre cambiare dal menù
+       (e resta salvata). */
+    sfUrl: (function () {
+      try {
+        const touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+        const piccolo = Math.min(window.innerWidth || 1280, window.innerHeight || 800) < 820;
+        return (touch && piccolo) ? 'soundfont/TimGM6mb.sf2' : 'soundfont/GeneralUser-GS.sf2';
+      } catch (e) { return 'soundfont/GeneralUser-GS.sf2'; }
+    })(),
     lyrIdx: -2,            // indice riga corrente mostrata
     loading: false,        // banco GM in decodifica (pulsante play disabilitato)
     demoBusy: false,
@@ -3163,7 +3172,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v34', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v35', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }

@@ -112,7 +112,11 @@ const MIDI = (() => {
               /* volume (7), expressione (11) e panorama (10): senza questi
                  valori tutti i canali escono alla stessa forza e il mix
                  diventa confuso (la melodia sepolta dagli altri strumenti) */
-              if (d1 === 7 || d1 === 10 || d1 === 11 || d1 === 64 || d1 === 91) {
+              /* oltre a volume/espressione/pan teniamo anche:
+                 1 = modulazione (vibrato), 64 = pedale sustain,
+                 91 = riverbero, 93 = coro — sono gli «effetti» che danno
+                 il suono pieno ai player MIDI classici */
+              if (d1 === 1 || d1 === 7 || d1 === 10 || d1 === 11 || d1 === 64 || d1 === 91 || d1 === 93) {
                 ccEvents.push({ tick, ch, cc: d1, val: d2 });
               }
               /* RPN: 100/101 scelgono il parametro, 6/38 ne danno il valore.

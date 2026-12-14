@@ -257,9 +257,13 @@ const SF2 = (() => {
          riproduce e il cono distorce, sporcando tutto il resto */
       this.sub = ctx.createBiquadFilter();
       this.sub.type = 'highpass';
-      this.sub.frequency.value = 110;
+      /* V35 — SPENTO di base: 10 Hz = passa tutto (i sub-bassi restano).
+         Prima nasceva a 110 Hz e setMobileOut(false) usciva subito per il
+         controllo «già impostato»: il taglio restava acceso anche su PC/TV
+         e il suono perdeva tutti i bassi (-18 dB a 20 Hz misurati). */
+      this.sub.frequency.value = 10;
       this.sub.Q.value = 0.7;
-      this.sub.gain.value = 0;      // 0 dB = spento (usiamo un passaggio diretto)
+      this.sub.gain.value = 0;
       this._subOn = false;
 
       this.bus.connect(this.hp);
@@ -286,9 +290,15 @@ const SF2 = (() => {
       this._init();
     }
 
-    /* ---- riverbero (creato al primo uso) ---- */
-    _ensureVerb() {
-      if (this.verb) return;
+    /* ---- effetti (creati al primo uso): riverbero (CC91) e coro (CC93) ----
+       Il riverbero è un convolutore con una risposta sintetica stereo di
+       1,8 s; il coro è fatto di due linee di ritardo modulato (0,8–1,1 Hz).
+       Il livello di ciascuno NON è fisso: ogni voce manda al riverbero/coro
+       una quantità proporzionale al valore che il file MIDI chiede per il
+       suo canale (CC91 / CC93, 0…127). Prima il riverbero aveva un send
+       fisso e il coro non esisteva affatto. */
+    _ensureFx() {
+      if (this.verb || this._fxFail) return;
       const ctx = this.ctx;
       try {
         const sr = ctx.sampleRate, len = Math.floor(sr * 1.8);
@@ -307,13 +317,83 @@ const SF2 = (() => {
         this.verb.buffer = ir;
         this.verbGain = ctx.createGain();
         this.verbGain.gain.value = 0.9;
-        this.verbSend = ctx.createGain();
-        this.verbSend.gain.value = 0.16;
-        this.bus.connect(this.verbSend);
-        this.verbSend.connect(this.verb);
+        this.revIn = ctx.createGain();
+        this.revIn.gain.value = 1;
+        this.revIn.connect(this.verb);
         this.verb.connect(this.verbGain);
         this.verbGain.connect(this.lp);
-      } catch (e) { this.verb = null; }
+
+        /* coro: due voci con ritardo modulato (LFO), sommate in uscita */
+        this.choIn = ctx.createGain();
+        this.choIn.gain.value = 1;
+        this.choOut = ctx.createGain();
+        this.choOut.gain.value = 1;
+        this.choOut.connect(this.lp);
+        const linea = (ritardo, freq, prof, dove) => {
+          const d = ctx.createDelay(0.08);
+          d.delayTime.value = ritardo;
+          const lfo = ctx.createOscillator();
+          lfo.type = 'sine';
+          lfo.frequency.value = freq;
+          const lg = ctx.createGain();
+          lg.gain.value = prof;
+          lfo.connect(lg);
+          lg.connect(d.delayTime);
+          lfo.start();
+          const g = ctx.createGain();
+          g.gain.value = 0.5;
+          this.choIn.connect(d);
+          d.connect(g);
+          /* V35 — ogni ramo del coro va da una parte (destra/sinistra):
+             due ritardi modulati identici su entrambi i canali restavano
+             «al centro» e allargavano poco; così il coro apre la scena. */
+          if (dove && ctx.createStereoPanner) {
+            const pn = ctx.createStereoPanner();
+            pn.pan.value = dove;
+            g.connect(pn);
+            pn.connect(this.choOut);
+            this._fxNodes.push(lfo, lg, d, g, pn);
+          } else {
+            g.connect(this.choOut);
+            this._fxNodes.push(lfo, lg, d, g);
+          }
+        };
+        linea(0.021, 0.83, 0.0045, -0.55);
+        linea(0.030, 1.07, 0.0055, 0.55);
+      } catch (e) { this.verb = null; this.choIn = null; this._fxFail = true; }
+    }
+
+    /* LFO del vibrato (CC1): un solo oscillatore a 5,5 Hz per il player */
+    _ensureLfo() {
+      if (this._vibLfo) return;
+      try {
+        const o = this.ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = 5.5;
+        o.start();
+        this._vibLfo = o;
+      } catch (e) { this._vibLfo = null; }
+    }
+
+    /* pedale sustain (CC64): è giù al note-off? */
+    _pedalDown(ch, t) {
+      const a = this._pedalByCh && this._pedalByCh[ch];
+      if (!a || !a.length) return false;
+      let lo = 0, hi = a.length - 1, ans = null;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (a[mid].t <= t) { ans = a[mid]; lo = mid + 1; } else hi = mid - 1;
+      }
+      return !!(ans && ans.val >= 64);
+    }
+    /* primo rilascio del pedale dopo t (null se non c'è) */
+    _pedalRelease(ch, t) {
+      const a = this._pedalByCh && this._pedalByCh[ch];
+      if (!a || !a.length) return null;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i].t >= t) return (a[i].val < 64) ? a[i].t : null;
+      }
+      return null;
     }
 
     /* uscita «telefono»: inserisce/disinserisce il taglio dei sub-bassi.
@@ -399,6 +479,11 @@ const SF2 = (() => {
       this._chMelodia = -1;
       this._soloOn = false;
       this._decodeGen = 0;
+      this._pedalByCh = Array.from({ length: 16 }, () => []);   // CC64 (pedale sustain)
+      this._fxNodes = [];
+      this._fxFail = false;
+      this._vibLfo = null;
+      this._vibDepth = 0;
     }
 
     /* valore di un controllo del canale all'istante t (ultimo inviato) */
@@ -654,6 +739,12 @@ const SF2 = (() => {
         if (e.ch >= 0 && e.ch < 16) this._ccByCh[e.ch].push(e);
       }
       for (const a of this._ccByCh) a.sort((x, y) => x.t - y.t);
+      /* pedale sustain: solo gli eventi CC64, in ordine di tempo */
+      this._pedalByCh = Array.from({ length: 16 }, () => []);
+      for (const e of this.cc) {
+        if (e.cc === 64 && e.ch >= 0 && e.ch < 16) this._pedalByCh[e.ch].push(e);
+      }
+      for (const a of this._pedalByCh) a.sort((x, y) => x.t - y.t);
 
       /* pitch bend e range di bend (RPN 0) */
       this.bend = parsed.bend || [];
@@ -887,7 +978,17 @@ const SF2 = (() => {
              secondi scende di -9.226 nEP (circa -80 dB) passando per il
              sustain, rilascio esponenziale con la stessa inclinazione. --- */
       const t0 = when;
-      const tOff = when + Math.max(0.04, dur);        // note-off
+      let tOff = when + Math.max(0.04, dur);          // note-off
+      /* --- pedale sustain (CC64) ---
+         Se il pedale è giù quando il tasto viene rilasciato, la nota
+         continua fino a quando il pedale si alza (come su un pianoforte).
+         Nei .kar è usato spesso (in «Amico» 142 eventi CC64, 168 note
+         restano appese in media 0,16 s in più): senza pedale il suono
+         risulta «a scatti», secco. Le percussioni non hanno pedale. */
+      if (!perc && this._pedalDown(ch, tOff)) {
+        const tPed = this._pedalRelease(ch, tOff);
+        tOff = (tPed != null) ? Math.max(tOff, tPed) : Math.max(tOff, tOff + 0.35);
+      }
       const delayT = this._tc(z[33]);
       const atk = this._tc(z[34]);
       /* KeyNumToVolEnvHold/Decay (39, 40): in centesimi di timecents per
@@ -1047,6 +1148,26 @@ const SF2 = (() => {
         } catch (e) { /* noop */ }
       }
 
+      /* --- vibrato (CC1 modulazione) ---
+         Il valore del CC1 (0…127) dà la profondità: fino a ±50 cent
+         (mezzo semitono), con LFO a 5,5 Hz. Si somma al detune già usato
+         dall'inviluppo di modulazione (in Web Audio i segnali collegati a
+         un AudioParam si sommano al valore automatizzato). */
+      const mod1 = this._ccAt(ch, n.t, 1);
+      if (mod1 != null && mod1 > 0 && !perc && ch !== 9 && this.mix !== 'soloMelodia') {
+        try {
+          this._ensureLfo();
+          if (this._vibLfo) {
+            const prof = (Math.min(127, mod1) / 127) * 50;    // cent
+            const vg = ctx.createGain();
+            vg.gain.value = prof;
+            this._vibLfo.connect(vg);
+            vg.connect(src.detune);
+            nodes.push(vg);
+          }
+        } catch (e) { /* noop */ }
+      }
+
       /* --- guadagno con inviluppo, esattamente come il riferimento ---
          livello *amp* (0…1) → dB = 20*log10(amp) ; inviluppo in dB è
          lineare a tratti: attack da -100 dB a 0, decay da 0 a -9.226 nEP
@@ -1136,15 +1257,31 @@ const SF2 = (() => {
       tail.connect(this.bus);
       nodes.push(g);
 
-      /* --- riverbero (CC91): quanto ne chiede il file --- */
+      /* --- riverbero (CC91) e coro (CC93) ---
+         Ogni voce manda agli effetti una quantità proporzionale al valore
+         che il file MIDI chiede per il suo canale: 0 = asciutto, 127 = al
+         massimo. Prima il riverbero aveva un invio fisso (0,16) e il coro
+         non esisteva: il suono restava secco e stretto. */
       const rev = this._ccAt(ch, n.t, 91);
-      if (rev != null && rev > 8) {
-        this._ensureVerb();
-        if (this.verb && !this._verbBus) {
-          /* il riverbero si inserisce sul bus: qui basta alzare il send
-             quando il brano lo chiede (una volta per brano) */
-        }
-        if (this.verbSend && !this._verbOn) { this._verbOn = true; }
+      const cho = this._ccAt(ch, n.t, 93);
+      if ((rev != null && rev > 0) || (cho != null && cho > 0)) this._ensureFx();
+      if (rev != null && rev > 0 && this.revIn) {
+        try {
+          const gRev = ctx.createGain();
+          gRev.gain.value = Math.pow(rev / 127, 1.1) * 0.55;
+          tail.connect(gRev);
+          gRev.connect(this.revIn);
+          nodes.push(gRev);
+        } catch (e) { /* noop */ }
+      }
+      if (cho != null && cho > 0 && this.choIn) {
+        try {
+          const gCho = ctx.createGain();
+          gCho.gain.value = Math.pow(cho / 127, 1.2) * 0.85;
+          tail.connect(gCho);
+          gCho.connect(this.choIn);
+          nodes.push(gCho);
+        } catch (e) { /* noop */ }
       }
 
       src.start(t0);
