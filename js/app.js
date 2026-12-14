@@ -1018,7 +1018,22 @@
        su schermi larghi può arrivare a ~1/4 della larghezza */
     const MAX = Math.min(Math.max(24, box.clientWidth * 0.26), box.clientHeight * 0.30, 260);
     const MIN = 16;
-    const fitAt = size => {
+    /* larghezza delle parole: le sillabe (.ch) sono blocchi che non vanno mai
+       a capo, quindi sommandole si ottiene la larghezza VERA della parola;
+       misurare il .word non serve perché, se il testo va a capo dentro la
+       parola, il browser lo spezza e la misura risulterebbe più corta. */
+    const parolaMax = () => {
+      const words = cur.querySelectorAll('.word');
+      if (!words.length) return cur.scrollWidth;
+      let wmax = 0;
+      for (const w of words) {
+        let lw = 0;
+        for (const c of w.children) lw += c.getBoundingClientRect().width;
+        if (lw > wmax) wmax = lw;
+      }
+      return wmax;
+    };
+    const fitAt = (size, controllaLarghezza) => {
       cur.style.fontSize = size.toFixed(1) + 'px';
       cur.style.lineHeight = '1.04';
       const rr = cur.getBoundingClientRect();
@@ -1029,30 +1044,29 @@
       if (slotP) { const pr = slotP.getBoundingClientRect(); if (pr.height && pr.top < br.top + 4) ok = false; }
       if (slotN) { const nr = slotN.getBoundingClientRect(); if (nr.height && nr.bottom > br.bottom - 4) ok = false; }
       const cap = (box.clientHeight > box.clientWidth * 1.15) ? 4 : 3;   // in verticale una riga in più
-      /* nessuna parola può uscire dal palco: le parole sono «a blocco» (.word
-         non va a capo), quindi se la parola più larga supera lo spazio il
-         verso verrebbe tagliato ai lati — si riduce finché ci sta tutta */
-      let wmax = 0;
-      const words = cur.querySelectorAll('.word');
-      if (words.length) {
-        for (const w of words) {
-          const ww = w.getBoundingClientRect().width;
-          if (ww > wmax) wmax = ww;
-        }
-      } else wmax = cur.scrollWidth;
-      /* il riquadro .lyrics ha un margine interno (padding): lo spazio utile
-         per il testo è la larghezza del verso stesso (cur.clientWidth) */
-      const avail = cur.clientWidth || (box.clientWidth - 39);
-      const fitsW = wmax <= avail - 1;
-      return { ok: ok && nl <= cap && fitsW, nl, fitsW };
+      /* nessuna parola può uscire dal palco: lo spazio utile è la larghezza
+         del verso stesso (il riquadro .lyrics ha un margine interno) */
+      let largoOk = true;
+      if (controllaLarghezza) {
+        const avail = cur.clientWidth || (box.clientWidth - 39);
+        largoOk = parolaMax() <= avail - 1;
+      }
+      return { ok: ok && nl <= cap && largoOk, nl, largoOk };
     };
     /* ricerca binaria: la dimensione più grande che sta in 3 righe dentro il palco */
-    let lo = MIN, hi = MAX, best = MIN;
-    for (let k = 0; k < 11; k++) {
-      const mid = (lo + hi) / 2;
-      if (fitAt(mid).ok) { best = mid; lo = mid; } else hi = mid;
-    }
-    const size = best;
+    const cerca = controllaLarghezza => {
+      let lo = MIN, hi = MAX, best = MIN;
+      for (let k = 0; k < 11; k++) {
+        const mid = (lo + hi) / 2;
+        if (fitAt(mid, controllaLarghezza).ok) { best = mid; lo = mid; } else hi = mid;
+      }
+      return best;
+    };
+    let size = cerca(true);
+    /* se per far stare una parola intera il verso diventerebbe minuscolo
+       (parole lunghissime attaccate, tipiche di qualche .kar), si accetta
+       che quella parola vada a capo e si torna alla misura piena */
+    if (size < MAX * 0.38) size = cerca(false);
     FIT.last = size;
     cur.style.fontSize = Math.max(MIN, size).toFixed(1) + 'px';
     cur.style.lineHeight = '1.04';
