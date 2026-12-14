@@ -48,6 +48,7 @@ const MIDI = (() => {
 
     const tempoMap = [];          // {tick, usq}
     let rawText = [];           // {tick, text} — eventi testo (type 0x01)
+    const trackNames = [];        // nomi delle tracce (es. CANTO = voce 1)
     const rawNotes = [];          // {t0, t1, midi, vel, ch}
     const programs = new Array(16).fill(null);   // programma GM per canale
     const progChanges = [];       // {tick, ch, bank, prog} — strumento nel tempo
@@ -81,7 +82,7 @@ const MIDI = (() => {
           }
           pos = dstart + l;
           if (type === 0x51 && data != null) tempoMap.push({ tick, usq: data });
-          else if (type === 0x03) trackName = data || trackName;
+          else if (type === 0x03) { trackName = data || trackName; if (data) trackNames.push(data); }
           else if (type === 0x01 || type === 0x05) {
             // 0x01 = text event (KAR), 0x05 = lyric event (molti .kar/loot)
             rawText.push({ tick, text: String(data || '') });
@@ -279,6 +280,7 @@ const MIDI = (() => {
         chunks: kl.chunks.map(c => ({ t: tickToSec(c.t), text: c.text })),
       });
     }
+
     const lyricsNettole = lyrics.filter(l => !/^(reset|controller)\b/i.test(l.text));
 
     /* --- spaziatura del testo ---
@@ -401,7 +403,7 @@ const MIDI = (() => {
     return {
       format, ppq, title, artist, language, version, trackName,
       lyrics: lyricsPulite, notes, pitch, duration, programs, progChanges: progChangesSec,
-      cc: ccSec,
+      cc: ccSec, trackNames,
       startOffset,
     };
   }
