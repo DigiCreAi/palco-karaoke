@@ -111,6 +111,23 @@ self.addEventListener('fetch', e => {
   let path = '';
   try { path = new URL(e.request.url).pathname; } catch (err) { /* noop */ }
 
+  /* NAVIGAZIONI (la pagina stessa): SEMPRE prima la rete.
+     Prima cadevano nel ramo «cache-first» sotto, e la home
+     (/palco-karaoke/) restava quella vecchia per sempre: l'utente vedeva
+     sempre la vecchia versione anche dopo aver cancellato i dati. */
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request, { cache: 'no-cache' }).then(resp => {
+        if (resp && resp.ok && e.request.url.startsWith(self.location.origin)) {
+          const copy = resp.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+        }
+        return resp;
+      }).catch(() => caches.match(e.request).then(h => h || caches.match('index.html')))
+    );
+    return;
+  }
+
   /* interfaccia e script: prima la rete, cache come riserva.
      Attenzione: il `$` nella vecchia riga faceva dipendere il risultato
      dall'ULTIMA alternativa — così /js/app.js e /css/style.css (che non
