@@ -261,7 +261,6 @@ const SF2 = (() => {
       this.sub.Q.value = 0.7;
       this.sub.gain.value = 0;      // 0 dB = spento (usiamo un passaggio diretto)
       this._subOn = false;
-      this._liteVerb = false;
 
       this.bus.connect(this.hp);
       this.hp.connect(this.lp);
@@ -292,10 +291,7 @@ const SF2 = (() => {
       if (this.verb) return;
       const ctx = this.ctx;
       try {
-        /* sul telefono la coda è più corta (0,75 s): il convolver è il nodo
-           più pesante della catena e sugli altoparlantini la coda lunga
-           si sente a malapena, così la CPU respira e non gracchia */
-        const sr = ctx.sampleRate, len = Math.floor(sr * (this._liteVerb ? 0.75 : 1.8));
+        const sr = ctx.sampleRate, len = Math.floor(sr * 1.8);
         const ir = ctx.createBuffer(2, len, sr);
         for (let c = 0; c < 2; c++) {
           const d = ir.getChannelData(c);
@@ -325,7 +321,6 @@ const SF2 = (() => {
     setMobileOut(on) {
       try {
         const t = this.ctx.currentTime;
-        this._liteVerb = !!on;                 // riverbero più corto su telefono
         const già = this._subOn === !!on;
         this._subOn = !!on;
         if (già) return !!on;                           // stato già applicato
@@ -724,8 +719,8 @@ const SF2 = (() => {
         const rate = (s.rate >= 1000 && s.rate <= 100000) ? s.rate : 44100;
         this._buffers[i] = this._resample(int16, rate);
         /* loop del SoundFont: sono offset ASSOLUTI nel file → si tolgono
-           start. Si usa il loop COSÌ COM'È: i campioni GM (GeneralUser,
-           TimGM) hanno loop già chiusi. */
+           start. Si usa il loop così com'è (come il sintetizzatore di
+           riferimento): la giunzione è già chiusa nei banchi GM. */
         const k = this.ctx.sampleRate / rate;
         const ls = Math.max(0, Math.round((s.sstart - s.start) * k));
         const le = Math.min(this._buffers[i].length, Math.round((s.send - s.start) * k));
@@ -874,9 +869,15 @@ const SF2 = (() => {
       let usaLoop = ((modes & 1) !== 0) && lp && lp.e > lp.s + 8 && lp.e <= buf.length;
       if (perc) usaLoop = false;              // percussioni: un colpo, senza loop
       if (usaLoop) {
+        /* ATTENZIONE: in Web Audio loopStart/loopEnd sono in SECONDI
+           (tempo del buffer), non in campioni. Passando i campioni il loop
+           partiva a fine campione (pochi millisecondi) → il motore ripeteva
+           un frammento con continui salti: era il «ronzio/graffio» che si
+           sentiva, tanto più evidente quanto meno strumenti c'erano. */
+        const srBuf = buf.sampleRate || this.ctx.sampleRate || 44100;
         src.loop = true;
-        src.loopStart = lp.s;
-        src.loopEnd = lp.e;
+        src.loopStart = Math.max(0, lp.s / srBuf);
+        src.loopEnd = Math.min(buf.duration, lp.e / srBuf);
       }
 
       /* --- inviluppo dell'ampiezza (SF2: delay, attack, hold, decay,
@@ -888,10 +889,7 @@ const SF2 = (() => {
       const t0 = when;
       const tOff = when + Math.max(0.04, dur);        // note-off
       const delayT = this._tc(z[33]);
-      /* attack SF2 può essere 0: un gradino di guadagno istantaneo è un
-         click a ogni nota (sui piccoli diffusori è il classico «tic»).
-         Minimo 2 ms: impercettibile come inviluppo, elimina lo scalino. */
-      const atk = Math.max(0.002, this._tc(z[34]));
+      const atk = this._tc(z[34]);
       /* KeyNumToVolEnvHold/Decay (39, 40): in centesimi di timecents per
          semitono sotto il Do centrale; per le percussioni variano il
          decadimento con la nota (tom più alti suonano più corti). */
@@ -1170,14 +1168,7 @@ const SF2 = (() => {
       for (const v of this._voices) {
         try {
           v.src.onended = null;
-          /* tagliare le voci di colpo è un click: breve fade (~30 ms) */
-          if (v.gain) {
-            try {
-              v.gain.gain.cancelScheduledValues(now);
-              v.gain.gain.setTargetAtTime(0, now, 0.008);
-            } catch (e) { /* noop */ }
-            v.src.stop(now + 0.06);
-          } else v.src.stop(now);
+          v.src.stop(now);
         } catch (e) { /* noop */ }
         for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
       }

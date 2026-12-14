@@ -255,17 +255,13 @@
       const tel = eMobile();
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
-        /* Guardia anti-clipping anche sul telefono: prima qui c'era un
-           compressore vero (soglia −3 dB, knee 8 → comprimeva già da −7 dBFS,
-           ratio 6, release 0,12 s) che «pompava» per tutto il brano e da
-           altoparlanti piccoli si sentiva come un disturbo. Ora il profilo
-           telefono ha solo un soffitto appena più basso (−1 dBFS) con
-           ginocchio strettissimo: sotto la soglia il segnale passa identico. */
-        S.limiter.threshold.value = tel ? -1 : -0.5;
-        S.limiter.knee.value = 1;
-        S.limiter.ratio.value = 20;
-        S.limiter.attack.value = 0.001;
-        S.limiter.release.value = tel ? 0.08 : 0.06;
+        /* sul telefono il diffusore è piccolo: si lascia più margine
+           (soglia −3 dBFS) così i fortissimo non storpiano il cono */
+        S.limiter.threshold.value = tel ? -3 : -0.5;
+        S.limiter.knee.value = tel ? 8 : 1;
+        S.limiter.ratio.value = tel ? 6 : 20;
+        S.limiter.attack.value = 0.003;
+        S.limiter.release.value = 0.12;
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
@@ -896,7 +892,7 @@
         } else {
           if (!word) {
             word = document.createElement('span');
-            /* parole alterne: servono ai versi «insieme» (giallo e verde) */
+            /* parole alterne: servono ai versi «insieme» (blu e rosa) */
             word.className = 'word' + ((wi % 2) ? ' alt' : '');
             wi++;
           }
@@ -904,7 +900,7 @@
           s.className = 'ch';
           s.textContent = ch;
           word.appendChild(s);
-          nodes.push({ el: s, t: c.t, w: word });
+          nodes.push({ el: s, t: c.t });
         }
       }
     }
@@ -949,15 +945,15 @@
     const slot = $('lyr-current');
     if (!cur) slot.innerHTML = '<span class="ph">•</span>';
     slot.dataset.team = cur && cur.team ? cur.team : '';
-    /* colori del duetto: A giallo, B verde; le righe «insieme» sono entrambi */
+    /* colori del duetto: A blu, B rosa; le righe «insieme» sono entrambi */
     const duetto = duettoAttivo();
     slot.classList.toggle('duetto-a', duetto && !!cur && cur.team === 'A');
     slot.classList.toggle('duetto-b', duetto && !!cur && cur.team === 'B');
     slot.classList.toggle('together', duetto && !!cur && rigaInsieme(idx, 0));
     /* la riga «insieme» è prima di tutto una riga bicolore: niente squadra */
     if (slot.classList.contains('together')) { slot.classList.remove('duetto-a', 'duetto-b'); }
-    /* la riga occupa tutta la larghezza disponibile */
-    requestAnimationFrame(fitCurrent);
+    FIT.last = 0;                       // nuovo verso: si riparte dalla misura
+    fitCurrentFont();
   }
 
   function duettoAttivo() {
@@ -972,7 +968,7 @@
   }
 
   /* Segna la riga corrente come cantata insieme (duetto): le parole
-     si colorano una parola alla volta alternando giallo e verde. */
+     alternano blu e rosa. */
   function toggleInsieme() {
     const lines = S.song && S.song.lines;
     if (!lines || !duettoAttivo()) { toast('Prima attiva il duetto.', 2200); return; }
@@ -996,20 +992,6 @@
     const nodes = slot._nodes;
     if (!nodes) return;
     let nowDone = false;
-    if (slot.classList.contains('together')) {
-      /* riga «insieme»: la PAROLA si colora tutta in un colpo (giallo o
-         verde a parole alterne) quando parte la sua prima sillaba — niente
-         sfumatura sillaba per sillaba dentro la parola */
-      const parolaOn = new Set();
-      for (const n of nodes) if (n.t <= et && n.w) parolaOn.add(n.w);
-      for (const n of nodes) {
-        const sung = n.w ? parolaOn.has(n.w) : (n.t <= et);
-        n.el.classList.toggle('sung', sung);
-        if (!sung && !nowDone) { n.el.classList.add('now'); nowDone = true; }
-        else n.el.classList.remove('now');
-      }
-      return;
-    }
     for (const n of nodes) {
       const sung = n.t <= et;
       n.el.classList.toggle('sung', sung);
@@ -1018,25 +1000,51 @@
     }
   }
 
-  /* La riga corrente occupa TUTTA la larghezza dello schermo: misuro la
-     riga a corpo 100 px (senza a capo) e scalo il corpo in proporzione,
-     con un tetto legato all'altezza così le righe corte diventano grandi
-     ma non escono dal palco. Ricalcolata a ogni riga e a ogni resize. */
-  function fitCurrent() {
-    const slot = $('lyr-current');
-    if (!slot || !slot._nodes || !slot._nodes.length) return;
-    /* la larghezza utile è quella dello slot stesso (width:100% del box
-       di testo): il contenitore ha un padding laterale che altrimenti
-       farebbe sbordare la riga oltre i bordi */
-    const avail = Math.max(80, slot.clientWidth * 0.98);
-    const BASE = 100;
-    slot.classList.add('fit');
-    slot.style.fontSize = BASE + 'px';
-    const w = slot.scrollWidth || 1;
-    let px = BASE * (avail / w);
-    const maxPx = Math.max(56, Math.round(window.innerHeight * 0.3));
-    px = Math.max(15, Math.min(px, maxPx));
-    slot.style.fontSize = px.toFixed(1) + 'px';
+  /* ---------------- testo a tutto schermo ----------------
+     Il verso corrente si ingrandisce fino a riempire il palco (larghezza e
+     righe disponibili), con un tetto per non diventare gigantesco; poi si
+     controlla che «riga corrente + precedente + successiva» stiano dentro lo
+     spazio: se no, si riduce tutto in proporzione. Così le parole coprono lo
+     schermo anche da telefono e la dimensione non «salta» da un verso
+     all'altro più di tanto (si tiene il valore precedente come base). */
+  const FIT = { base: 0, last: 0, raf: 0 };
+  function fitCurrentFont() {
+    const stage = $('lyrics-stage');
+    const box = stage && stage.querySelector('.lyrics');
+    const cur = $('lyr-current');
+    if (!box || !cur) return;
+    const slotP = $('lyr-prev'), slotN = $('lyr-next');
+    /* tetto: su schermi piccoli il verso non supera ~30% dell'altezza;
+       su schermi larghi può arrivare a ~1/4 della larghezza */
+    const MAX = Math.min(Math.max(24, box.clientWidth * 0.26), box.clientHeight * 0.30, 260);
+    const MIN = 16;
+    const fitAt = size => {
+      cur.style.fontSize = size.toFixed(1) + 'px';
+      cur.style.lineHeight = '1.04';
+      const rr = cur.getBoundingClientRect();
+      const nl = Math.max(1, Math.round(rr.height / Math.max(1, size * 1.04)));
+      /* tutto dentro il palco: verso corrente + precedente + successivo */
+      const br = box.getBoundingClientRect();
+      let ok = rr.top >= br.top + 6 && rr.bottom <= br.bottom - 6;
+      if (slotP) { const pr = slotP.getBoundingClientRect(); if (pr.height && pr.top < br.top + 4) ok = false; }
+      if (slotN) { const nr = slotN.getBoundingClientRect(); if (nr.height && nr.bottom > br.bottom - 4) ok = false; }
+      const cap = (box.clientHeight > box.clientWidth * 1.15) ? 4 : 3;   // in verticale una riga in più
+      return { ok: ok && nl <= cap, nl };
+    };
+    /* ricerca binaria: la dimensione più grande che sta in 3 righe dentro il palco */
+    let lo = MIN, hi = MAX, best = MIN;
+    for (let k = 0; k < 11; k++) {
+      const mid = (lo + hi) / 2;
+      if (fitAt(mid).ok) { best = mid; lo = mid; } else hi = mid;
+    }
+    const size = best;
+    FIT.last = size;
+    cur.style.fontSize = Math.max(MIN, size).toFixed(1) + 'px';
+    cur.style.lineHeight = '1.04';
+  }
+  function fitCurrentFontSoon() {
+    if (FIT.raf) cancelAnimationFrame(FIT.raf);
+    FIT.raf = requestAnimationFrame(() => { FIT.raf = 0; try { fitCurrentFont(); } catch (e) { /* noop */ } });
   }
 
   /* ---------------- visualizzatore ---------------- */
@@ -1054,7 +1062,6 @@
       if (rc.width !== w || rc.height !== h) { rc.width = w; rc.height = h; }
     }
     updateViz(true);
-    fitCurrent();
   }
 
   /* ---------------- palco live: visualizzatori, luci, faccia ---------------- */
@@ -3020,6 +3027,8 @@
     });
 
     window.addEventListener('resize', resizeViz);
+    window.addEventListener('resize', () => { FIT.last = 0; fitCurrentFontSoon(); });
+    window.addEventListener('orientationchange', () => { FIT.last = 0; setTimeout(fitCurrentFontSoon, 250); });
   }
 
   /* ---------------- avvio ---------------- */
@@ -3037,7 +3046,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v33', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v27', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
   }
@@ -3121,6 +3130,7 @@
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
+    fitCurrentFont, fitCurrentFontSoon,
     apriTemi, aggiornaApp, VERSIONE,
     /* telecomando TV */
     togglePlay, seekVideo, setKey, setRate, playerState,

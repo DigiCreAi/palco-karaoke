@@ -260,9 +260,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 /* il corpo del testo è un valore unico: così la riga «insieme» può essere
    solo un po' più grande senza rempicciolire il resto */
 .lyrics { --cur: clamp(2.2rem, 6.6vw, 7rem); --cur-t: clamp(2.5rem, 7.4vw, 7.8rem); }
-.lyr-slot.prev { font-size: clamp(1.1rem, 2.4vw, 1.9rem); color: rgba(241,245,249,.42); font-weight: 700; }
+.lyr-slot.prev { font-size: clamp(1.1rem, 2.4vw, 1.9rem); color: rgba(241,245,249,.42); font-weight: 800; }
 .lyr-slot.current { font-size: var(--cur); font-weight: 900; line-height: 1.06; letter-spacing: -.01em; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-.lyr-slot.next { font-size: clamp(1.2rem, 2.7vw, 2.1rem); color: rgba(241,245,249,.48); font-weight: 700; }
+.lyr-slot.next { font-size: clamp(1.2rem, 2.7vw, 2.1rem); color: rgba(241,245,249,.48); font-weight: 800; }
 .lyr-slot .ph { color: rgba(241,245,249,.28); font-size: 1.2rem; }
 .ch { color: var(--word-unsung, #fff); transition: color .08s linear; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
 .ch.sung { color: var(--stage-sung); text-shadow: 0 0 18px color-mix(in srgb, var(--stage-sung) 55%, transparent); }
@@ -1160,14 +1160,26 @@ body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 #lyr-current.duetto-a .ch.sung { color: var(--duetto-a); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 60%, transparent); }
 #lyr-current.duetto-b .ch { color: var(--word-unsung, #fff); }
 #lyr-current.duetto-b .ch.sung { color: var(--duetto-b); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 60%, transparent); }
-/* riga cantata INSIEME: bianca, poi le sillabe si colorano una alla volta;
-   quelle del primo cantante in giallo, quelle del secondo in verde */
-#lyr-current.together .ch { color: var(--word-unsung, #fff); }
-#lyr-current.together .ch.sung { color: var(--duetto-a); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 55%, transparent); }
-#lyr-current.together .word.alt .ch.sung { color: var(--duetto-b); text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 55%, transparent); }
+/* riga cantata INSIEME: la riga è una SFUMATURA unica giallo → verde (i due
+   cantanti si fondono, niente parole alternate). Le sillabe non ancora cantate
+   restano bianche; appena partono lasciano vedere la sfumatura sotto. */
+#lyr-current.together {
+  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-b) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+#lyr-current.together .ch {
+  color: var(--word-unsung, #fff);
+  -webkit-text-fill-color: var(--word-unsung, #fff);
+}
+#lyr-current.together .ch.sung {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 45%, transparent);
+}
 /* ritornelli cantati insieme: bold e più grande */
 #lyr-current.together { font-size: var(--cur-t); }
-#lyr-current.together .word .ch { font-weight: 800; }
+#lyr-current.together .word .ch { font-weight: 900; }
 #btn-insieme.on { background: linear-gradient(90deg, color-mix(in srgb, var(--duetto-a) 35%, transparent), color-mix(in srgb, var(--duetto-b) 35%, transparent)); color: #fff; border-color: transparent; }
 
 /* ---------- modalità gara ---------- */
@@ -1683,9 +1695,9 @@ body.player-mode { background: var(--stage-bg); }
 #screen-player .lyrics-stage { border: 1px solid var(--stage-line); }
 
 /* testo della canzone */
-#screen-player .lyr-slot.prev { color: var(--stage-prev); font-weight: 700; }
+#screen-player .lyr-slot.prev { color: var(--stage-prev); font-weight: 800; }
 #screen-player .lyr-slot.current { color: var(--stage-ch); font-weight: 900; }
-#screen-player .lyr-slot.next { color: var(--stage-next); font-weight: 700; }
+#screen-player .lyr-slot.next { color: var(--stage-next); font-weight: 800; }
 /* parole della canzone: BIANCHE finché non vengono cantate */
 #screen-player .ch { color: var(--word-unsung, #fff); }
 #screen-player .ch.sung {
@@ -1702,15 +1714,22 @@ body.player-mode { background: var(--stage-bg); }
   color: var(--duetto-b);
   text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 65%, transparent);
 }
-/* riga «insieme» sul palco: bianca, poi giallo (primo cantante) e verde (secondo) */
-#screen-player #lyr-current.together .ch { color: var(--word-unsung, #fff); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-#screen-player #lyr-current.together .ch.sung {
-  color: var(--duetto-a);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-a) 65%, transparent);
+/* riga «insieme» sul palco: sfumatura unica giallo → verde, bianca finché
+   non viene cantata */
+#screen-player #lyr-current.together {
+  background-image: linear-gradient(90deg, var(--duetto-a) 0%, var(--duetto-b) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
-#screen-player #lyr-current.together .word.alt .ch.sung {
-  color: var(--duetto-b);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 65%, transparent);
+#screen-player #lyr-current.together .ch {
+  color: var(--word-unsung, #fff);
+  -webkit-text-fill-color: var(--word-unsung, #fff);
+  text-shadow: 0 2px 18px rgba(0,0,0,.45);
+}
+#screen-player #lyr-current.together .ch.sung {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--duetto-b) 45%, transparent);
 }
 
 /* titolo di apertura, conto alla rovescia, feedback */
@@ -1794,11 +1813,9 @@ body.player-mode { background: var(--stage-bg); }
   html body #lyr-current.together .word .ch { font-weight: 900; }
 }
 
-/* ---------- v33: palco a tutta larghezza, bold vero, duetto netto ---------- */
-/* bold: un'unica regola forte che vale su ogni dispositivo e orientamento */
-html body #screen-player #lyr-current .word .ch,
-html body #lyr-current .word .ch { font-weight: 900; }
-/* riga «insieme»: la parola cambia colore di colpo, niente sfumatura */
-#lyr-current.together .ch { transition: none; }
-/* fit a larghezza: la riga sta su una sola riga e il corpo lo decide il JS */
-#lyr-current.fit { white-space: nowrap; overflow: visible; }
+/* --- schermi piccoli (anche telefono in orizzontale): parole sempre al massimo
+   del grassetto, righe vicine comprese --- */
+@media (max-width: 900px), (max-height: 560px) {
+  #lyr-current .word, #lyr-current .ch,
+  html body #screen-player #lyr-current.together .word .ch { font-weight: 900; }
+}
