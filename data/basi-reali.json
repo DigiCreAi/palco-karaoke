@@ -3,6 +3,17 @@
  "aggiornato": "2026-12-09",
  "basi": [
   {
+   "slug": "palco-cantiamo-insieme",
+   "t": "Cantiamo insieme",
+   "a": "Palco Originali",
+   "fonte": "generata da Palco (originale, uso libero)",
+   "file": "basi/palco-cantiamo-insieme.mid",
+   "ext": ".mid",
+   "durata": 86,
+   "righe": 8,
+   "note": 930
+  },
+  {
    "slug": "renato-zero-amico",
    "t": "Amico",
    "a": "Renato Zero",
