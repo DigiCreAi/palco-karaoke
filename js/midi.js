@@ -92,7 +92,9 @@ const MIDI = (() => {
             rawText.push({ tick, text: String(data || '') });
           }
         } else if (b === 0xF0 || b === 0xF7) {
-          pos += readVar();                    // sysex: salta
+          const sl = readVar();                // sysex: salta (due statement: pos += readVar() perde 1 byte!)
+          pos += sl;
+          if (pos < end && dv.getUint8(pos) === 0xF7) pos++;  // consuma F7 finale
         } else {
           status = b;
           const kind = b & 0xF0;
@@ -391,6 +393,11 @@ const MIDI = (() => {
        Strategia: taglia le note con durata implausibile (>20 s), prendi
        la fine «vera» della musica (98° percentile delle note sane) e
        tieni il testo solo fino a poco dopo quella fine. */
+    if (rawNotes.length) {
+      const maxNoteTick = rawNotes.reduce((m, n) => Math.max(m, n.t1), 0);
+      const secByNote = maxNoteTick / ppq * (tempoMap[0] ? tempoMap[0].usq : 500000) / 1e6;
+      if (secByNote > 30 && secByNote < duration) duration = secByNote;
+    }
     if (duration > 900) {
       for (const n of notes) {
         if (n.dur > 20) n.dur = 20;
