@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PALCO · Generatore codici Pro</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+  .box { max-width: 640px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 22px; }
+  h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  p { color: #94a3b8; }
+  input, button, select { font: inherit; border-radius: 10px; border: 1px solid #334155; padding: 10px 14px; background: #0f172a; color: #e2e8f0; }
+  button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+  button:hover { background: #1d4ed8; }
+  #lista { margin-top: 16px; font-family: ui-monospace, monospace; font-size: 1.05rem; line-height: 2; }
+  .cod { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 4px 10px; margin: 4px 6px 4px 0; display: inline-block; cursor: pointer; }
+  .cod:hover { border-color: #2563eb; }
+  .nascosto { display: none; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🎟️ Generatore codici Pro — PALCO</h1>
+  <p>Genera i codici da regalare o vendere. Ogni codice sblocca la versione Pro per sempre. Tocca un codice per copiarlo.</p>
+
+  <div id="accesso">
+    <p><b>Accesso</b> (password del proprietario):</p>
+    <div class="row">
+      <input id="pw" type="password" placeholder="Password">
+      <button onclick="entra()">Entra</button>
+    </div>
+  </div>
+
+  <div id="pannello" class="nascosto">
+    <div class="row">
+      <label>Quantità:
+        <select id="n">
+          <option>1</option><option>5</option><option selected>10</option><option>25</option><option>50</option>
+        </select>
+      </label>
+      <button onclick="genera()">Genera codici</button>
+      <button onclick="copiaTutti()" style="background:#334155;border-color:#334155">Copia tutti</button>
+    </div>
+    <div id="lista"></div>
+    <p style="margin-top:18px">I codici sono validi per sempre e offline. Chi ne usa uno sblocca Pro sul proprio dispositivo.</p>
+  </div>
+</div>
+
+<script>
+  const SEGRETO = 'palco-codici-2026-v1';
+  const PASSWORD = 'palco2026';   // cambiala qui se vuoi
+
+  async function sha(s) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function generaCodice() {
+    const rnd = crypto.getRandomValues(new Uint8Array(8));
+    const alf = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    const base = 'PALCO' + [...rnd].map(b => alf[b % 32]).join('');
+    const h = await sha(base + '|' + SEGRETO);
+    return base + h.slice(0, 4).toUpperCase();
+  }
+
+  function entra() {
+    if (document.getElementById('pw').value === PASSWORD) {
+      document.getElementById('accesso').classList.add('nascosto');
+      document.getElementById('pannello').classList.remove('nascosto');
+    } else {
+      alert('Password sbagliata');
+    }
+  }
+
+  let ultimi = [];
+  async function genera() {
+    const n = parseInt(document.getElementById('n').value, 10);
+    ultimi = [];
+    for (let i = 0; i < n; i++) ultimi.push(await generaCodice());
+    document.getElementById('lista').innerHTML =
+      ultimi.map(c => `<span class="cod" onclick="copia('${c}')">${c}</span>`).join('');
+  }
+  function copia(c) {
+    navigator.clipboard.writeText(c);
+    toast('Copiato: ' + c);
+  }
+  function copiaTutti() {
+    navigator.clipboard.writeText(ultimi.join('\n'));
+    toast('Copiati ' + ultimi.length + ' codici');
+  }
+  function toast(m) {
+    const d = document.createElement('div');
+    d.textContent = m;
+    d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2563eb;color:#fff;padding:10px 18px;border-radius:10px;z-index:9';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 2200);
+  }
+</script>
+</body>
+</html>
