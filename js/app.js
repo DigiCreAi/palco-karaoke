@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v51';
+  const VERSIONE = 'v52';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -780,6 +780,11 @@
     if (now - (S._lastUi || 0) >= 50) {
       S._lastUi = now;
       const t = S.player.currentTime();
+      /* fine brano: report della performance (una volta sola) */
+      if (S.song && S.song.duration && t >= S.song.duration - 0.2 && !S._reportFatto) {
+        S._reportFatto = true;
+        if (window.REPORT) window.REPORT.finisci(S.score);
+      }
       updateProgressUI(t);
       updateLyrics(t);
       updateVideoFrame();
@@ -1293,6 +1298,9 @@
     };
     if (S.song && S.song.pitch) S.score.perNote = S.song.pitch.map(() => ({ hit: 0, tot: 0 }));
     S.score.scoreA = 0; S.score.scoreB = 0; S.score.timeA = 0; S.score.timeB = 0;
+    /* report performance: ricomincia da capo */
+    S._reportFatto = false;
+    if (window.REPORT) window.REPORT.inizia();
     setCents(null);
     $('pw-target').textContent = '—';
     $('pw-yours').textContent = '—';
@@ -3198,7 +3206,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v51', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v52', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
     /* controllo versione remota: se il sito serve una versione più nuova di

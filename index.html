@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </header>
 
   <div class="hero">
-    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v51</span></b></div>
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v52</span></b></div>
     <h1>Canta come un professionista.</h1>
     <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
        tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
@@ -484,6 +484,33 @@ document.addEventListener("DOMContentLoaded",function(){
     <p class="hint">Codice stanza: <b id="invito-codice">—</b></p>
     <div class="modal-actions">
       <button id="btn-invito-chiudi" class="btn primary">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<div id="emoji-bar" hidden>
+  <button class="emoji-btn" data-e="😍">😍</button>
+  <button class="emoji-btn" data-e="🔥">🔥</button>
+  <button class="emoji-btn" data-e="👏">👏</button>
+  <button class="emoji-btn" data-e="⭐">⭐</button>
+  <span id="emoji-cont"></span>
+</div>
+
+<div id="modal-report" class="modal">
+  <div class="modal-card">
+    <h3>🎤 La tua performance</h3>
+    <div class="rep-griglia">
+      <div><span>Intonazione</span><b id="rep-inton">—</b></div>
+      <div><span>Note coperte</span><b id="rep-copertura">—</b></div>
+      <div><span>Combo max</span><b id="rep-combo">—</b></div>
+      <div><span>Emoji</span><b id="rep-emoji">—</b></div>
+    </div>
+    <div id="rep-stelle" style="font-size:2rem;color:#E8A33D;text-align:center;margin:10px 0"></div>
+    <p id="rep-frase" style="text-align:center;font-weight:700"></p>
+    <p class="hint" id="rep-msg" style="text-align:center"></p>
+    <div id="rep-voto-pubblico" style="text-align:center"></div>
+    <div class="row-flex" style="justify-content:center">
+      <button id="rep-chiudi" class="btn primary">Chiudi</button>
     </div>
   </div>
 </div>
@@ -940,7 +967,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="mn-serata" class="btn small">Serata / coda</button>
           <button id="mn-temi" class="btn small">Temi</button>
           <button id="mn-font" class="btn small">Carattere palco</button>
-          <button id="mn-agg" class="btn small">Aggiorna · v51</button>
+          <button id="mn-agg" class="btn small">Aggiorna · v52</button>
         </div>
       </div>
       <div class="panel-card">
@@ -1162,6 +1189,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/vendor/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/licenza.js"></script>
+<script src="js/report.js"></script>
 <script src="js/gara.js"></script>
 <script src="js/online.js"></script>
 <script src="js/tv.js"></script>
