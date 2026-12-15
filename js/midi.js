@@ -396,12 +396,23 @@ const MIDI = (() => {
         if (n.dur > 20) n.dur = 20;
         if (n.t < 0) n.t = 0;
       }
-      const fini = notes.map(n => n.t + n.dur).filter(x => x < 3600).sort((a, b) => a - b);
-      const p98 = fini.length ? fini[Math.floor(fini.length * 0.98)] : 0;
-      const fineTesto = lyricsPulite.length ? lyricsPulite[lyricsPulite.length - 1].t + 3 : 0;
-      let fine = p98;
-      /* il testo conta solo se non e' lui stesso fuori scala */
-      if (fineTesto > 30 && fineTesto < 3600) fine = Math.max(fine, Math.min(fineTesto, p98 * 1.3 + 10));
+      /* v55 — la musica vera finisce dove comincia il «gran silenzio»:
+         un gap di oltre 20 s tra una nota e la successiva significa che
+         quel che resta sono eventi sparsi/sporchi, non la canzone. */
+      notes.sort((a, b) => a.t - b.t);
+      let fineNote = 0;
+      for (let i = 0; i < notes.length; i++) {
+        if (i > 0 && notes[i].t - notes[i - 1].t > 20) break;
+        fineNote = Math.max(fineNote, notes[i].t + notes[i].dur);
+      }
+      /* stesso criterio per il testo */
+      let fineTesto = 0;
+      for (let i = 0; i < lyricsPulite.length; i++) {
+        if (i > 0 && lyricsPulite[i].t - lyricsPulite[i - 1].t > 20) break;
+        fineTesto = Math.max(fineTesto, lyricsPulite[i].t);
+      }
+      let fine = fineNote;
+      if (fineTesto > 30) fine = Math.max(fine, Math.min(fineTesto + 3, fineNote * 1.2 + 10));
       if (fine > 30) {
         duration = fine;
         for (const n of notes) {
