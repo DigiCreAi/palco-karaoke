@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </header>
 
   <div class="hero">
-    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v45</span></b></div>
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v46</span></b></div>
     <h1>Canta come un professionista.</h1>
     <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
        tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
@@ -488,6 +488,21 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 </div>
 
+<div id="modal-licenza" class="modal">
+  <div class="modal-card">
+    <h3>Passa a Pro</h3>
+    <p class="hint" id="lic-funzione">Questa è una funzione Pro.</p>
+    <p class="hint">Con <b>Pro</b> sblocchi tutti i temi, il duetto, le sfide, il presentatore e molto altro. Ora hai la prova gratuita di 7 giorni; poi puoi acquistare il codice dal sito e incollarlo qui sotto.</p>
+    <div class="row-flex wrap">
+      <input id="lic-codice2" class="text-input" placeholder="Codice Pro (PALCO-…)" style="max-width:220px">
+      <button id="lic-attiva2" class="btn small primary">Attiva Pro</button>
+    </div>
+    <p class="hint" id="lic-msg2"></p>
+    <div class="row-flex">
+      <button class="btn primary" onclick="document.getElementById('modal-licenza').classList.remove('show')">Va bene</button>
+    </div>
+  </div>
+</div>
 <div id="modal-cast" class="modal">
   <div class="modal-card">
     <h2>Chromecast / TV</h2>
@@ -925,8 +940,23 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="mn-serata" class="btn small">Serata / coda</button>
           <button id="mn-temi" class="btn small">Temi</button>
           <button id="mn-font" class="btn small">Carattere palco</button>
-          <button id="mn-agg" class="btn small">Aggiorna · v45</button>
+          <button id="mn-agg" class="btn small">Aggiorna · v46</button>
         </div>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">Account e Pro</div>
+        <p class="hint" id="lic-stato">—</p>
+        <p class="hint" id="lic-email">Nessun account (facoltativo)</p>
+        <div class="row-flex wrap">
+          <input id="lic-codice" class="text-input" placeholder="Codice Pro (PALCO-…)" style="max-width:220px">
+          <button id="lic-attiva" class="btn small primary">Attiva Pro</button>
+        </div>
+        <div class="row-flex wrap">
+          <input id="lic-email-in" class="text-input" placeholder="La tua email (facoltativa)" style="max-width:220px">
+          <button id="lic-login" class="btn small">Accedi</button>
+          <button id="lic-esci" class="btn small ghost">Esci</button>
+        </div>
+        <p class="hint" id="lic-msg">L'account serve solo per tenere in memoria sfide, canzoni e performance.</p>
       </div>
     </div>
   </div>
@@ -1131,6 +1161,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/qr.js"></script>
 <script src="js/vendor/supabase.js"></script>
 <script src="js/config.js"></script>
+<script src="js/licenza.js"></script>
 <script src="js/gara.js"></script>
 <script src="js/online.js"></script>
 <script src="js/tv.js"></script>

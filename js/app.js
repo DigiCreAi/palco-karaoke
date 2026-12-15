@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v45';
+  const VERSIONE = 'v46';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2664,6 +2664,11 @@
   }
   function setTema(nome) {
     if (!TEMI[nome]) nome = 'light';
+    /* Free: solo il tema base. Gli altri temi sono Pro. */
+    if (nome !== 'light' && window.PALCO_LICENZA && !window.PALCO_LICENZA.stato().pro) {
+      window.PALCO_LICENZA.richiediPro('Tema ' + nome);
+      return;
+    }
     document.documentElement.setAttribute('data-theme', nome);
     try { localStorage.setItem('palco-theme', nome); } catch (e) {}
     aggiornaIconaTema();
@@ -3193,7 +3198,7 @@
            nuovo invece di riutilizzare quello in cache (utile da smartphone) */
         /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
            non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v45', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
+        try { navigator.serviceWorker.register('sw.js?v=palco-v46', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
       });
     }
     /* controllo versione remota: se il sito serve una versione più nuova di
