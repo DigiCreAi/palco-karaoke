@@ -1941,3 +1941,9 @@ html, body { overflow-x: hidden; }
 .text-input { max-width: 100%; box-sizing: border-box; min-width: 0; }
 .row-flex > * { min-width: 0; }
 .panel-card { overflow-x: hidden; }
+
+/* v49 — il pannello del menu' non deve mai scorrere in orizzontale */
+.menu-panel { overflow-x: hidden; }
+.menu-panel * { max-width: 100%; }
+.menu-panel .row-flex { flex-wrap: wrap; }
+.menu-panel input, .menu-panel .text-input { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
