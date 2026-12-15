@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </header>
 
   <div class="hero">
-    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v52</span></b></div>
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v53</span></b></div>
     <h1>Canta come un professionista.</h1>
     <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
        tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
@@ -967,7 +967,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="mn-serata" class="btn small">Serata / coda</button>
           <button id="mn-temi" class="btn small">Temi</button>
           <button id="mn-font" class="btn small">Carattere palco</button>
-          <button id="mn-agg" class="btn small">Aggiorna · v52</button>
+          <button id="mn-agg" class="btn small">Aggiorna · v53</button>
         </div>
       </div>
       <div class="panel-card">
@@ -984,6 +984,27 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="lic-esci" class="btn small ghost">Esci</button>
         </div>
         <p class="hint" id="lic-msg">L'account serve solo per tenere in memoria sfide, canzoni e performance.</p>
+      </div>
+      <div class="panel-card">
+        <div class="pw-title">Presentatore</div>
+        <p class="hint" id="pres-stato">Presentatore spento</p>
+        <div class="row-flex wrap">
+          <button id="pres-toggle" class="btn small primary">Accendi il presentatore</button>
+          <button id="pres-prova" class="btn small">Prova la voce</button>
+        </div>
+        <label class="slider-label">Voce</label>
+        <select id="pres-voce" class="text-input">
+          <option value="auto">Automatica (la migliore disponibile)</option>
+          <option value="donna">Femminile</option>
+          <option value="uomo">Maschile</option>
+        </select>
+        <label class="slider-label">Quanto parla</label>
+        <select id="pres-livello" class="text-input">
+          <option value="poco">Poco (solo complimenti finali)</option>
+          <option value="medio" selected>Medio (presenta e commenta)</option>
+          <option value="tanto">Tanto (anche i tempi morti)</option>
+        </select>
+        <p class="hint">Presenta i cantanti, commenta i punteggi e riempie le pause: ogni volta con frasi diverse, come un presentatore vero.</p>
       </div>
     </div>
   </div>
@@ -1190,6 +1211,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/config.js"></script>
 <script src="js/licenza.js"></script>
 <script src="js/report.js"></script>
+<script src="js/presentatore.js"></script>
 <script src="js/gara.js"></script>
 <script src="js/online.js"></script>
 <script src="js/tv.js"></script>

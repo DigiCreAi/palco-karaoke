@@ -98,6 +98,11 @@
     }
     $('rep-msg').textContent = 'Vota anche tu la performance:';
     m.classList.add('show');
+    /* il presentatore commenta la performance */
+    if (window.PRESENTATORE) {
+      const nome = (window.PALCO && PALCO.playerState && PALCO.playerState().titolo) || 'il nostro campione';
+      window.PRESENTATORE.commenta({ nome, punti: inton, n: stelle });
+    }
 
     /* salva la performance (localStorage + account se presente) */
     try {
