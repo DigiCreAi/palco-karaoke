@@ -386,17 +386,29 @@ const MIDI = (() => {
     if (notes.length) duration = Math.max(...notes.map(n => n.t + n.dur));
     if (lyricsPulite.length) duration = Math.max(duration, lyricsPulite[lyricsPulite.length - 1].t + 2);
 
-    /* alcuni MIDI hanno note senza note-off: durata gigantesca.
-       In quel caso ci fidiamo della fine dell'ultima riga di testo. */
+    /* v54 — alcuni MIDI hanno note senza note-off, eventi sporchi o
+       testo con tempi assurdi: la durata risultante e' gigantesca (ore).
+       Strategia: taglia le note con durata implausibile (>20 s), prendi
+       la fine «vera» della musica (98° percentile delle note sane) e
+       tieni il testo solo fino a poco dopo quella fine. */
     if (duration > 900) {
-      const fine = lyricsPulite.length ? lyricsPulite[lyricsPulite.length - 1].t + 3 : 0;
+      for (const n of notes) {
+        if (n.dur > 20) n.dur = 20;
+        if (n.t < 0) n.t = 0;
+      }
+      const fini = notes.map(n => n.t + n.dur).filter(x => x < 3600).sort((a, b) => a - b);
+      const p98 = fini.length ? fini[Math.floor(fini.length * 0.98)] : 0;
+      const fineTesto = lyricsPulite.length ? lyricsPulite[lyricsPulite.length - 1].t + 3 : 0;
+      let fine = p98;
+      /* il testo conta solo se non e' lui stesso fuori scala */
+      if (fineTesto > 30 && fineTesto < 3600) fine = Math.max(fine, Math.min(fineTesto, p98 * 1.3 + 10));
       if (fine > 30) {
         duration = fine;
         for (const n of notes) {
           if (n.t > duration) n.t = Math.max(0, duration - 0.1);
-          if (n.dur > 2.5) n.dur = 2.5;
-          if (n.t < 0) n.t = 0;
+          if (n.t + n.dur > duration) n.dur = Math.max(0.1, duration - n.t);
         }
+        while (lyricsPulite.length && lyricsPulite[lyricsPulite.length - 1].t > duration + 2) lyricsPulite.pop();
       }
     }
 
