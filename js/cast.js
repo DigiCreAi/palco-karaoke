@@ -75,13 +75,19 @@
       TX('Chromecast collegato, ma il ricevitore non è quello di PALCO.', 3400);
     }
   }
+  function inAppInstallata() {
+    try { return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+    catch (e) { return false; }
+  }
   function aggiornaModale() {
     const st = $('cast-stato');
     const prova = $('btn-cast-prova');
     const id = appId();
     if (prova) prova.hidden = !id;
     if (!st) return;
-    if (!id) {
+    if (inAppInstallata()) {
+      st.textContent = '⚠️ Sei nell’«app» installata da Chrome: qui il Chromecast non può vedere i dispositivi (limitazione di Android). Apri il palco in Chrome, il browser, e riprova da lì. Intanto funziona il telecomando via codice.';
+    } else if (!id) {
       st.textContent = 'Per trasmettere direttamente serve una tantum registrare il ricevitore PALCO (gratis). Intanto: copia il link della TV e aprilo sul browser della TV.';
     } else if (session) {
       st.textContent = 'Connesso al Chromecast: la pagina della TV si sta aprendo.';
@@ -124,6 +130,12 @@
   function chiudiModale() { const m = $('modal-cast'); if (m) m.classList.remove('show'); }
 
   async function azione() {
+    /* nell'app installata (PWA) il Cast SDK non vede i dispositivi: avviso */
+    if (inAppInstallata()) {
+      apriModale();
+      TX('Chromecast non disponibile nell’app installata: apri il palco in Chrome.', 3600);
+      return;
+    }
     /* 1) Cast SDK con l'App ID registrato: il ricevitore PALCO (cast.html)
           carica la pagina sulla TV. È la via che funziona sui Chromecast:
           la Presentation API da sola non apre pagine su un Chromecast. */
