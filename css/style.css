@@ -1150,8 +1150,11 @@ body.fs .fs-exit { display: inline-flex; }
 body.fs #tabbar,
 body.fs #screen-player > .topbar,
 body.fs #screen-player > .player-bar,
+body.fs #emoji-bar,
 body.fs #screen-player > .player-main > #side-panel,
 body.fs #sheet { display: none !important; }
+body.tv-mode #emoji-bar,
+body.in-fullscreen #emoji-bar { display: none !important; }
 body.fs #screen-player > .player-main { height: 100%; }
 body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 

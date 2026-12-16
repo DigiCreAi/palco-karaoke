@@ -127,6 +127,12 @@
     if (chiudi) chiudi.addEventListener('click', () => $('modal-report').classList.remove('show'));
   }
 
+  /* la barra emoji si nasconde a schermo intero (le votazioni arrivano
+     dagli altri dispositivi, non da chi trasmette la canzone) */
+  document.addEventListener('fullscreenchange', () => {
+    document.body.classList.toggle('in-fullscreen', !!document.fullscreenElement);
+  });
+
   window.REPORT = { inizia, ferma, finisci, manda };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
