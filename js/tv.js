@@ -21,6 +21,36 @@
   }
   function invia(d) { try { if (bus) bus.postMessage(d); } catch (e) { /* noop */ } }
 
+  /* ---- canale internet (Supabase): telecomando tra dispositivi ---- */
+  const CFG = window.PALCO_SUPABASE || null;
+  let can = null, tvCode = null;
+  function codiceTV() {
+    if (tvCode) return tvCode;
+    try {
+      tvCode = sessionStorage.getItem('palco-tv-code');
+      if (!tvCode) {
+        tvCode = String(Math.floor(1000 + Math.random() * 9000));
+        sessionStorage.setItem('palco-tv-code', tvCode);
+      }
+    } catch (e) { tvCode = String(Math.floor(1000 + Math.random() * 9000)); }
+    return tvCode;
+  }
+  function apriCanale(onCmd, onHello, onStato) {
+    if (can || !CFG || !window.supabase || !window.supabase.createClient) return null;
+    try {
+      const sb = window.supabase.createClient(CFG.url, CFG.key);
+      can = sb.channel('palco-tv-' + codiceTV(), { config: { broadcast: { self: false } } });
+      if (onCmd) can.on('broadcast', { event: 'cmd' }, e => { if (e && e.payload) onCmd(e.payload.c); });
+      if (onHello) can.on('broadcast', { event: 'hello' }, () => onHello());
+      if (onStato) can.on('broadcast', { event: 'stato' }, e => { if (e && e.payload) onStato(e.payload.s); });
+      can.subscribe();
+      return can;
+    } catch (e) { can = null; return null; }
+  }
+  function inviaCan(ev, payload) {
+    if (can) { try { can.send({ type: 'broadcast', event: ev, payload: payload || {} }); } catch (e) { /* noop */ } }
+  }
+
   function statoTV() {
     const P = window.PALCO;
     if (!P || !P.playerState) return null;
@@ -46,7 +76,14 @@
       else if (d.tipo === 'hello') invia({ tipo: 'stato', s: statoTV() });
     };
     /* annuncio periodico: il telecomando sa che la TV c'è */
-    setInterval(() => invia({ tipo: 'stato', s: statoTV() }), 1500);
+    setInterval(() => { invia({ tipo: 'stato', s: statoTV() }); inviaCan('stato', { s: statoTV() }); }, 1500);
+    /* telecomando via internet: codice a schermo + comandi dal canale */
+    if (apriCanale(c => esegui(c), () => inviaCan('stato', { s: statoTV() }), null)) {
+      const badge = document.createElement('div');
+      badge.textContent = 'Telecomando · codice ' + codiceTV();
+      badge.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:99;font:600 13px/1.2 system-ui,sans-serif;color:#cbd5e1;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:8px 12px;letter-spacing:.4px;';
+      document.body.appendChild(badge);
+    }
     /* la TV entra davvero a tutto schermo quando possible */
     const fs = () => {
       if (document.fullscreenElement) return;
@@ -110,40 +147,57 @@
   }
 
   /* ================= TELECOMANDO ================= */
+  function aggiornaStato(s) {
+    const t = $('tr-titolo');
+    if (t) t.textContent = s && s.title ? (s.title + (s.artist ? ' · ' + s.artist : '')) : 'In attesa della TV…';
+    const st = $('tr-stato');
+    if (st) {
+      st.textContent = s
+        ? (s.playing ? ' ' : '❚❚ ') + Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0') +
+          (s.dur ? ' / ' + Math.floor(s.dur / 60) + ':' + String(Math.floor(s.dur % 60)).padStart(2, '0') : '') +
+          '  · tono ' + (s.key > 0 ? '+' : '') + s.key + ' · tempo ' + Math.round(s.rate * 100) + '%'
+        : '—';
+    }
+  }
   function modalitaCtrl() {
     document.body.classList.add('ctrl-mode');
     connetti();
     const rem = $('tv-remote');
-    if (rem) rem.hidden = false;
+    if (rem) {
+      rem.hidden = false;
+      const riga = document.createElement('div');
+      riga.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:10px;';
+      riga.innerHTML = '<input id="tr-codice" placeholder="Codice TV" inputmode="numeric" maxlength="4" style="flex:0 0 110px;padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.06);color:inherit;font:600 16px system-ui;text-align:center;letter-spacing:3px;"><button class="tr-btn" id="tr-connetti" style="flex:1;">Collegati alla TV</button>';
+      rem.insertBefore(riga, rem.firstChild);
+      $('tr-connetti').addEventListener('click', () => {
+        const v = ($('tr-codice').value || '').trim();
+        if (!/^\d{4}$/.test(v)) { const t = $('tr-titolo'); if (t) t.textContent = 'Codice non valido: 4 cifre.'; return; }
+        tvCode = v;
+        apriCanale(null, () => inviaCan('hello'), aggiornaStato);
+        inviaCan('hello');
+        const t = $('tr-titolo');
+        if (t) t.textContent = 'In cerca della TV (codice ' + v + ')…';
+      });
+    }
     if (bus) bus.onmessage = ev => {
       const d = ev.data;
       if (!d || d.tipo !== 'stato') return;
-      const s = d.s;
-      const t = $('tr-titolo');
-      if (t) t.textContent = s && s.title ? (s.title + (s.artist ? ' · ' + s.artist : '')) : 'In attesa della TV…';
-      const st = $('tr-stato');
-      if (st) {
-        st.textContent = s
-          ? (s.playing ? ' ' : '❚❚ ') + Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0') +
-            (s.dur ? ' / ' + Math.floor(s.dur / 60) + ':' + String(Math.floor(s.dur % 60)).padStart(2, '0') : '') +
-            '  · tono ' + (s.key > 0 ? '+' : '') + s.key + ' · tempo ' + Math.round(s.rate * 100) + '%'
-          : '—';
-      }
+      aggiornaStato(d.s);
     };
-    document.querySelectorAll('#tv-remote .tr-btn').forEach(b => {
+    document.querySelectorAll('#tv-remote .tr-btn[data-c]').forEach(b => {
       b.addEventListener('click', () => {
         const c = b.dataset.c;
         if (c === 'ui') {
-          const full = document.body.classList.contains('fs') || true;
-          invia({ tipo: 'comando', c: 'ui' });
+          invia({ tipo: 'comando', c: 'ui' }); inviaCan('cmd', { c: 'ui' });
           return;
         }
         invia({ tipo: 'comando', c: c });
+        inviaCan('cmd', { c: c });
       });
     });
     /* richiede subito lo stato */
     invia({ tipo: 'hello' });
-    setInterval(() => invia({ tipo: 'hello' }), 2500);
+    setInterval(() => { invia({ tipo: 'hello' }); inviaCan('hello'); }, 2500);
     setTimeout(() => {
       const t = $('tr-titolo');
       if (t && t.textContent === 'In attesa della TV…') {
