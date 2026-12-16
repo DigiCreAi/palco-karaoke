@@ -96,6 +96,10 @@
      e questa connessione porta i comandi del telecomando. */
   let conn = null;
   function invia(msg) {
+    /* 1) sessione Cast (receiver PALCO) — 2) connessione Presentation */
+    if (session) {
+      try { session.sendMessage(NS, msg); return; } catch (e) { /* noop */ }
+    }
     if (conn && conn.state === 'connected') {
       try { conn.send(JSON.stringify(msg)); } catch (e) { /* noop */ }
     }
@@ -120,21 +124,24 @@
   function chiudiModale() { const m = $('modal-cast'); if (m) m.classList.remove('show'); }
 
   async function azione() {
-    /* 1) via piu semplice: selettore Cast di Chrome */
-    if (await avviaPresentation()) return;
-    /* 2) Cast SDK con l'App ID registrato */
+    /* 1) Cast SDK con l'App ID registrato: il ricevitore PALCO (cast.html)
+          carica la pagina sulla TV. È la via che funziona sui Chromecast:
+          la Presentation API da sola non apre pagine su un Chromecast. */
     const ok = await caricaSDK();
-    if (!ok || !window.cast || !window.cast.framework) {
+    if (ok && window.cast && window.cast.framework && inizializza()) {
       apriModale();
-      TX('Chromecast funziona solo in Chrome.', 2800);
-      return;
+      if (!appId()) { TX('Manca l’App ID del ricevitore: uso il link della TV.', 3000); }
+      else if (session) { collegato(); return; }
+      else {
+        try { await ctx.requestSession(); return; }
+        catch (e) { TX('Nessun Chromecast scelto.', 2400); return; }
+      }
     }
-    if (!inizializza()) { apriModale(); TX('Chromecast non disponibile qui.', 2800); return; }
+    /* 2) fallback: selettore «Trasmetti» di Chrome (Presentation API) */
+    if (await avviaPresentation()) return;
+    /* 3) link manuale della TV */
     apriModale();
-    if (!appId()) return;                       // senza App ID resta il link della TV
-    if (session) { collegato(); return; }
-    try { await ctx.requestSession(); }
-    catch (e) { TX('Nessun Chromecast scelto.', 2400); }
+    TX('Chromecast disponibile solo in Chrome (o usa il link della TV).', 3200);
   }
 
   function bind() {
@@ -166,25 +173,33 @@
   }
 
   /* ---- modalita TV: la pagina ?tv=1 riceve i comandi dal telefono ---- */
-  if (/[?&]tv=1/.test(location.search) && navigator.presentation && navigator.presentation.receiver) {
-    try {
-      navigator.presentation.receiver.connectionList.then(function (list) {
-        list.connections.forEach(function (c) { c.onmessage = onMsgTV; });
-        list.onconnectionavailable = function (e) { e.connection.onmessage = onMsgTV; };
-      });
-    } catch (e) { /* noop */ }
-  }
   function onMsgTV(e) {
     let m = {};
-    try { m = JSON.parse(e.data); } catch (err) { return; }
+    try { m = typeof e.data === 'string' ? JSON.parse(e.data) : (e.data || {}); } catch (err) { return; }
+    if (!m || !m.tipo) return;
     const P = window.PALCO;
     if (!P) return;
-    if (m.tipo === 'toggle') P.togglePlay();
-    else if (m.tipo === 'stop') { try { P.togglePlay(); } catch (err) {} }
+    if (m.tipo === 'ciao') { /* saluto iniziale */ }
+    else if (m.tipo === 'toggle') P.togglePlay();
+    else if (m.tipo === 'stop') { try { if (P.stop) P.stop(); else P.togglePlay(); } catch (err) {} }
+    else if (m.tipo === 'ripeti') { try { if (P.repRepeat) P.repRepeat(); } catch (err) {} }
     else if (m.tipo === 'key' && typeof m.val === 'number') P.setKey(m.val);
     else if (m.tipo === 'rate' && typeof m.val === 'number') P.setRate(m.val);
     else if (m.tipo === 'seek' && typeof m.val === 'number') P.seekVideo(m.val);
     else if (m.tipo === 'tema' && m.val) P.setTema(m.val);
+  }
+  if (/[?&]tv=1/.test(location.search)) {
+    /* comandi dal ricevitore Cast (ponte iframe → pagina) */
+    window.addEventListener('message', onMsgTV);
+    /* comandi via Presentation API (link diretto della TV) */
+    if (navigator.presentation && navigator.presentation.receiver) {
+      try {
+        navigator.presentation.receiver.connectionList.then(function (list) {
+          list.connections.forEach(function (c) { c.onmessage = onMsgTV; });
+          list.onconnectionavailable = function (e) { e.connection.onmessage = onMsgTV; };
+        });
+      } catch (e) { /* noop */ }
+    }
   }
   window.PALCO_CAST = { azione, urlTV, urlRicevitore, invia, get connesso() { return !!(conn && conn.state === 'connected'); } };
 

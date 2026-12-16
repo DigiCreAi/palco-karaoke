@@ -24,12 +24,16 @@
   var NS = 'urn:x-cast:it.digicrei.palco';
   var ctx = cast.framework.CastReceiverContext.getInstance();
   ctx.addCustomMessageListener(NS, function (e) {
-    var url = e && e.data && e.data.url;
+    var d = e && e.data || {};
     var f = document.getElementById('tv');
-    if (url && f) {
-      f.src = url;
+    if (d.url && f) {
+      f.src = d.url;
       var m = document.getElementById('msg');
       if (m) m.style.display = 'none';
+    }
+    /* ponte comandi: telefono → pagina nell'iframe */
+    if (d.tipo && f && f.contentWindow) {
+      try { f.contentWindow.postMessage(d, '*'); } catch (err) { /* noop */ }
     }
   });
   try { ctx.start({ disableIdleTimeout: true }); } catch (err) { ctx.start(); }
