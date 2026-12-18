@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grazie! — Il tuo codice Pro · Effetto palco</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #0b1020; --card: rgba(255,255,255,.055);
+    --ink: #F1F5F9; --dim: #9fb3c8; --line: rgba(148,163,184,.22);
+    --acc1: #6366f1; --acc2: #8b5cf6; --gold: #fbbf24; --ok: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 550px at 75% -10%, rgba(52,211,153,.16), transparent 55%),
+                radial-gradient(900px 500px at 12% 25%, rgba(99,102,241,.2), transparent 55%),
+                var(--bg);
+    color: var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: min(760px, 92vw); margin: 0 auto; padding: 40px 0 60px; }
+  .logo { font-weight: 800; font-size: 20px; margin-bottom: 34px; }
+  .logo b { background: linear-gradient(90deg, var(--acc1), var(--acc2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .check { width: 74px; height: 74px; border-radius: 50%; background: rgba(52,211,153,.14);
+    border: 1.5px solid rgba(52,211,153,.5); display: flex; align-items: center; justify-content: center;
+    font-size: 36px; margin: 0 auto 22px; }
+  h1 { text-align: center; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.4px; margin-bottom: 12px; }
+  .sub { text-align: center; color: var(--dim); max-width: 52ch; margin: 0 auto 34px; }
+
+  .codice-box { background: linear-gradient(160deg, rgba(52,211,153,.12), rgba(99,102,241,.1));
+    border: 1px solid rgba(52,211,153,.4); border-radius: 20px; padding: 28px; text-align: center; margin-bottom: 18px; }
+  .codice-box .etichetta { font-size: 13px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--dim); margin-bottom: 12px; }
+  .codice { font: 800 clamp(21px, 4.6vw, 32px)/1.3 ui-monospace, "SF Mono", Consolas, monospace;
+    letter-spacing: 2.5px; color: var(--gold); word-break: break-all; user-select: all; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-size: 16px; font-weight: 700;
+    padding: 13px 24px; border-radius: 13px; text-decoration: none; cursor: pointer; border: 0; margin-top: 18px; }
+  .btn.primary { background: linear-gradient(135deg, var(--acc1), var(--acc2)); color: #fff;
+    box-shadow: 0 10px 26px rgba(99,102,241,.38); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { border-color: var(--acc2); }
+  .avviso { font-size: 13.5px; color: var(--dim); margin-top: 14px; }
+
+  .steps { margin: 34px 0 10px; }
+  .step { display: flex; gap: 15px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 15px; padding: 17px 19px; margin-bottom: 11px; }
+  .step .n { flex: 0 0 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--acc1), var(--acc2));
+    color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .step h3 { font-size: 16px; margin-bottom: 3px; }
+  .step p { color: var(--dim); font-size: 14.5px; }
+
+  .box-info { background: var(--card); border: 1px solid var(--line); border-radius: 15px;
+    padding: 18px 20px; margin-top: 22px; font-size: 14.5px; color: var(--dim); }
+  .box-info b { color: var(--ink); }
+
+  footer { border-top: 1px solid var(--line); margin-top: 40px; padding-top: 22px;
+    color: var(--dim); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+  footer a { color: var(--dim); text-decoration: none; margin-right: 12px; }
+  footer a:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">🎤 <b>Effetto palco</b></div>
+
+  <div class="check">✓</div>
+  <h1>Grazie, il palco è tuo!</h1>
+  <p class="sub">Il pagamento è andato a buon fine. Ecco il tuo codice Pro personale: conservalo, è la tua licenza per sempre.</p>
+
+  <div class="codice-box">
+    <div class="etichetta">Il tuo codice Pro</div>
+    <div class="codice" id="codice">—</div>
+    <button class="btn primary" id="btn-copia">📋 Copia il codice</button>
+    <div class="avviso" id="stato-copia"></div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="n">1</div>
+      <div><h3>Apri il palco</h3><p>Vai su <b>Effetto palco</b> dal tuo dispositivo preferito (funziona su telefono, computer e TV).</p></div></div>
+    <div class="step"><div class="n">2</div>
+      <div><h3>Entra nella sezione Licenza</h3><p>Nel menu trovi «Licenza / Pro»: premi <b>Attiva Pro</b>.</p></div></div>
+    <div class="step"><div class="n">3</div>
+      <div><h3>Incolla il codice e canta</h3><p>Incolla il codice qui sopra: la Pro è attiva per sempre. Tutto sbloccato! 🎉</p></div></div>
+  </div>
+
+  <div class="box-info">
+    <b>Conserva questa pagina o fai uno screenshot del codice.</b>
+    Se perdi il codice, la ricevuta del pagamento ti riporta qui: il codice è sempre lo stesso per il tuo acquisto.
+    Serve aiuto? <a id="link-assistenza" href="#" style="color:#a5b4fc">Scrivici</a>.
+  </div>
+
+  <div style="text-align:center; margin-top:30px">
+    <a class="btn primary" href="index.html">Vai al palco →</a>
+    <a class="btn ghost" href="acquista.html" style="margin-left:8px">Torna alla pagina acquisti</a>
+  </div>
+
+  <footer>
+    <div>© 2026 Effetto palco</div>
+    <div><a href="index.html">Il palco</a> · <a href="acquista.html">Acquista</a></div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var alf = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  var SEGRETO = 'palco-codici-2026-v1';
+
+  async function shaHex(s) {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  /* Codice deterministico: stesso pagamento (session_id) → stesso codice.
+     Stesso algoritmo di validazione del palco (checksum offline). */
+  async function generaDaSid(sid) {
+    var h = await shaHex('palco-sid|' + sid);
+    var base = 'PALCO';
+    for (var i = 0; i < 8; i++) base += alf[parseInt(h.slice(i * 2, i * 2 + 2), 16) % 32];
+    var check = (await shaHex(base + '|' + SEGRETO)).slice(0, 4).toUpperCase();
+    return base.slice(0, 5) + '-' + base.slice(5) + '-' + check;
+  }
+
+  var q = new URLSearchParams(location.search);
+  var sid = q.get('sid') || q.get('session_id') || '';
+
+  function mostra(errore, codice) {
+    var el = document.getElementById('codice');
+    if (el) el.textContent = codice || '—';
+    var box = document.querySelector('.codice-box .etichetta');
+    if (errore && box) box.textContent = 'Codice non disponibile';
+  }
+
+  if (sid) {
+    generaDaSid(sid).then(function (c) {
+      mostra(false, c);
+      var btn = document.getElementById('btn-copia');
+      if (btn) btn.addEventListener('click', function () {
+        var testo = c.replace(/-/g, '');
+        var fine = function () {
+          var s = document.getElementById('stato-copia');
+          if (s) { s.textContent = 'Copiato! Incollalo nel palco → Licenza → Attiva Pro.'; s.style.color = '#34d399'; }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(testo).then(fine, fine);
+        else fine();
+      });
+    });
+  } else {
+    mostra(true, null);
+    var sub = document.querySelector('.sub');
+    if (sub) sub.textContent = 'Non trovi il codice? Riapri il link della ricevuta del pagamento (email di Stripe): la pagina del codice è sempre quella. In alternativa scrivici.';
+    var btn = document.getElementById('btn-copia');
+    if (btn) btn.style.display = 'none';
+  }
+
+  var EMAIL_ASSISTENZA = '';
+  var la = document.getElementById('link-assistenza');
+  if (la) {
+    if (EMAIL_ASSISTENZA) la.href = 'mailto:' + EMAIL_ASSISTENZA;
+    else { la.href = 'index.html'; la.textContent = 'Contattaci dal palco'; }
+  }
+})();
+</script>
+</body>
+</html>

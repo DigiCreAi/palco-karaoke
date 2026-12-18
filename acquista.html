@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Effetto palco — Il karaoke che ti fa sentire sul palco</title>
+<meta name="description" content="Effetto palco: il karaoke per cantare a casa come sul palco. Duetto, presentatore, report, TV e telecomando. 29 € una tantum, prova gratuita di 7 giorni.">
+<meta property="og:title" content="Effetto palco — Il karaoke che ti fa sentire sul palco">
+<meta property="og:description" content="Canta a casa come sul palco. Duetto, presentatore, sfide, TV e telecomando. 29 € una tantum.">
+<meta property="og:image" content="img/hero-vendita.jpg">
+<style>
+  :root {
+    --bg: #0b1020; --bg2: #101731; --card: rgba(255,255,255,.055);
+    --ink: #F1F5F9; --dim: #9fb3c8; --line: rgba(148,163,184,.22);
+    --acc1: #6366f1; --acc2: #8b5cf6; --gold: #fbbf24; --ok: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -10%, rgba(99,102,241,.28), transparent 60%),
+                radial-gradient(900px 500px at 10% 20%, rgba(139,92,246,.18), transparent 55%),
+                var(--bg);
+    color: var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: min(1080px, 92vw); margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: .3px; }
+  .logo b { background: linear-gradient(90deg, var(--acc1), var(--acc2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header .pill { font-size: 13.5px; color: var(--dim); border: 1px solid var(--line); padding: 7px 13px; border-radius: 999px; text-decoration: none; }
+  header .pill:hover { color: var(--ink); border-color: var(--acc2); }
+
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 42px; align-items: center; padding: 44px 0 30px; }
+  .kicker { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--gold); background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); padding: 6px 12px; border-radius: 999px; margin-bottom: 18px; }
+  h1 { font-size: clamp(34px, 5.2vw, 56px); line-height: 1.08; letter-spacing: -.5px; margin-bottom: 18px; }
+  h1 .grad { background: linear-gradient(90deg, #a5b4fc, #c4b5fd, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 19px; color: var(--dim); margin-bottom: 28px; max-width: 52ch; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 13px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 700;
+    padding: 15px 26px; border-radius: 14px; text-decoration: none; cursor: pointer; border: 0; }
+  .btn.primary { background: linear-gradient(135deg, var(--acc1), var(--acc2)); color: #fff;
+    box-shadow: 0 10px 30px rgba(99,102,241,.4); }
+  .btn.primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { border-color: var(--acc2); }
+  .price-tag { display: inline-flex; align-items: baseline; gap: 8px; margin-top: 20px; color: var(--dim); font-size: 15px; }
+  .price-tag strong { color: var(--ink); font-size: 30px; }
+  .hero-img { position: relative; }
+  .hero-img img { width: 100%; border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 30px 70px rgba(0,0,0,.5); display: block; }
+  .hero-img .badge { position: absolute; left: -10px; bottom: 18px; background: rgba(11,16,32,.92); border: 1px solid var(--line);
+    border-radius: 14px; padding: 11px 16px; font-size: 13.5px; color: var(--dim); backdrop-filter: blur(8px); }
+  .hero-img .badge b { color: var(--ok); }
+
+  section { padding: 46px 0; }
+  h2 { font-size: clamp(25px, 3.4vw, 34px); letter-spacing: -.3px; margin-bottom: 10px; }
+  .sec-sub { color: var(--dim); margin-bottom: 30px; max-width: 62ch; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .card .ico { font-size: 26px; margin-bottom: 10px; }
+  .card h3 { font-size: 17.5px; margin-bottom: 6px; }
+  .card p { color: var(--dim); font-size: 15px; line-height: 1.55; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; position: relative; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; top: -14px; left: 18px;
+    width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--acc1), var(--acc2));
+    color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .step h3 { font-size: 16.5px; margin-bottom: 6px; }
+  .step p { color: var(--dim); font-size: 14.5px; }
+
+  .price-box { background: linear-gradient(160deg, rgba(99,102,241,.16), rgba(139,92,246,.08));
+    border: 1px solid rgba(139,92,246,.4); border-radius: 22px; padding: 34px; display: grid;
+    grid-template-columns: 1.2fr .8fr; gap: 26px; align-items: center; }
+  .price-box ul { list-style: none; margin: 16px 0 0; }
+  .price-box li { padding: 7px 0 7px 30px; position: relative; color: var(--ink); font-size: 15.5px; }
+  .price-box li::before { content: "✓"; position: absolute; left: 0; top: 7px; color: var(--ok); font-weight: 800; }
+  .buy-card { background: rgba(11,16,32,.75); border: 1px solid var(--line); border-radius: 18px; padding: 26px; text-align: center; }
+  .buy-card .big { font-size: 44px; font-weight: 800; letter-spacing: -1px; }
+  .buy-card .per { color: var(--dim); font-size: 14px; margin-bottom: 18px; }
+  .buy-card .btn { width: 100%; justify-content: center; }
+  .buy-card small { display: block; margin-top: 12px; color: var(--dim); font-size: 12.5px; line-height: 1.5; }
+
+  .faq { max-width: 760px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 17px 20px; margin-bottom: 11px; }
+  summary { cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  summary::after { content: "+"; color: var(--acc2); font-size: 22px; font-weight: 400; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--dim); font-size: 15px; margin-top: 11px; }
+
+  .final { text-align: center; padding: 56px 0 64px; }
+  .final h2 { margin-bottom: 14px; }
+  .final .sub { margin: 0 auto 26px; }
+
+  footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--dim); font-size: 13.5px;
+    display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
+  footer a { color: var(--dim); text-decoration: none; margin-right: 14px; }
+  footer a:hover { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; }
+    .hero-img { order: -1; }
+    .grid, .steps { grid-template-columns: 1fr 1fr; }
+    .price-box { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .grid, .steps { grid-template-columns: 1fr; }
+    .hero { padding-top: 26px; }
+    h1 { font-size: 33px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="logo">🎤 <b>Effetto palco</b></div>
+    <a class="pill" href="index.html">Prova il palco gratis →</a>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <span class="kicker">Karaoke per casa e amici</span>
+      <h1>Canta a casa<br><span class="grad">come sul palco.</span></h1>
+      <p class="sub">Il presentatore ti annuncia, il testo corre con la musica, gli amici votano con le emoji.
+        Tu canti. E per qualche minuto sei davvero sul palco.</p>
+      <div class="cta-row">
+        <a class="btn primary" id="btn-acquista" href="#prezzo">Acquista Pro — 29 €</a>
+        <a class="btn ghost" href="index.html">Provalo 7 giorni gratis</a>
+      </div>
+      <div class="price-tag"><strong>29 €</strong> una tantum · nessun abbonamento · Pro per sempre</div>
+    </div>
+    <div class="hero-img">
+      <img src="img/hero-vendita.jpg" alt="Serata karaoke in salotto con Effetto palco">
+      <div class="badge">Duetto · Presentatore · <b>TV + telecomando</b></div>
+    </div>
+  </div>
+
+  <!-- COSA INCLUDE -->
+  <section>
+    <h2>Tutto quello che serve per una vera serata sul palco</h2>
+    <p class="sec-sub">Niente attrezzatura: un telefono, un computer o la TV. E la voglia di cantare.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">🎙️</div><h3>Testo che corre con la musica</h3>
+        <p>Le parole si illuminano al ritmo giusto, karaoke vero con le tue basi MIDI e KAR.</p></div>
+      <div class="card"><div class="ico">👥</div><h3>Duetto a due colori</h3>
+        <p>Ognuno il suo verso, il suo colore, il suo punteggio. Il duetto è la funzione che fa esclamare tutti.</p></div>
+      <div class="card"><div class="ico">🏆</div><h3>Report e punteggi</h3>
+        <p>Intonazione, tempismo, combo: a fine canzone il report della performance. Gara tra amici inclusa.</p></div>
+      <div class="card"><div class="ico">🤖</div><h3>Presentatore</h3>
+        <p>Una voce che ti presenta sul palco, commenta la canzone e annuncia il punteggio. Come in TV.</p></div>
+      <div class="card"><div class="ico">📺</div><h3>Sulla TV grande</h3>
+        <p>Trasmetti il palco sulla TV e comanda tutto dal telefono come un telecomando. Da brividi.</p></div>
+      <div class="card"><div class="ico">🌍</div><h3>Cantare insieme a distanza</h3>
+        <p>Stanze online: amici lontani entrano col codice, cantano, votano e chattano con te.</p></div>
+      <div class="card"><div class="ico">🎚️</div><h3>Mix e tono</h3>
+        <p>Abbassa la voce registrata, cambia tono, rallenta: ogni canzone si adatta alla tua voce.</p></div>
+      <div class="card"><div class="ico">📱</div><h3>Funziona ovunque</h3>
+        <p>Telefono, tablet, computer, TV. Niente da installare: si apre e si canta.</p></div>
+      <div class="card"><div class="ico">🔒</div><h3>Account facoltativo</h3>
+        <p>Si canta anche senza account. Serve solo per portare la tua licenza su più dispositivi.</p></div>
+    </div>
+  </section>
+
+  <!-- COME FUNZIONA -->
+  <section>
+    <h2>Tre passi e sei sul palco</h2>
+    <div class="steps">
+      <div class="step"><h3>Acquisti Effetto palco</h3>
+        <p>Pagamento sicuro con carta. Una tantum, 29 €: la licenza Pro è tua per sempre.</p></div>
+      <div class="step"><h3>Ricevi il tuo codice</h3>
+        <p>Subito dopo il pagamento compare il codice Pro personale (e arriva anche nella ricevuta).</p></div>
+      <div class="step"><h3>Lo attivi e canti</h3>
+        <p>Incolli il codice nel palco: tutto sbloccato. Fine. Sul palco. 🎤</p></div>
+    </div>
+  </section>
+
+  <!-- PREZZO -->
+  <section id="prezzo">
+    <div class="price-box">
+      <div>
+        <h2>Effetto palco Pro</h2>
+        <p class="sec-sub" style="margin-bottom:0">La versione completa, per sempre. Senza sorprese.</p>
+        <ul>
+          <li>Tutto sbloccato: duetto, sfide, presentatore, temi, stanze online</li>
+          <li>7 giorni di prova gratuiti prima di decidere</li>
+          <li>Aggiornamenti inclusi</li>
+          <li>Uso su più dispositivi con l'account (facoltativo)</li>
+          <li>Nessun abbonamento, nessun rinnovo automatico</li>
+        </ul>
+      </div>
+      <div class="buy-card">
+        <div class="big">29 €</div>
+        <div class="per">una tantum · IVA inclusa</div>
+        <a class="btn primary" id="btn-checkout" href="#">Acquista ora</a>
+        <small id="nota-pagamento">Pagamento sicuro con carta (Stripe). Ricevi subito il tuo codice Pro.</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section>
+    <h2>Domande frequenti</h2>
+    <div class="faq">
+      <details>
+        <summary>Posso provarlo prima di comprare?</summary>
+        <p>Sì: 7 giorni di prova Pro gratuiti al primo avvio, senza inserire alcun dato. Se ti piace, acquisti e il codice rende la Pro permanente.</p>
+      </details>
+      <details>
+        <summary>Serve l'account?</summary>
+        <p>No. L'account è facoltativo e serve solo per conservare le tue performance e portare la licenza su più dispositivi. Senza account si canta lo stesso.</p>
+      </details>
+      <details>
+        <summary>Su quali dispositivi funziona?</summary>
+        <p>Telefono, tablet, computer e TV con browser (Android TV, Google TV, Fire TV). Il palco si apre direttamente: niente installazioni.</p>
+      </details>
+      <details>
+        <summary>Quali basi posso usare?</summary>
+        <p>Carichi le tue basi MIDI e KAR. Per le canzoni in catalogo: troverai canzoni libere e originali, e pacchetti di canzoni famose in arrivo.</p>
+      </details>
+      <details>
+        <summary>Se cambio telefono perdo la licenza?</summary>
+        <p>No: con l'account (facoltativo) la riporti su qualsiasi dispositivo. Anche senza account, il codice di acquisto resta valido.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- FINALE -->
+  <div class="final">
+    <h2>Pronto a salire sul palco?</h2>
+    <p class="sub">7 giorni di prova gratis. Poi, se vuoi restare, 29 € e il palco è tuo.</p>
+    <div class="cta-row" style="justify-content:center">
+      <a class="btn primary" id="btn-acquista2" href="#prezzo">Acquista Pro — 29 €</a>
+      <a class="btn ghost" href="index.html">Prova subito gratis</a>
+    </div>
+  </div>
+
+  <footer>
+    <div>© 2026 Effetto palco · <a href="index.html">Il palco</a> · <a href="cast.html">Ricevitore TV</a></div>
+    <div>Assistenza: <a id="link-assistenza" href="#">assistenza</a></div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* ⚠️ INCOLLA QUI L'URL DEL PAYMENT LINK STRIPE (Creato in Dashboard → Payment Links) */
+  var STRIPE_LINK = '';
+
+  var links = document.querySelectorAll('#btn-checkout, #btn-acquista, #btn-acquista2');
+  function aggiornaCTA() {
+    links.forEach(function (a) {
+      if (STRIPE_LINK) {
+        a.href = STRIPE_LINK;
+        a.target = '_blank';
+        a.rel = 'noopener';
+      }
+    });
+    if (!STRIPE_LINK) {
+      var b = document.getElementById('btn-checkout');
+      if (b) {
+        b.textContent = 'Pagamento in attivazione';
+        b.style.opacity = '.65';
+        b.addEventListener('click', function (e) {
+          e.preventDefault();
+          var n = document.getElementById('nota-pagamento');
+          if (n) n.textContent = 'Il pagamento online è quasi pronto: scrivici pure nel frattempo!';
+        });
+      }
+    }
+  }
+  aggiornaCTA();
+
+  /* assistenza: sostituire con l'indirizzo reale */
+  var EMAIL_ASSISTENZA = '';
+  var la = document.getElementById('link-assistenza');
+  if (la) {
+    if (EMAIL_ASSISTENZA) la.href = 'mailto:' + EMAIL_ASSISTENZA;
+    else { la.href = 'index.html'; la.textContent = 'contattaci dal palco'; }
+  }
+})();
+</script>
+</body>
+</html>
