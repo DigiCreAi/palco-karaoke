@@ -1204,23 +1204,12 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 (function () {
   'use strict';
-  function aggiornaCard(idCard, idList) {
-    var card = document.getElementById(idCard);
-    var list = document.getElementById(idList);
-    if (card && list) card.hidden = list.querySelectorAll('li:not(.empty)').length === 0;
-  }
-  function osserva(id) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    new MutationObserver(function () {
-      aggiornaCard('card-libreria', 'recent-list');
-      aggiornaCard('card-classifica', 'classifica-list');
-    }).observe(el, { childList: true });
-  }
+  /* libreria recente e classifica: nascoste per sempre (v70) */
   document.addEventListener('DOMContentLoaded', function () {
-    osserva('recent-list'); osserva('classifica-list');
-    aggiornaCard('card-libreria', 'recent-list');
-    aggiornaCard('card-classifica', 'classifica-list');
+    ['card-libreria', 'card-classifica'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
   });
   /* catalogo e serata riappaiono solo con basi proprie (creata o collegata) */
   window.homeBasi = function (n) {
