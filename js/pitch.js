@@ -18,7 +18,7 @@ const Pitch = (() => {
 
   /* Converte "C4", "La3", "Sol#4", "Fa b3" -> MIDI */
   function noteNameToMidi(name) {
-    const m = /^([A-Za-zÀ-ž]+)\s*(#|b|bb)?\s*(-?\d+)$/.exec(name.trim());
+    const m = /^([A-Za-z\u00C0-\u017E]+)\s*(#|b|bb)?\s*(-?\d+)$/.exec(name.trim());   // v84 — escape unicode: nessun problema di encoding
     if (!m) return NaN;
     const base = m[1].toLowerCase();
     const map = { c: 0, do: 0, d: 2, re: 2, e: 4, mi: 4, f: 5, fa: 5, g: 7, sol: 7, a: 9, la: 9, b: 11, si: 11, h: 11 };

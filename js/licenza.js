@@ -143,6 +143,12 @@
     }
     const em = document.getElementById('lic-email');
     if (em) em.textContent = s.email ? ('Account: ' + s.email) : 'Nessun account (facoltativo)';
+    /* Pro attiva: il campo del codice non serve più, sparisce (v84) */
+    const pro = s.tipo === 'pro';
+    ['lic-codice', 'lic-attiva', 'lic-codice2', 'lic-attiva2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = pro ? 'none' : '';
+    });
   }
 
   function bindUI() {

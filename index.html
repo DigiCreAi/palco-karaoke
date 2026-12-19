@@ -1,30 +1,4 @@
-<!DOCTYPE html>
-<html lang="it"><!-- v39 refresh cache -->
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#EEF3FA">
-<meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
-<title>PALCO — Karaoke Studio · DigiCreAi</title>
-<script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
-(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
-try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
-</script>
-<link rel="manifest" href="manifest.webmanifest">
-<script>/* avviso solo in sviluppo: non blocca nulla */
-document.addEventListener("DOMContentLoaded",function(){
-  if(location.protocol.startsWith("http")) return;
-  var d=document.createElement("div");
-  d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#C42828;color:#fff;font:600 13px/1.4 system-ui;padding:8px 12px;text-align:center";
-  d.textContent="Avvia un server web (python3 -m http.server) per provare l'app: il browser blocca i file MIDI da file://";
-  document.body.appendChild(d);
-});
-</script>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<div class="stage-bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
 
 <!-- ============ BARRA DI NAVIGAZIONE IN BASSO (mobile) ============ -->
 <nav id="tabbar" class="tabbar" aria-label="Navigazione principale">
@@ -218,7 +192,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <button id="btn-play" class="cbtn big" title="Play / Pausa (Spazio)">▶</button>
         <button id="btn-verse-next" class="cbtn" title="Prossimo verso (tocca anche il lato destro del testo)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6z"/></g></svg></button>
         <button id="btn-stop" class="cbtn" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/></g></svg></button>
-        <button id="btn-cast-mini" class="cbtn" title="Trasmetti su TV (Chromecast)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6"/><path d="M3 12a9 9 0 0 1 9 9"/><path d="M3 16a5 5 0 0 1 5 5"/><path d="M3 20h.01"/></g></svg></button>
+        <button id="btn-cast-mini" class="cbtn" title="Trasmetti su TV (Chromecast)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6"/><path d="M3 12a9 9 0 0 1 9 9"/><path d="M3 16a5 5 0 0 1 5 5"/><path d="M3 20h.01"/></g></svg></button>
         <button id="btn-repeat-verse" class="cbtn" title="Ripeti il verso corrente"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M20 6H8a5 5 0 0 0-5 5v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a5 5 0 0 0 5-5v-1"/></g></svg></button>
       </div>
       <div class="bar-actions">
@@ -226,7 +200,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <button id="btn-download-kar" class="btn ghost small ico" title="Esporta come file .kar (MIDI karaoke)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></g></svg><span class="lbl">.kar</span></button>
         <button id="btn-rec-audio" class="btn ghost small" title="Registra solo l'audio del canto">Audio</button>
         <button id="btn-open-video" class="btn ghost small" title="Associa un video karaoke o una grafica CD+G">Video / CD+G</button>
-        <button id="btn-cast" class="btn ghost small ico" title="Trasmetti alla TV (Chromecast)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M7 10.2a4.5 4.5 0 0 1 0 3.6M11 9a8 8 0 0 1 0 6" opacity=".7"/></g></svg><span class="lbl">TV</span></button>
+        <button id="btn-cast" class="btn ghost small ico" title="Trasmetti alla TV (Chromecast)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M7 10.2a4.5 4.5 0 0 1 0 3.6M11 9a8 8 0 0 1 0 6" opacity=".7"/></g></svg><span class="lbl">TV</span></button>
       </div>
     </div>
   </footer>
@@ -372,6 +346,33 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <p class="hint">Chi crea la stanza manda il codice: chi lo riceve entra senza registrarsi.</p>
     </div>
+<!DOCTYPE html>
+<html lang="it"><!-- v39 refresh cache -->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EEF3FA">
+<meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
+<title>PALCO — Karaoke Studio · DigiCreAi</title>
+<script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
+(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
+try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<script>/* avviso solo in sviluppo: non blocca nulla */
+document.addEventListener("DOMContentLoaded",function(){
+  if(location.protocol.startsWith("http")) return;
+  var d=document.createElement("div");
+  d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#C42828;color:#fff;font:600 13px/1.4 system-ui;padding:8px 12px;text-align:center";
+  d.textContent="Avvia un server web (python3 -m http.server) per provare l'app: il browser blocca i file MIDI da file://";
+  document.body.appendChild(d);
+});
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="stage-bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
     <div class="panel-card">
       <div class="pw-title">Stanze pubbliche</div>
       <div id="online-lista" class="online-lista"><div class="hint">Caricamento…</div></div>
@@ -703,7 +704,8 @@ document.addEventListener("DOMContentLoaded",function(){
       <button id="btn-menu-chiudi" class="panel-close" title="Chiudi il menù" aria-label="Chiudi il menù"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></svg></button>
     </div>
     <div class="menu-body">
-      <div class="panel-card" id="sfida-card">
+      <div class="menu-sez" style="font:700 13px system-ui;letter-spacing:.4px;text-transform:uppercase;color:var(--accent,#4F8EF7);margin:16px 2px 8px">🎤 Serata e giochi</div>
+<div class="panel-card" id="sfida-card">
         <div class="pw-title">Sfida in sala</div>
         <div class="seg" id="sfida-modalita">
           <button class="seg-btn" data-sf="normale">Normale</button>
@@ -717,96 +719,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint">Si sceglie dal pulsante Gioca. I giudici votano con cuore, fuoco, yes o pollice giù: i punti vanno al cantante scelto.</p>
       </div>
-      <div class="panel-card">
-        <div class="pw-title">Voce</div>
-        <label class="check"><input type="radio" name="voice" id="voice-orig" checked> Originale</label>
-        <label class="check"><input type="radio" name="voice" id="voice-karaoke"> Karaoke (riduci voce)</label>
-        <label class="check"><input type="radio" name="voice" id="voice-acap"> Acappella (solo voce)</label>
-        <p class="hint">La riduzione voce usa il trattamento mid/side: funziona con i brani stereo (la voce al centro viene annullata).</p>
-      </div>
-      <div class="panel-card">
-        <div class="pw-title">Intonazione live</div>
-        <div class="pw-note">
-          <div><span>Target</span><b id="pw-target">—</b></div>
-          <div><span>Tua</span><b id="pw-yours">—</b></div>
-        </div>
-        <div class="cents-meter"><div class="cents-zone"></div><div class="cents-needle" id="cents-needle"></div></div>
-        <div class="pw-stats">
-          <div><span>Punteggio</span><b id="pw-score">0</b></div>
-          <div><span>Combo</span><b id="pw-combo">0</b></div>
-          <div><span>Precisione</span><b id="pw-acc">—</b></div>
-        </div>
-        <label class="check"><input type="checkbox" id="ctl-score" checked> Punteggio live</label>
-        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
-        <label class="check"><input type="checkbox" id="ctl-echo"> Eco sul monitor</label>
-        <p class="hint">Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Video e grafica</div>
-        <label class="check"><input type="checkbox" id="ctl-video-mute" checked> Silenzia il video</label>
-        <label class="slider-label" for="ctl-video-op">Opacità grafica <span class="val" id="val-video-op">95%</span></label>
-        <input type="range" id="ctl-video-op" min="20" max="100" value="95">
-        <button id="btn-clear-video" class="btn ghost small">Togli video / CD+G</button>
-        <p class="hint">Se associ un video karaoke (MP4/WebM) o un file <b>CD+G</b>, l'immagine viene mostrata dietro i testi.
-          <b>MP3+G</b>: trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code> — la grafica parte col brano.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Regolazioni</div>
-        <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
-        <input type="range" id="ctl-volume" min="0" max="100" value="90">
-        <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
-        <input type="range" id="ctl-tempo" min="60" max="140" value="100">
-        <label class="slider-label">Tonalità <span class="val" id="val-key">0</span></label>
-        <input type="range" id="ctl-key" min="-6" max="6" value="0" step="1">
-        <label class="slider-label">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
-        <input type="range" id="ctl-offset" min="-1000" max="1000" step="20" value="0">
-        <label class="slider-label">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
-        <input type="range" id="ctl-scale" min="90" max="110" step="1" value="100">
-        <p class="hint">La scala corregge una deriva progressiva (se le parole scivolano sempre di più). Il ritardo sposta tutto insieme.</p>
-        <label class="slider-label" for="ctl-sf">Banco strumenti (suono MIDI)</label>
-        <select id="ctl-sf" class="text-input">
-          <option value="soundfont/TimGM6mb.sf2">TimGM6mb · leggero, parte subito (5,7 MB)</option>
-          <option value="soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB, caricamento lento)</option>
-        </select>
-        <label class="slider-label" for="ctl-mix">Strumenti in play</label>
-        <select id="ctl-mix" class="text-input">
-          <option value="banda">Banda intera</option>
-          <option value="leggero">Leggero (batteria contenuta)</option>
-          <option value="senzaBatt">Senza batteria</option>
-          <option value="soloMelodia">Solo melodia</option>
-        </select>
-        <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano. Con <b>Solo melodia</b> restano solo le note della canzone, senza accompagnamento.</p>
-      </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Palco live</div>
-        <label class="slider-label" for="ctl-viz">Visualizzatore</label>
-        <select id="ctl-viz" class="text-input">
-          <option value="bars">Spettro a barre</option>
-          <option value="circle">Spettro circolare</option>
-          <option value="wave">Onde / oscilloscopio</option>
-          <option value="lights">Luci da palco</option>
-        </select>
-        <label class="slider-label" for="ctl-fx">Effetto video</label>
-        <select id="ctl-fx" class="text-input">
-          <option value="none">Normale</option>
-          <option value="neon">Neon anni 80</option>
-          <option value="vhs">VHS anni 90</option>
-          <option value="bw">Bianco e nero</option>
-          <option value="pop">Pop colorato</option>
-          <option value="night">Notte / bagliori</option>
-          <option value="retro">Retro anni 70</option>
-          <option value="cinema">Cinema</option>
-          <option value="rainbow">Arcobaleno</option>
-          <option value="soft">Soft / sognante</option>
-        </select>
-        <label class="check"><input type="checkbox" id="ctl-applause" checked> Applausometro</label>
-        <p class="hint">La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
-      </div>
-
-      <div class="panel-card">
+<div class="panel-card">
         <div class="pw-title">Serata e duetto</div>
         <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
         <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
@@ -849,8 +762,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#1D4ED8">A</b> e il cantante <b style="color:#B91C1C">B</b> e i punteggi sono separati.</p>
       </div>
-
-      <div class="panel-card">
+<div class="panel-card">
         <div class="pw-title">Aiuti per cantare</div>
         <label class="check"><input type="checkbox" id="ctl-metronomo"> Metronomo (click dal banco GM)</label>
         <div class="row-flex">
@@ -862,8 +774,53 @@ document.addEventListener("DOMContentLoaded",function(){
         <label class="check"><input type="checkbox" id="ctl-guida"> Guida melodica (fischiettio che anticipa le note)</label>
         <p class="hint">Il metronomo e la guida usano i campioni del banco GM (niente sintetizzatori): il click è un colpo di bacchetta, la guida è il fischietto del banco.</p>
       </div>
-
-      <div class="panel-card">
+<div class="panel-card">
+        <div class="pw-title">Presentatore</div>
+        <p class="hint" id="pres-stato">Presentatore spento</p>
+        <div class="row-flex wrap">
+          <button id="pres-toggle" class="btn small primary">Accendi il presentatore</button>
+          <button id="pres-prova" class="btn small">Prova la voce</button>
+        </div>
+        <label class="slider-label">Voce</label>
+        <select id="pres-voce" class="text-input">
+          <option value="auto">Automatica (la migliore disponibile)</option>
+          <option value="donna">Femminile</option>
+          <option value="uomo">Maschile</option>
+        </select>
+        <label class="slider-label">Quanto parla</label>
+        <select id="pres-livello" class="text-input">
+          <option value="poco">Poco (solo complimenti finali)</option>
+          <option value="medio" selected>Medio (presenta e commenta)</option>
+          <option value="tanto">Tanto (anche i tempi morti)</option>
+        </select>
+        <p class="hint">Presenta i cantanti, commenta i punteggi e riempie le pause: ogni volta con frasi diverse, come un presentatore vero.</p>
+      </div>
+      <div class="menu-sez" style="font:700 13px system-ui;letter-spacing:.4px;text-transform:uppercase;color:var(--accent,#4F8EF7);margin:16px 2px 8px">🎵 Audio</div>
+<div class="panel-card">
+        <div class="pw-title">Voce</div>
+        <label class="check"><input type="radio" name="voice" id="voice-orig" checked> Originale</label>
+        <label class="check"><input type="radio" name="voice" id="voice-karaoke"> Karaoke (riduci voce)</label>
+        <label class="check"><input type="radio" name="voice" id="voice-acap"> Acappella (solo voce)</label>
+        <p class="hint">La riduzione voce usa il trattamento mid/side: funziona con i brani stereo (la voce al centro viene annullata).</p>
+      </div>
+<div class="panel-card">
+        <div class="pw-title">Intonazione live</div>
+        <div class="pw-note">
+          <div><span>Target</span><b id="pw-target">—</b></div>
+          <div><span>Tua</span><b id="pw-yours">—</b></div>
+        </div>
+        <div class="cents-meter"><div class="cents-zone"></div><div class="cents-needle" id="cents-needle"></div></div>
+        <div class="pw-stats">
+          <div><span>Punteggio</span><b id="pw-score">0</b></div>
+          <div><span>Combo</span><b id="pw-combo">0</b></div>
+          <div><span>Precisione</span><b id="pw-acc">—</b></div>
+        </div>
+        <label class="check"><input type="checkbox" id="ctl-score" checked> Punteggio live</label>
+        <label class="check"><input type="checkbox" id="ctl-monitor"> Ascolta il microfono</label>
+        <label class="check"><input type="checkbox" id="ctl-echo"> Eco sul monitor</label>
+        <p class="hint">Il monitoraggio è <b>spento</b> per evitare il fischio: se lo accendi usa le cuffie, altrimenti l'altoparlante rientra nel microfono. C'è un limitatore che taglia i picchi.</p>
+      </div>
+<div class="panel-card">
         <div class="pw-title">Suono</div>
         <div class="row-flex wrap" id="eq-presets">
           <button class="btn small eq" data-eq="piatto">Piatto</button>
@@ -887,8 +844,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint">Il taglio gravi toglie il fruscio/ronzio del banco: alza il valore finché l’audio non è pulito.</p>
       </div>
-
-      <div class="panel-card">
+<div class="panel-card">
         <div class="pw-title">Profili audio</div>
         <div class="row-flex wrap" id="prof-bar">
           <button class="btn small" data-prof="1">Profilo 1</button>
@@ -901,8 +857,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint" id="prof-hint">Tocca un profilo per richiamarlo (casa, cuffie, serata…). «Salva nel profilo» memorizza le impostazioni correnti — suono, mix, volume, effetti voce, microfono — nello slot selezionato. Le impostazioni restano comunque sempre all’ultimo utilizzo.</p>
       </div>
-
-      <div class="panel-card">
+<div class="panel-card">
         <div class="pw-title">Microfono pulito</div>
         <label class="check"><input type="checkbox" id="ctl-cuffie"> Uso le cuffie</label>
         <p class="hint" id="cuffie-hint">Altoparlanti: anti-eco e anti-fruscio del dispositivo attivi.</p>
@@ -920,8 +875,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint">Tieni premuto il silenzio per un secondo: la soglia si regola da sola. Se senti il fruscio della stanza, alza la soglia.</p>
       </div>
-
-      <div class="panel-card">
+<div class="panel-card">
         <div class="pw-title">Effetti voce</div>
         <div class="row-flex wrap" id="fx-presets">
           <button class="btn small" data-fx="secco">Secco</button>
@@ -937,18 +891,72 @@ document.addEventListener("DOMContentLoaded",function(){
         <input type="range" id="ctl-eco" min="0" max="70" step="5" value="0">
         <p class="hint">Riverbero a convoluzione ed eco trattati: valgono solo col microfono attivo.</p>
       </div>
-
-      <div class="panel-card">
-        <div class="pw-title">Palco</div>
-        <div class="row-flex">
-          <button id="mn-cast" class="btn small">TV / Chromecast</button>
-          <button id="mn-camera" class="btn small">Camera sul cantante</button>
-        </div>
-        <p class="hint">Trasmette il palco alla TV. La camera ritrae chi canta in foto e video. Registra, foto e schermo intero sono i tasti in alto sul palco.</p>
+      <div class="menu-sez" style="font:700 13px system-ui;letter-spacing:.4px;text-transform:uppercase;color:var(--accent,#4F8EF7);margin:16px 2px 8px">🖥 Video e palco</div>
+<div class="panel-card">
+        <div class="pw-title">Video e grafica</div>
+        <label class="check"><input type="checkbox" id="ctl-video-mute" checked> Silenzia il video</label>
+        <label class="slider-label" for="ctl-video-op">Opacità grafica <span class="val" id="val-video-op">95%</span></label>
+        <input type="range" id="ctl-video-op" min="20" max="100" value="95">
+        <button id="btn-clear-video" class="btn ghost small">Togli video / CD+G</button>
+        <p class="hint">Se associ un video karaoke (MP4/WebM) o un file <b>CD+G</b>, l'immagine viene mostrata dietro i testi.
+          <b>MP3+G</b>: trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code> — la grafica parte col brano.</p>
       </div>
-
-      <div class="panel-card">
+<div class="panel-card">
+        <div class="pw-title">Regolazioni</div>
+        <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
+        <input type="range" id="ctl-volume" min="0" max="100" value="90">
+        <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
+        <input type="range" id="ctl-tempo" min="60" max="140" value="100">
+        <label class="slider-label">Tonalità <span class="val" id="val-key">0</span></label>
+        <input type="range" id="ctl-key" min="-6" max="6" value="0" step="1">
+        <label class="slider-label">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
+        <input type="range" id="ctl-offset" min="-1000" max="1000" step="20" value="0">
+        <label class="slider-label">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
+        <input type="range" id="ctl-scale" min="90" max="110" step="1" value="100">
+        <p class="hint">La scala corregge una deriva progressiva (se le parole scivolano sempre di più). Il ritardo sposta tutto insieme.</p>
+        <label class="slider-label" for="ctl-sf">Banco strumenti (suono MIDI)</label>
+        <select id="ctl-sf" class="text-input">
+          <option value="soundfont/TimGM6mb.sf2">TimGM6mb · leggero, parte subito (5,7 MB)</option>
+          <option value="soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB, caricamento lento)</option>
+        </select>
+        <label class="slider-label" for="ctl-mix">Strumenti in play</label>
+        <select id="ctl-mix" class="text-input">
+          <option value="banda">Banda intera</option>
+          <option value="leggero">Leggero (batteria contenuta)</option>
+          <option value="senzaBatt">Senza batteria</option>
+          <option value="soloMelodia">Solo melodia</option>
+        </select>
+        <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano. Con <b>Solo melodia</b> restano solo le note della canzone, senza accompagnamento.</p>
+      </div>
+<div class="panel-card">
+        <div class="pw-title">Palco live</div>
+        <label class="slider-label" for="ctl-viz">Visualizzatore</label>
+        <select id="ctl-viz" class="text-input">
+          <option value="bars">Spettro a barre</option>
+          <option value="circle">Spettro circolare</option>
+          <option value="wave">Onde / oscilloscopio</option>
+          <option value="lights">Luci da palco</option>
+        </select>
+        <label class="slider-label" for="ctl-fx">Effetto video</label>
+        <select id="ctl-fx" class="text-input">
+          <option value="none">Normale</option>
+          <option value="neon">Neon anni 80</option>
+          <option value="vhs">VHS anni 90</option>
+          <option value="bw">Bianco e nero</option>
+          <option value="pop">Pop colorato</option>
+          <option value="night">Notte / bagliori</option>
+          <option value="retro">Retro anni 70</option>
+          <option value="cinema">Cinema</option>
+          <option value="rainbow">Arcobaleno</option>
+          <option value="soft">Soft / sognante</option>
+        </select>
+        <label class="check"><input type="checkbox" id="ctl-applause" checked> Applausometro</label>
+        <p class="hint">La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
+      </div>
+      <div class="menu-sez" style="font:700 13px system-ui;letter-spacing:.4px;text-transform:uppercase;color:var(--accent,#4F8EF7);margin:16px 2px 8px">⚙️ App</div>
+<div class="panel-card">
         <div class="pw-title">Applicazione</div>
+        <div class="row-flex"><button id="menu-svuota-catalogo" class="btn small" style="border:1.5px solid rgba(239,68,68,.55);color:#f87171">🗑 Svuota il catalogo delle basi</button></div>
         <div class="row-flex wrap">
           <button id="mn-serata" class="btn small">Serata / coda</button>
           <button id="mn-temi" class="btn small">Temi</button>
@@ -956,7 +964,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="mn-agg" class="btn small">Aggiorna · v55</button>
         </div>
       </div>
-      <div class="panel-card">
+<div class="panel-card">
         <div class="pw-title">Account e Pro</div>
         <p class="hint" id="lic-stato">—</p>
         <p class="hint" id="lic-email">Nessun account (facoltativo)</p>
@@ -971,27 +979,40 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <p class="hint" id="lic-msg">L'account serve solo per tenere in memoria sfide, canzoni e performance.</p>
       </div>
+      
+      
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
       <div class="panel-card">
-        <div class="pw-title">Presentatore</div>
-        <p class="hint" id="pres-stato">Presentatore spento</p>
-        <div class="row-flex wrap">
-          <button id="pres-toggle" class="btn small primary">Accendi il presentatore</button>
-          <button id="pres-prova" class="btn small">Prova la voce</button>
+        <div class="pw-title">Palco</div>
+        <div class="row-flex">
+          <button id="mn-cast" class="btn small">TV / Chromecast</button>
+          <button id="mn-camera" class="btn small">Camera sul cantante</button>
         </div>
-        <label class="slider-label">Voce</label>
-        <select id="pres-voce" class="text-input">
-          <option value="auto">Automatica (la migliore disponibile)</option>
-          <option value="donna">Femminile</option>
-          <option value="uomo">Maschile</option>
-        </select>
-        <label class="slider-label">Quanto parla</label>
-        <select id="pres-livello" class="text-input">
-          <option value="poco">Poco (solo complimenti finali)</option>
-          <option value="medio" selected>Medio (presenta e commenta)</option>
-          <option value="tanto">Tanto (anche i tempi morti)</option>
-        </select>
-        <p class="hint">Presenta i cantanti, commenta i punteggi e riempie le pause: ogni volta con frasi diverse, come un presentatore vero.</p>
+        <p class="hint">Trasmette il palco alla TV. La camera ritrae chi canta in foto e video. Registra, foto e schermo intero sono i tasti in alto sul palco.</p>
       </div>
+
+      
+      
+      
     </div>
   </div>
 </div>
@@ -1046,7 +1067,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="pw-title">Catalogo della serata</div>
       <div class="seg" id="setup-catalogo">
         <select id="catalog-cartelle" style="display:none;width:100%;margin:10px 0 4px;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(148,163,184,.35);background:transparent;color:inherit;font:600 14px system-ui"></select>
-        <button id="catalog-svuota" class="btn small ghost" style="display:none;margin:4px 0 8px">🗑 Svuota le basi caricate</button>
+        <button id="catalog-svuota" class="btn" style="display:none;margin:6px 0 10px;border:1.5px solid rgba(239,68,68,.55);color:#f87171;font-weight:700">🗑 Svuota tutto il catalogo delle basi</button>
         <button class="seg-btn on" data-c="tutti">Tutti i brani</button>
         <button class="seg-btn" data-c="recent">Recenti</button>
         <button class="seg-btn" data-c="serata">Serata / coda</button>
@@ -1123,8 +1144,6 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-
-
 
 <!-- ============ TELECOMANDO (pagina ?ctrl=1) ============ -->
 <div id="tv-remote" class="tv-remote" hidden>

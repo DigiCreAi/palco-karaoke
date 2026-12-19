@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v83';
+  const VERSIONE = 'v84';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2697,7 +2697,13 @@
     g.restore();
   }
 
-  function scattaFoto() {
+  async function scattaFoto() {
+    /* SEMPRE la foto del cantante: se la camera è spenta la apro (v84) */
+    if (!S.live.cam.active) {
+      toast('📷 Apro la fotocamera per la tua foto…', 2200);
+      await toggleCamera();
+      await new Promise(r => setTimeout(r, 900));
+    }
     const nome = (S.song ? S.song.title : 'palco').replace(/[^\w\dàèéìòù -]+/gi, '_');
     /* con la camera attiva la foto è il cantante */
     const pv = $('cam-preview');
@@ -2744,8 +2750,14 @@
     if (b) b.classList.toggle('on', on);
   }
 
-  function toggleRec() {
+  async function toggleRec() {
     if (S.live.rec) { stopRec(); return; }
+    /* SEMPRE il video del cantante: se la camera è spenta la apro (v84) */
+    if (!S.live.cam.active) {
+      toast('🎥 Apro la fotocamera per il tuo video…', 2200);
+      await toggleCamera();
+      await new Promise(r => setTimeout(r, 900));
+    }
     const rc = $('rec-canvas');
     if (!rc || !rc.width) { toast('Palco non pronto.'); return; }
     if (!window.MediaRecorder) { toast('Registrazione video non supportata da questo browser.', 3600); return; }
@@ -3287,6 +3299,8 @@
       });
       const sv = $('catalog-svuota');
       if (sv) sv.onclick = svuotaBasiMie;
+      const sm = $('menu-svuota-catalogo');
+      if (sm) sm.onclick = () => { svuotaBasiMie(); document.getElementById('menu').hidden = true; };
     } catch (e) { /* noop */ }
     /* le tue basi: collega file .mid/.kar propri (restano in locale) */
     try {
