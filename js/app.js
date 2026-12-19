@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v81';
+  const VERSIONE = 'v82';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -250,7 +250,7 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC({ latencyHint: 0.3 });   // v44 — buffer ~300 ms: massima tolleranza agli scatti
+      S.ctx = new AC({ latencyHint: window.PALCO_AUDIO_LEGGERO ? 0.6 : 0.3 });   // v82 — TV deboli: buffer più ampio = zero scatti
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -2234,6 +2234,8 @@
       elenco.map(p => '<option value="' + p.replace(/"/g, '&quot;') + '">' + (p.includes('/') ? '— ' : '📁 ') + p.replace(/</g, '&lt;') + '</option>').join('');
     sel.style.display = elenco.length ? '' : 'none';
     sel.value = c.cartella && elenco.includes(c.cartella) ? c.cartella : 'all';
+    const sv = $('catalog-svuota');
+    if (sv) sv.style.display = (c.items || []).some(x => x.mie) ? '' : 'none';
   }
 
   function renderCatalog() {
@@ -2271,6 +2273,19 @@
         if (window.EXTRA) window.EXTRA.addToCoda({ id: x.slug || (x.t + '|' + x.a), title: x.t, artist: x.a, slug: x.slug, url: reale ? (x.file || '') : '' });
       };
       li.appendChild(plus);
+      /* le basi caricate dall'utente si possono cancellare (v82) */
+      if (x.mie) {
+        const del = document.createElement('button');
+        del.className = 'btn small ghost';
+        del.type = 'button';
+        del.textContent = '🗑';
+        del.title = 'Cancella questa base';
+        del.onclick = (e) => {
+          e.stopPropagation();
+          if (confirm('Cancellare la base «' + x.t + '»?')) rimuoviBasiMie(x.slug);
+        };
+        li.appendChild(del);
+      }
       ul.appendChild(li);
     });
     if (items.length > max) {
@@ -2295,6 +2310,14 @@
       const db = await this.apri(); if (!db) return;
       const tx = db.transaction('basi', 'readwrite');
       tx.objectStore('basi').put({ slug, nome, blob, cartella: cartella || 'Le tue basi', percorso: percorso || '', ts: Date.now() });
+  }, async togli(slug) {
+      const db = await this.apri(); if (!db) return;
+      const tx = db.transaction('basi', 'readwrite');
+      tx.objectStore('basi').delete(slug);
+  }, async svuota() {
+      const db = await this.apri(); if (!db) return;
+      const tx = db.transaction('basi', 'readwrite');
+      tx.objectStore('basi').clear();
   }, async tutti() {
       const db = await this.apri(); if (!db) return [];
       return await new Promise(res => {
@@ -2308,6 +2331,32 @@
     return nome.replace(/\.(mid|kar)$/i, '').replace(/[-_]+/g, ' ')
       .replace(/\s+/g, ' ').trim()
       .replace(/\b\w/g, m => m.toUpperCase());
+  }
+
+  /* cancella una base caricata (v82) */
+  function rimuoviBasiMie(slug) {
+    const c = S.catalog;
+    c.basi = (c.basi || []).filter(b => b.slug !== slug);
+    c.items = (c.items || []).filter(x => !(x.mie && x.slug === slug));
+    try { if (c.basiSet) c.basiSet.delete(slug); } catch (e) { /* noop */ }
+    try { IDB.togli(slug); } catch (e) { /* noop */ }
+    toast('🗑 Base cancellata', 2000);
+    aggiornaCartelleCatalogo();
+    renderCatalog();
+  }
+  /* svuota tutte le basi caricate (v82) */
+  function svuotaBasiMie() {
+    const c = S.catalog;
+    const quante = (c.items || []).filter(x => x.mie).length;
+    if (!quante) { toast('Non ci sono basi caricate.', 2200); return; }
+    if (!confirm('Cancellare TUTTE le ' + quante + ' basi caricate?')) return;
+    c.basi = [];
+    c.items = (c.items || []).filter(x => !x.mie);
+    try { if (c.basiSet) c.basiSet = new Set(); } catch (e) { /* noop */ }
+    try { IDB.svuota(); } catch (e) { /* noop */ }
+    toast('🗑 Tutte le basi caricate sono state cancellate', 2800);
+    aggiornaCartelleCatalogo();
+    renderCatalog();
   }
 
   async function aggiungiBasiMie(files, cartellaRichiesta) {
@@ -3236,6 +3285,8 @@
         S.catalog.cartella = sc.value;
         renderCatalog();
       });
+      const sv = $('catalog-svuota');
+      if (sv) sv.onclick = svuotaBasiMie;
     } catch (e) { /* noop */ }
     /* le tue basi: collega file .mid/.kar propri (restano in locale) */
     try {
@@ -3244,8 +3295,23 @@
       const campoCartella = () => (($('nome-cartella') || {}).value || '').trim();
       $('btn-collega-basi').onclick = () => ib && ib.click();
       $('btn-collega-cartella').onclick = () => ic && ic.click();
-      if (ib) ib.onchange = () => { aggiungiBasiMie([...(ib.files || [])], campoCartella()); ib.value = ''; };
-      if (ic) ic.onchange = () => { aggiungiBasiMie([...(ic.files || [])], ''); ic.value = ''; };
+      if (ib) ib.onchange = async () => {
+        const files = [...(ib.files || [])];
+        ib.value = '';
+        if (!files.length) { toast('Nessun file ricevuto. Riprova e conferma la scelta della cartella.', 4200); return; }
+        toast('⏳ Caricamento di ' + files.length + ' file…', 2600);
+        for (const f of files) await aggiungiBasiMie([f], campoCartella());
+        toast('✅ ' + files.length + ' basi caricate. Nel catalogo: il selettore 📁 Cartelle.', 4200);
+        renderCatalog();
+      };
+      if (ic) ic.onchange = async () => {
+        const files = [...(ic.files || [])];
+        ic.value = '';
+        if (!files.length) { toast('Nessun file ricevuto. Riprova.', 3200); return; }
+        for (const f of files) await aggiungiBasiMie([f], '');
+        toast('✅ ' + files.length + ' basi caricate.', 3200);
+        renderCatalog();
+      };
       ripristinaBasiMie();
     } catch (e) { /* noop */ }
     $('btn-catalog-back').onclick = () => showScreen('home');
@@ -3480,7 +3546,7 @@
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
     fitCurrentFont, fitCurrentFontSoon,
-    apriTemi, aggiornaApp, VERSIONE, caricaMidi, aggiungiBasiMie,
+    apriTemi, aggiornaApp, VERSIONE, caricaMidi, aggiungiBasiMie, rimuoviBasiMie, svuotaBasiMie,
     apriFont, chiudiFont, setFontPalco, fontPalcoCorrente, FONT_PALCO,
     /* telecomando TV: quando la TV è collegata i comandi vanno LÀ (v76) */
     togglePlay: (...a) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd('toggle'); return togglePlay(...a); },
