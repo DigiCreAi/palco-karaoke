@@ -189,6 +189,134 @@
     if (api.avviaDalCatalogo) api.avviaDalCatalogo({ slug: it.slug, t: it.t, a: it.a });
   }
 
+  /* ================= LA VERA SERATA (v86) =================
+     Dopo «Avvia»: tocca a GABRIELE → parte la sua canzone,
+     poi tocca a IRENA, e così via. Niente più catalogo vuoto. */
+  let TURNO = null;
+
+  function overlayTurno() {
+    let ov = document.getElementById('turno-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'turno-overlay';
+      ov.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:380;' +
+        'background:rgba(16,23,49,.94);color:#fff;border-radius:16px;padding:12px 16px;' +
+        'font:600 15px system-ui;box-shadow:0 12px 40px rgba(0,0,0,.45);display:flex;gap:10px;' +
+        'align-items:center;max-width:94vw;flex-wrap:wrap';
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  function badgeTurno() {
+    let b = document.getElementById('turno-badge');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'turno-badge';
+      b.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:379;' +
+        'background:rgba(16,23,49,.92);color:#fff;border:0;border-radius:999px;padding:9px 16px;' +
+        'font:700 14px system-ui;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+      document.body.appendChild(b);
+    }
+    return b;
+  }
+
+  function chiudiOverlayTurno() {
+    const ov = document.getElementById('turno-overlay');
+    if (ov) ov.remove();
+  }
+
+  function aggiornaBadgeTurno() {
+    const b = badgeTurno();
+    const t = TURNO && TURNO.seq[TURNO.idx];
+    if (!t) { b.remove(); return; }
+    b.textContent = '🎤 ' + t.nome + ' · ⏭ Prossimo';
+    b.onclick = () => { avanzaTurno(); };
+  }
+
+  function avanzaTurno() {
+    if (!TURNO) return;
+    TURNO.idx++;
+    if (TURNO.idx >= TURNO.seq.length) {
+      TURNO = null;
+      chiudiOverlayTurno();
+      const b = document.getElementById('turno-badge');
+      if (b) b.remove();
+      toast('🎤 Serata conclusa! Bravi tutti!', 4600);
+      return;
+    }
+    const t = TURNO.seq[TURNO.idx];
+    const ov = overlayTurno();
+    ov.innerHTML = '';
+    const tx = document.createElement('div');
+    tx.style.cssText = 'flex:1;min-width:180px';
+    tx.innerHTML = '<div style="font:800 19px system-ui">🎤 Tocca a ' + esc(t.nome) + '</div>' +
+      '<div style="opacity:.8;font-size:13.5px;margin-top:2px">' + esc(t.brano.t) + (t.brano.a ? ' · ' + esc(t.brano.a) : '') + '</div>';
+    const via = document.createElement('button');
+    via.className = 'btn primary';
+    via.textContent = '▶ Via!';
+    via.onclick = () => {
+      chiudiOverlayTurno();
+      avviaBrano(t.brano);
+      /* annuncia anche sulla TV collegata */
+      try {
+        if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
+          TELECOM.inviaCmd('presenta: Tocca a ' + t.nome + '!');
+        }
+      } catch (e) { /* noop */ }
+      /* e col presentatore, se acceso */
+      try { if (window.PRESENTATORE && PRESENTATORE.parla) PRESENTATORE.parla('Tocca a ' + t.nome + '!'); } catch (e) { /* noop */ }
+      aggiornaBadgeTurno();
+    };
+    const salta = document.createElement('button');
+    salta.className = 'btn ghost';
+    salta.textContent = '⏭ Salta';
+    salta.onclick = () => { avanzaTurno(); };
+    const fine = document.createElement('button');
+    fine.className = 'btn ghost';
+    fine.textContent = '⏹ Fine';
+    fine.onclick = () => {
+      TURNO = null;
+      chiudiOverlayTurno();
+      const b = document.getElementById('turno-badge');
+      if (b) b.remove();
+    };
+    ov.appendChild(tx);
+    ov.appendChild(via);
+    ov.appendChild(salta);
+    ov.appendChild(fine);
+    aggiornaBadgeTurno();
+  }
+
+  /* fine brano → passa al prossimo cantante da solo */
+  setInterval(() => {
+    if (!TURNO || TURNO.atteso) return;
+    const st = window.PALCO && window.PALCO.playerState && window.PALCO.playerState();
+    if (st && st.dur && st.time >= st.dur - 0.5) {
+      TURNO.atteso = true;
+      setTimeout(() => {
+        if (TURNO) TURNO.atteso = false;
+        avanzaTurno();
+      }, 1500);
+    }
+  }, 1000);
+
+  function avviaSerata() {
+    const persone = cantanti();
+    const lista = brani();
+    if (!persone.length) { toast('Aggiungi i cantanti.', 2600); return; }
+    if (!lista.length) { toast('Aggiungi i brani: apri «Serata / coda» e mettili in coda.', 3400); return; }
+    /* la sequenza: brano i lo canta il cantante i (si ruota se i cantanti finiscono) */
+    TURNO = {
+      seq: lista.map((b, i) => ({ nome: persone[i % persone.length], brano: b })),
+      idx: -1,
+      atteso: false
+    };
+    avanzaTurno();
+    const api = window.PALCO;
+    if (api && api.showScreen) api.showScreen('player');
+  }
+
   /* ---------------- applica ---------------- */
   function applica() {
     const nav = window.PALCO_NAV;
@@ -208,7 +336,8 @@
     }
     if (window.EXTRA && window.EXTRA.GARA && window.EXTRA.GARA.renderNomi) window.EXTRA.GARA.renderNomi();
     toast('Modalità: ' + (MODE[mode] ? MODE[mode].n : mode), 2000);
-    if (api && api.showScreen) api.showScreen('catalog');
+    /* v86: parte la VERA serata (tocca a X → la sua canzone), non il catalogo */
+    avviaSerata();
   }
 
   /* ---------------- apertura ---------------- */
