@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v73';
+  const VERSIONE = 'v74';
 
   /* ---------------- stato ---------------- */
   const S = {
