@@ -6,104 +6,192 @@
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font: 14.5px/1.65 Georgia, "Times New Roman", serif; color: #1c2333; }
-  .page { width: 210mm; min-height: 297mm; padding: 22mm 20mm; page-break-after: always; position: relative; }
+  body { font: 14.5px/1.66 Georgia, "Times New Roman", serif; color: #1c2333; }
+  .page { width: 210mm; min-height: 297mm; padding: 20mm 18mm; page-break-after: always; position: relative; }
   .page:last-child { page-break-after: auto; }
-  h1 { font-size: 30px; line-height: 1.2; margin-bottom: 6px; }
-  h2 { font-size: 18px; margin: 20px 0 8px; color: #312e81; }
+
+  /* copertina */
+  .cover { background:
+      radial-gradient(900px 500px at 80% -10%, rgba(245,158,11,.16), transparent 55%),
+      radial-gradient(800px 500px at 12% 25%, rgba(99,102,241,.22), transparent 55%),
+      linear-gradient(155deg, #0b1020 0%, #1e1b4b 55%, #312e81 100%);
+    color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 24mm 22mm; }
+  .cover .marchio { display: inline-flex; align-items: center; gap: 10px; font: 700 12px/1 system-ui;
+    letter-spacing: 3px; text-transform: uppercase; color: #fbbf24; border: 1.5px solid rgba(251,191,36,.5);
+    padding: 9px 16px; border-radius: 999px; width: max-content; margin-bottom: 30px; }
+  .cover h1 { font-size: 47px; line-height: 1.1; letter-spacing: -.5px; margin-bottom: 16px; }
+  .cover h1 .gold { color: #fbbf24; }
+  .cover .sub { font-size: 18.5px; color: #c7d2fe; max-width: 26ch; line-height: 1.55; }
+  .cover .foil { margin: 34px 0 0; width: 120px; height: 5px; border-radius: 3px;
+    background: linear-gradient(90deg, #f59e0b, #fcd34d, #b45309); }
+  .cover .foot { position: absolute; bottom: 22mm; left: 22mm; right: 22mm; display: flex;
+    justify-content: space-between; align-items: flex-end; font: 12px/1.5 system-ui; color: #a5b4fc; }
+  .cover .foot b { color: #fde68a; letter-spacing: 1.2px; }
+
+  /* certificato */
+  .cert-wrap { background: linear-gradient(150deg, #fefce8, #fffbeb 40%, #fdf4ff); padding: 12mm 10mm; }
+  .cert { border: 2.5px solid #b45309; outline: 1px solid #fcd34d; outline-offset: 5px;
+    background: #fffdf7; min-height: 240mm; padding: 16mm 15mm; position: relative; }
+  .cert .ang { position: absolute; width: 26px; height: 26px; border: 2.5px solid #b45309; }
+  .cert .ang.tl { top: 8mm; left: 8mm; border-right: 0; border-bottom: 0; }
+  .cert .ang.tr { top: 8mm; right: 8mm; border-left: 0; border-bottom: 0; }
+  .cert .ang.bl { bottom: 8mm; left: 8mm; border-right: 0; border-top: 0; }
+  .cert .ang.br { bottom: 8mm; right: 8mm; border-left: 0; border-top: 0; }
+  .cert .etich { text-align: center; font: 700 11.5px/1 system-ui; letter-spacing: 3.6px;
+    text-transform: uppercase; color: #b45309; margin-bottom: 10px; }
+  .cert h2 { text-align: center; font-size: 30px; letter-spacing: -.3px; margin-bottom: 4px; }
+  .cert h2 .gold { color: #b45309; }
+  .cert .sotto { text-align: center; color: #78716c; font-size: 13.5px; margin-bottom: 26px; }
+  .cert table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13.5px; }
+  .cert th { width: 38%; text-align: left; font: 700 11px/1 system-ui; letter-spacing: 1.4px;
+    text-transform: uppercase; color: #92400e; padding: 11px 12px; background: #fef3c7;
+    border: 1px solid #fcd34d; }
+  .cert td { padding: 11px 12px; border: 1px solid #fcd34d; background: #fffef9; }
+  .cert .numero { font: 800 17px ui-monospace, Consolas, monospace; letter-spacing: 2.5px; color: #7c2d12; }
+  .cert .dich { margin: 22px 0 8px; padding: 15px 17px; background: #fff7ed; border: 1px dashed #d97706;
+    border-radius: 10px; font-size: 13.5px; }
+  .cert .firme { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 40px; }
+  .cert .firme .t { border-top: 1.7px solid #44403c; padding-top: 9px; font: 12px/1.5 system-ui; color: #57534e; }
+  .cert .suggello { position: absolute; right: 16mm; bottom: 30mm; width: 118px; height: 118px;
+    border: 2.5px double #b45309; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    text-align: center; font: 700 10.5px/1.35 system-ui; letter-spacing: 1.4px; text-transform: uppercase;
+    color: #b45309; transform: rotate(-10deg); opacity: .8; }
+
+  /* condizioni */
+  h3 { font-size: 17px; margin: 18px 0 8px; color: #1e1b4b; }
+  h3:first-of-type { margin-top: 0; }
   p { margin-bottom: 9px; }
   ul { margin: 6px 0 12px 22px; } li { margin-bottom: 5px; }
-  .head { border-bottom: 3px solid #6366f1; padding-bottom: 14px; margin-bottom: 18px; }
   .kicker { display: inline-block; background: #eef2ff; color: #4338ca; font: 700 11.5px/1 system-ui;
     letter-spacing: 1.6px; text-transform: uppercase; padding: 7px 12px; border-radius: 999px; margin-bottom: 12px; }
   .box { background: #f6f7fb; border-left: 4.5px solid #6366f1; border-radius: 0 10px 10px 0; padding: 13px 16px; margin: 12px 0; }
-  .box.green { border-color: #10b981; background: #ecfdf5; }
-  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 13px; }
-  th { background: #eef2ff; text-align: left; padding: 8px 10px; border: 1px solid #d7dcec; }
-  td { padding: 8px 10px; border: 1px solid #d7dcec; vertical-align: top; }
-  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 34px; }
-  .sign .t { border-top: 1.5px solid #334155; padding-top: 8px; font-size: 12.5px; color: #475569; }
-  .footer { position: absolute; bottom: 12mm; left: 20mm; right: 20mm; display: flex; justify-content: space-between;
+  .box.gold { border-color: #d97706; background: #fffbeb; }
+  table.plain { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 13px; }
+  table.plain th { background: #eef2ff; text-align: left; padding: 8px 10px; border: 1px solid #d7dcec; }
+  table.plain td { padding: 8px 10px; border: 1px solid #d7dcec; vertical-align: top; }
+  .footer { position: absolute; bottom: 11mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between;
     font: 11px/1 system-ui; color: #94a3b8; }
-  .code { font: 700 15px ui-monospace, Consolas, monospace; letter-spacing: 1.5px; background: #eef2ff;
-    padding: 10px 14px; border-radius: 10px; display: inline-block; margin: 8px 0; }
 </style>
 </head>
 <body>
 
-<div class="page">
-  <div class="head">
-    <span class="kicker">Licenza commerciale</span>
-    <h1>Licenza Eventi &amp; Locali</h1>
-    <p style="color:#64748b">Effetto palco — Il karaoke che ti fa sentire sul palco</p>
-    <div class="code">LICENZA N. ______________________</div>
+<!-- COPERTINA -->
+<div class="page cover">
+  <div class="marchio">◆ Effetto palco · Documento ufficiale</div>
+  <h1>Licenza<br><span class="gold">Eventi &amp; Locali</span></h1>
+  <p class="sub">L'autorizzazione permanente a usare Effetto palco in ambito commerciale ed eventi pubblici.</p>
+  <div class="foil"></div>
+  <div class="foot">
+    <div>Licenza commerciale permanente<br>Edizione 2026</div>
+    <div style="text-align:right"><b>EFFETTO PALCO</b><br>Il karaoke che ti fa sentire sul palco</div>
   </div>
+</div>
 
-  <h2>1. Che cosa è questa licenza</h2>
-  <p>La presente Licenza Eventi &amp; Locali estende l'uso del software <b>Effetto palco Pro</b> oltre l'uso personale,
+<!-- CERTIFICATO -->
+<div class="page cert-wrap">
+  <div class="cert">
+    <div class="ang tl"></div><div class="ang tr"></div><div class="ang bl"></div><div class="ang br"></div>
+    <div class="etich">Certificato di Licenza Commerciale</div>
+    <h2>Eventi &amp; <span class="gold">Locali</span></h2>
+    <p class="sotto">Il presente certificato attesta il diritto d'uso commerciale del software Effetto palco Pro</p>
+
+    <table>
+      <tr><th>Numero di licenza</th><td class="numero">EPL-2026- _______________</td></tr>
+      <tr><th>Titolare</th><td>_______________________________________________</td></tr>
+      <tr><th>Prodotto</th><td>Effetto palco Pro — Licenza Eventi &amp; Locali</td></tr>
+      <tr><th>Dispositivi inclusi</th><td>Fino a 3 dispositivi contemporanei</td></tr>
+      <tr><th>Validità</th><td><b>Permanente</b> — senza rinnovi né costi ricorrenti</td></tr>
+      <tr><th>Emissione</th><td>____ / ____ / 20____</td></tr>
+    </table>
+
+    <div class="dich">
+      <b>Dichiarazione.</b> Il titolare del presente certificato è autorizzato a utilizzare il software
+      Effetto palco Pro per eventi privati a pagamento, serate in locali e attività commerciali,
+      manifestazioni pubbliche e prestazioni professionali, secondo le condizioni riportate nelle
+      pagine successive del presente documento.
+    </div>
+
+    <div class="firme">
+      <div class="t">Il venditore · Effetto palco</div>
+      <div class="t">Il titolare della licenza</div>
+      <div class="t">Data di emissione</div>
+      <div class="t">Luogo</div>
+    </div>
+
+    <div class="suggello">Effetto<br>palco<br>✔ ufficiale</div>
+  </div>
+  <div class="footer"><span>Licenza Eventi &amp; Locali · Effetto palco</span><span>2</span></div>
+</div>
+
+<!-- CONDIZIONI 1 -->
+<div class="page">
+  <span class="kicker">Condizioni di licenza</span>
+  <h3>1. Oggetto della licenza</h3>
+  <p>La Licenza Eventi &amp; Locali estende l'uso del software <b>Effetto palco Pro</b> oltre l'uso personale,
   permettendone l'utilizzo in ambito commerciale ed eventi pubblici, secondo le condizioni qui descritte.</p>
 
-  <h2>2. Cosa include</h2>
-  <table>
+  <h3>2. Cosa include</h3>
+  <table class="plain">
     <tr><th>Uso consentito</th><th>Dettagli</th></tr>
     <tr><td>Eventi privati a pagamento</td><td>Matrimoni, compleanni, battesimi, cene aziendali, feste private a pagamento</td></tr>
     <tr><td>Locali e attività commerciali</td><td>Bar, ristoranti, pub, circoli ricreativi: serate karaoke per il pubblico</td></tr>
     <tr><td>Eventi pubblici e manifestazioni</td><td>Sagre, festival, eventi in piazza, fiere, eventi aziendali</td></tr>
     <tr><td>Animatori e DJ</td><td>Uso professionale durante le prestazioni lavorative</td></tr>
     <tr><td>Numero di dispositivi</td><td>Fino a 3 dispositivi contemporaneamente (telefono, computer, TV)</td></tr>
+    <tr><td>Aggiornamenti</td><td>Inclusi per la versione principale Pro</td></tr>
+    <tr><td>Assistenza</td><td>Via email con priorità sui titolari della sola licenza personale</td></tr>
   </table>
 
-  <h2>3. Cosa NON include</h2>
+  <h3>3. Cosa NON include</h3>
   <ul>
     <li>La rivendita, la sublicenza o la distribuzione del software come prodotto proprio</li>
     <li>L'uso del marchio "Effetto palco" per attività commerciali proprie senza autorizzazione</li>
     <li>La creazione di servizi karaoke in cloud o piattaforme derivate basate sul software</li>
   </ul>
 
-  <h2>4. Contenuti musicali</h2>
+  <div class="box gold">
+    <b>In sintesi:</b> con questa licenza puoi usare Effetto palco a matrimoni, feste, locali ed eventi pubblici,
+    su fino a 3 dispositivi, per sempre. Tu porti la serata, il software fa il resto.
+  </div>
+  <div class="footer"><span>Licenza Eventi &amp; Locali · Condizioni</span><span>3</span></div>
+</div>
+
+<!-- CONDIZIONI 2 -->
+<div class="page">
+  <span class="kicker">Condizioni di licenza</span>
+  <h3>4. Contenuti musicali</h3>
   <div class="box">
     La licenza copre l'<b>uso del software</b>. Le basi musicali utilizzate durante gli eventi sono responsabilità
     dell'utilizzatore: per l'esecuzione pubblica di brani tutelati in Italia è richiesta l'autorizzazione SIAE
     da parte del locale o dell'organizzatore dell'eventuale evento (come previsto dalla normativa vigente).
   </div>
 
-  <h2>5. Durata e validità</h2>
+  <h3>5. Durata e validità</h3>
   <p>La licenza è <b>permanente</b> per la versione Pro acquistata, senza rinnovi né costi ricorrenti.
   Include gli aggiornamenti della versione principale.</p>
 
-  <div class="footer"><span>Licenza Eventi &amp; Locali · Effetto palco</span><span>1</span></div>
-</div>
-
-<div class="page">
-  <h2>6. Assistenza</h2>
+  <h3>6. Assistenza</h3>
   <p>Il titolare della licenza ha diritto all'assistenza via email per l'installazione e l'uso del software
-  durante gli eventi, con priorità sui titolari della sola licenza personale.</p>
+  durante gli eventi, con priorità rispetto ai titolari della sola licenza personale.</p>
 
-  <h2>7. Recesso</h2>
+  <h3>7. Recesso</h3>
   <p>Ai sensi del D.Lgs. 206/2005 (Codice del Consumo), per i prodotti digitali si applica quanto previsto
   sull'esecuzione del contratto con consenso espresso del consumatore alla perdita del diritto di recesso
   una volta iniziata la fruizione del contenuto digitale.</p>
 
-  <h2>8. Condizioni generali</h2>
+  <h3>8. Condizioni generali</h3>
   <ul>
     <li>Il software viene concesso "così com'è", senza garanzie di idoneità a fini particolari salvo quelle di legge.</li>
     <li>La responsabilità per l'uso del software durante gli eventi resta in capo all'organizzatore.</li>
     <li>Eventuali modifiche alle presenti condizioni saranno comunicate al titolare della licenza.</li>
+    <li>Per qualsiasi domanda: assistenza dal sito ufficiale di Effetto palco.</li>
   </ul>
 
-  <div class="box green">
-    <b>In sintesi:</b> con questa licenza puoi usare Effetto palco a matrimoni, feste, locali ed eventi pubblici,
-    su fino a 3 dispositivi, per sempre. Tu porti la serata, il software fa il resto.
+  <div class="box gold" style="margin-top:20px">
+    <b>Conserva questo documento.</b> Il certificato di pagina 2, compilato con il numero di licenza e i dati
+    del titolare, costituisce prova dell'acquisto e del diritto d'uso commerciale.
   </div>
-
-  <div class="sign">
-    <div class="t">Il venditore · Effetto palco</div>
-    <div class="t">Il titolare della licenza</div>
-    <div class="t">Data: ______________________</div>
-    <div class="t">Luogo: ______________________</div>
-  </div>
-
-  <div class="footer"><span>Licenza Eventi &amp; Locali · Effetto palco</span><span>2</span></div>
+  <div class="footer"><span>Licenza Eventi &amp; Locali · Condizioni</span><span>4</span></div>
 </div>
 
 </body>
