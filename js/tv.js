@@ -77,13 +77,21 @@
     };
     /* annuncio periodico: il telecomando sa che la TV c'è */
     setInterval(() => { invia({ tipo: 'stato', s: statoTV() }); inviaCan('stato', { s: statoTV() }); }, 1500);
-    /* telecomando via internet: codice a schermo + comandi dal canale */
-    if (apriCanale(c => esegui(c), () => inviaCan('stato', { s: statoTV() }), null)) {
-      const badge = document.createElement('div');
-      badge.textContent = 'Telecomando · codice ' + codiceTV();
-      badge.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:99;font:600 13px/1.2 system-ui,sans-serif;color:#cbd5e1;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:8px 12px;letter-spacing:.4px;';
-      document.body.appendChild(badge);
-    }
+    /* telecomando via internet: il codice si mostra SEMPRE (v71),
+       anche se la libreria Supabase non è ancora arrivata: prima il badge
+       compariva solo se il canale si apriva subito, e su TV lente non
+       appariva proprio. */
+    const badge = document.createElement('div');
+    badge.textContent = 'Telecomando · codice ' + codiceTV();
+    badge.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:99;font:600 13px/1.2 system-ui,sans-serif;color:#cbd5e1;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:8px 12px;letter-spacing:.4px;';
+    document.body.appendChild(badge);
+    /* il canale si appena Supabase è pronto (fino a ~30 tentativi) */
+    let tentativi = 0;
+    const apriQuandoPronto = () => {
+      if (apriCanale(c => esegui(c), () => inviaCan('stato', { s: statoTV() }), null)) return;
+      if (++tentativi < 30) setTimeout(apriQuandoPronto, 1500);
+    };
+    apriQuandoPronto();
     /* la TV entra davvero a tutto schermo quando possible */
     const fs = () => {
       if (document.fullscreenElement) return;
@@ -201,7 +209,7 @@
     setTimeout(() => {
       const t = $('tr-titolo');
       if (t && t.textContent === 'In attesa della TV…') {
-        t.textContent = 'Nessuna TV trovata: apri la TV con ?tv=1 sullo stesso browser.';
+        t.textContent = 'Nessuna TV trovata: apri la TV con ?tv=1 e inserisci qui il codice che mostra in basso a destra.';
       }
     }, 7000);
   }
