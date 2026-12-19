@@ -96,6 +96,12 @@
     const ov = document.createElement('div');
     ov.id = 'tv-codice-overlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(11,16,32,.92);color:#fff;font:600 22px/1.5 system-ui,sans-serif;text-align:center;';
+    ov.style.cursor = 'pointer';
+    ov.addEventListener('click', () => {
+      const P = window.PALCO;
+      if (P && P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
+      ov.remove();
+    });
     ov.innerHTML = '<div style="font-size:20px;letter-spacing:2px;text-transform:uppercase;color:#a5b4fc">Telecomando</div>'
       + '<div style="font-size:15px;color:#9fb3c8;margin:12px 0 6px">Sul telefono, apri il telecomando e digita questo codice:</div>'
       + '<div style="font-size:clamp(56px,12vw,110px);font-weight:800;letter-spacing:14px;color:#fbbf24">' + codiceTV() + '</div>'
@@ -209,6 +215,8 @@
       for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       const file = new File([buf], p.nome || 'brano.mid', { type: 'audio/midi' });
       if (P && P.caricaMidi) {
+        /* sblocca l'audio: senza gesto utente il browser lo tiene sospeso (v75) */
+        if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
         if (window.PRESENTATORE && PRESENTATORE.presenta && p.titolo) PRESENTATORE.presenta(p.titolo, p.artista || '');
         P.caricaMidi(file);
       }
@@ -260,6 +268,7 @@
           <button class="tr-btn" id="tr-manda-brano" style="flex:0 0 auto;padding:10px 14px">▶ TV</button>
         </div>
         <button class="tr-btn" id="tr-manda-file" style="margin-top:8px;width:100%">📁 Manda un file .mid/.kar</button>
+        <button class="tr-btn" id="tr-stacca" style="margin-top:8px;width:100%">🖥 Stacca il palco in una finestra (VanBasco style)</button>
         <input type="file" id="tr-file-input" accept=".mid,.kar" hidden>
       </div>
       <div>
@@ -303,42 +312,70 @@
     /* elenco brani del dispositivo regia (IndexedDB "palco-basi-mie") */
     const selBrano = document.getElementById('tr-brano');
     const caricaBraniRegia = () => {
+      const voci = [];
+      const visto = new Set();
+      const aggiungi = (nome, ottieniFile) => {
+        const key = String(nome).toLowerCase();
+        if (visto.has(key)) return;
+        visto.add(key);
+        voci.push({ nome, ottieniFile });
+      };
+      /* 1) tutto il catalogo della regia: basi collegate, drive, caricate */
+      try {
+        const P = window.PALCO;
+        const basi = (P && P.S && P.S.catalog && P.S.catalog.basi) || [];
+        basi.forEach(b => aggiungi(b.t || b.slug, async () => {
+          const resp = await fetch(b.file);
+          return new File([await resp.blob()], b.slug + (b.ext || '.mid'));
+        }));
+      } catch (e) { /* noop */ }
+      /* 2) basi collegate (IndexedDB locale del dispositivo) */
       try {
         const q2 = indexedDB.open('palco-basi-mie', 1);
         q2.onsuccess = () => {
           const g = q2.result.transaction('basi').objectStore('basi').getAll();
           g.onsuccess = () => {
-            const rec = g.result || [];
-            selBrano.innerHTML = rec.length
-              ? rec.map(r => '<option value="' + r.slug + '">' + String(r.nome || r.slug).replace(/[<>&]/g, '') + '</option>').join('')
-              : '<option value="">(nessuna base: usane una dalla libreria)</option>';
-            selBrano._rec = rec;
+            (g.result || []).forEach(r => aggiungi(r.nome || r.slug, async () => new File([r.blob], r.nome || (r.slug + '.mid'))));
+            scriviElenco();
           };
         };
-      } catch (e) { /* IndexedDB non disponibile */ }
+      } catch (e) { /* noop */ }
+      function scriviElenco() {
+        selBrano.innerHTML = voci.length
+          ? voci.map((v, i) => '<option value="' + i + '">' + String(v.nome).replace(/[<>&]/g, '') + '</option>').join('')
+          : '<option value="">(nessuna base: carica o collega le tue basi)</option>';
+        selBrano._voci = voci;
+      }
+      scriviElenco();
     };
     caricaBraniRegia();
 
     const inviaFile = (file) => {
       if (!file) return;
       if (!/\.(mid|kar)$/i.test(file.name)) { const t2 = $('tr-titolo'); if (t2) t2.textContent = 'Solo file .mid o .kar'; return; }
+      /* readAsDataURL: sicuro anche per file grandi (v75: il fromCharCode
+         con file oltre 64KB non partiva proprio) */
       const r = new FileReader();
       r.onload = () => {
-        const dati = btoa(String.fromCharCode.apply(null, new Uint8Array(r.result)));
+        const dati = String(r.result).split(',')[1] || '';
         const payload = { nome: file.name, titolo: file.name.replace(/\.(mid|kar)$/i, ''), artista: '', dati };
         invia({ tipo: 'brano', p: payload });
         inviaCan('brano', payload);
         const t2 = $('tr-titolo');
         if (t2) t2.textContent = 'Inviato alla TV: ' + file.name;
       };
-      r.readAsArrayBuffer(file);
+      r.readAsDataURL(file);
     };
     const btnManda = document.getElementById('tr-manda-brano');
-    if (btnManda) btnManda.addEventListener('click', () => {
-      const rec = selBrano._rec || [];
-      const voce = rec.find(x => x.slug === selBrano.value);
-      if (!voce || !voce.blob) { const t2 = $('tr-titolo'); if (t2) t2.textContent = 'Scegli un brano dalla lista.'; return; }
-      inviaFile(new File([voce.blob], voce.nome || (voce.slug + '.mid')));
+    if (btnManda) btnManda.addEventListener('click', async () => {
+      const voci = selBrano._voci || [];
+      const voce = voci[Number(selBrano.value)];
+      if (!voce) { const t2 = $('tr-titolo'); if (t2) t2.textContent = 'Scegli un brano dalla lista.'; return; }
+      try {
+        const t2 = $('tr-titolo');
+        if (t2) t2.textContent = 'Invio «' + voce.nome + '» alla TV…';
+        inviaFile(await voce.ottieniFile());
+      } catch (e) { const t2 = $('tr-titolo'); if (t2) t2.textContent = 'Errore nel preparare il brano.'; }
     });
     const btnFile = document.getElementById('tr-manda-file');
     const inFile = document.getElementById('tr-file-input');
@@ -346,6 +383,13 @@
       btnFile.addEventListener('click', () => inFile.click());
       inFile.addEventListener('change', () => { inviaFile(inFile.files && inFile.files[0]); inFile.value = ''; });
     }
+    const btnStacca = document.getElementById('tr-stacca');
+    if (btnStacca) btnStacca.addEventListener('click', () => {
+      /* stessa finestra del browser = collegamento automatico, senza codice */
+      window.open(location.pathname + '?tv=1', 'palco-tv', 'width=1280,height=720');
+      const t2 = $('tr-titolo');
+      if (t2) t2.textContent = 'Palco staccato: trascinalo sul secondo monitor o sulla TV.';
+    });
     const btnDici = document.getElementById('tr-dici');
     if (btnDici) btnDici.addEventListener('click', () => {
       const inp = document.getElementById('tr-presenta');

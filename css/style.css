@@ -2008,3 +2008,10 @@ html, body { overflow-x: hidden; }
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(430px, 88vw); max-height: 72vh; overflow-y: auto;
 }
+
+/* ===== v75: regia senza scroll orizzontale, larghezze contenute ===== */
+.tv-remote, #tr-regia { overflow-x: clip; max-width: 100%; }
+#tr-regia { width: 100%; max-width: 520px; }
+#tr-regia > div { width: 100%; box-sizing: border-box; min-width: 0; }
+#tr-regia select, #tr-regia input { max-width: 100%; min-width: 0; box-sizing: border-box; }
+#tr-regia .tr-btn { min-width: 0; overflow-wrap: anywhere; }
