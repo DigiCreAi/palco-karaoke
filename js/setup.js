@@ -303,9 +303,18 @@
 
   function avviaSerata() {
     const persone = cantanti();
-    const lista = brani();
+    /* v87: la serata si canta con la CODA (la scaletta); senza coda, solo brani CON base MIDI */
+    const api = window.PALCO;
+    let lista = brani();
+    const coda = (window.EXTRA && window.EXTRA.SERATA && window.EXTRA.SERATA.coda) || [];
+    if (coda.length) {
+      lista = coda.map((s, i) => ({ slug: 'coda-' + i, t: s.title || 'Brano', a: s.artist || '', coda: true, _song: s }));
+    } else {
+      const basiSet = (api && api.S && api.S.catalog && api.S.catalog.basiSet) || new Set();
+      lista = lista.filter(x => x.coda || basiSet.has(x.slug));
+    }
     if (!persone.length) { toast('Aggiungi i cantanti.', 2600); return; }
-    if (!lista.length) { toast('Aggiungi i brani: apri «Serata / coda» e mettili in coda.', 3400); return; }
+    if (!lista.length) { toast('La coda è vuota: metti i brani in coda con «+ Coda», oppure usa brani con base MIDI.', 4200); return; }
     /* la sequenza: brano i lo canta il cantante i (si ruota se i cantanti finiscono) */
     TURNO = {
       seq: lista.map((b, i) => ({ nome: persone[i % persone.length], brano: b })),
@@ -313,7 +322,6 @@
       atteso: false
     };
     avanzaTurno();
-    const api = window.PALCO;
     if (api && api.showScreen) api.showScreen('player');
   }
 

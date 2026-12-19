@@ -182,7 +182,9 @@
 
   function addToCoda(song) {
     if (!song) return;
-    if (SERATA.coda.some(c => c.id === song.id)) { TX('È già in coda.'); return; }
+    /* v87: chiave unica anche senza id (prima: undefined === undefined → solo il primo brano entrava!) */
+    const chiave = (s) => s.id || s.slug || ((s.title || '') + '|' + (s.artist || ''));
+    if (SERATA.coda.some(c => chiave(c) === chiave(song))) { TX('È già in coda.'); return; }
     SERATA.coda.push({
       id: song.id, slug: song.slug || song.id, title: song.title,
       artist: song.artist, url: song.url || '', bpm: song.bpm || 0,
