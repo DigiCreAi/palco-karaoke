@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v65';
+  const VERSIONE = 'v66';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2260,6 +2260,8 @@
     }
     c.basiSet = new Set(c.basi.map(b => b.slug));
     c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
+    /* home minimal: il catalogo/serata riappaiono solo con basi proprie (v66) */
+    try { if (window.homeBasi) window.homeBasi(c.basi.filter(b => b && b.file).length); } catch (e) { /* noop */ }
     return c.basi;
   }
 

@@ -61,30 +61,61 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="hero">
     <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v55</span></b></div>
     <h1>Canta come un professionista.</h1>
-    <p>Testi karaoke sincronizzati parola per parola, punteggio dell'intonazione in tempo reale,
-       tempo e tonalità regolabili. Funziona con qualsiasi file audio e file <code>.lrc</code>.</p>
+    <p>Il tuo palco karaoke: testo sincronizzato, punteggio dell'intonazione, tono e velocità a tuo piacimento.</p>
   </div>
 
   <div class="card sync-banner">
-    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5"/><path d="M10 3.5v5.2L5.4 18a2 2 0 0 0 1.8 3h9.6a2 2 0 0 0 1.8-3L14 8.7V3.5"/><path d="M7.5 14.5h9"/></g></svg></span>
+    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5" /><path d="M10 3.5v5.2L5.4 18a2 2 0 0 0 1.8 3h9.6a2 2 0 0 0 1.8-3L14 8.7V3.5" /><path d="M7.5 14.5h9" /></g></svg></span>
     <div>
       <h2>Auto-Karaoke Lab</h2>
-      <p>Carica una canzone cantata e trasformala in karaoke con riduzione voce, allineamento automatico o tap guidato.</p>
+      <p>Trasforma una canzone in karaoke: riduzione voce, allineamento automatico o tap guidato.</p>
     </div>
     <button id="btn-open-sync" class="btn primary">Apri il Lab →</button>
   </div>
 
-  <div class="card sync-banner catalog-banner">
-    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.2A2 2 0 0 1 6.5 3.2H19.5v15.3H6.7a2.2 2.2 0 0 0-2.2 2.2z"/><path d="M4.5 18.4a2.2 2.2 0 0 1 2.2-2.1h12.8"/></g></svg></span>
-    <div>
-      <h2>Catalogo 2.386 brani</h2>
-      <p>1.857 italiani, 500 internazionali e 29 extra: la base MIDI senza voce è un vero file .kar con musica e testo.</p>
+  <div class="home-grid">
+    <div class="card dropzone" id="dropzone" tabindex="0">
+      <div class="dz-inner">
+        <div class="dz-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="15" r="2.5" /></g></svg></div>
+        <h2>Carica i tuoi file</h2>
+        <p>Trascinali qui o scegli dal tuo dispositivo.</p>
+        <div class="dz-buttons">
+          <button id="btn-pick-audio" class="btn primary">Scegli file</button>
+          <button id="btn-pick-lyrics" class="btn">Testo .lrc</button>
+          <button id="btn-pick-pitch" class="btn">Track note</button>
+        </div>
+        <details class="info-formats">
+          <summary>i</summary>
+          <div class="info-pop">
+            <b>Formati supportati</b>
+            <ul>
+              <li><b>Audio:</b> .mp3 .wav .ogg .m4a .flac</li>
+              <li><b>MIDI karaoke:</b> .kar .mid — musica e testo sincronizzato, con punteggio</li>
+              <li><b>Video:</b> .mp4 .webm (sfondo del palco) · <b>CD+G:</b> .mp3 + .cdg/.bin</li>
+              <li><b>Testo:</b> .lrc .srt .vtt — i tag <code>&lt;mm:ss.xx&gt;</code> abilitano il testo parola per parola</li>
+              <li><b>Track note:</b> .txt — <code>2.50 3.00 60</code> (inizio fine nota in MIDI, 60 = Do4)</li>
+            </ul>
+          </div>
+        </details>
+        <div id="loaded-files" class="chips"></div>
+      </div>
     </div>
-    <button id="btn-open-catalog" class="btn primary">Apri il catalogo →</button>
+
+    <button id="btn-demo" class="link-demo">Non hai un file? <b>▶ Prova la demo inclusa</b></button>
   </div>
 
-  <div class="card sync-banner serata-banner">
-    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.6" cy="5" r="1.4"/><circle cx="4.6" cy="12" r="1.4"/><circle cx="4.6" cy="19" r="1.4"/></g></svg></span>
+  <!-- blocchi nascosti: riappaiono solo quando servono (basi proprie / contenuti) -->
+  <div class="card sync-banner catalog-banner" id="banner-catalogo" hidden>
+    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.2A2 2 0 0 1 6.5 3.2H19.5v15.3H6.7a2.2 2.2 0 0 0-2.2 2.2z" /><path d="M4.5 18.4a2.2 2.2 0 0 1 2.2-2.1h12.8" /></g></svg></span>
+    <div>
+      <h2 id="catalogo-home-titolo">Le tue basi</h2>
+      <p>Le basi che hai creato o collegato: cercane una e aggiungila alla coda.</p>
+    </div>
+    <button id="btn-open-catalog" class="btn primary">Apri →</button>
+  </div>
+
+  <div class="card sync-banner serata-banner" id="banner-serata" hidden>
+    <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11" /><circle cx="4.6" cy="5" r="1.4" /><circle cx="4.6" cy="12" r="1.4" /><circle cx="4.6" cy="19" r="1.4" /></g></svg></span>
     <div>
       <h2>Modalità serata e duetto</h2>
       <p>Coda dei brani, votazione del pubblico, classifica locale, duetto e presentatore virtuale.</p>
@@ -93,82 +124,26 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 
   <div class="home-grid">
-    <div class="card dropzone" id="dropzone" tabindex="0">
-      <div class="dz-inner">
-        <div class="dz-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></svg></div>
-        <h2>Trascina qui i file</h2>
-        <p>Audio (<code>.mp3 .wav .ogg .m4a .flac</code>), MIDI (<code>.kar .mid</code>), video (<code>.mp4 .webm</code>), CD+G (<code>.cdg .bin</code>) e testo (<code>.lrc .srt .vtt</code>)<br>Track note (<code>.txt</code>, opzionale)</p>
-        <div class="dz-buttons">
-          <button id="btn-pick-audio" class="btn">Audio</button>
-          <button id="btn-pick-lyrics" class="btn">Testo .lrc</button>
-          <button id="btn-pick-pitch" class="btn">Track note</button>
-        </div>
-        <div id="loaded-files" class="chips"></div>
-      </div>
-    </div>
-
-    <div class="card demo-card">
+    <div class="card demo-card" id="card-demo" hidden>
       <h2>Demo inclusa</h2>
       <div class="demo-title">Luce nella Notte</div>
       <div class="demo-artist">Palco Studio · canzone originale con track note per il punteggio</div>
-      <button id="btn-demo" class="btn primary big-cta">▶ Avvia la demo</button>
       <div id="demo-status" class="demo-status"></div>
       <p class="hint">Nessun file richiesto: la demo viene sintetizzata dal browser.</p>
     </div>
 
-    <div class="card library-card">
+    <div class="card library-card" id="card-libreria" hidden>
       <h2>Libreria recente</h2>
       <ul id="recent-list" class="recent-list"></ul>
       <p class="hint">Le canzoni recenti vengono ricaricate ri-selezionando il file audio.</p>
     </div>
 
-    <div class="card classifica-card">
+    <div class="card classifica-card" id="card-classifica" hidden>
       <h2>Classifica</h2>
       <ul id="classifica-list" class="recent-list"></ul>
-      <p class="hint">I migliori punteggi del questo dispositivo, brano per brano. Si aggiunge dal risultato del brano.</p>
+      <p class="hint">I migliori punteggi di questo dispositivo, brano per brano.</p>
     </div>
   </div>
-
-  <section class="card formats">
-    <h2 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4"/><path d="M9 12h6M9 15.5h6"/></g></svg> Formati supportati</h2>
-    <div class="fmt-cols">
-      <div>
-        <h3 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4"/><path d="M9 12h6M9 15.5h6"/></g></svg> Testo: .lrc · .srt · .vtt</h3>
-        <pre>[ti:Titolo]
-[ar:Artista]
-[00:12.50]Prima riga
-[00:18.00]&lt;00:18.00&gt;Eva&lt;00:18.80&gt;ry &lt;00:19.60&gt;word</pre>
-        <p>I tag <code>&lt;mm:ss.xx&gt;</code> abilitano il riempimento parola-per-parola.
-          Sono accettati anche i sottotitoli <b>.srt</b> e <b>.vtt</b> (convertiti automaticamente).</p>
-      </div>
-      <div>
-        <h3 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></svg> Track note (punteggio)</h3>
-        <pre># inizio fine nota (secondi)
-2.50 3.00 60
-3.00 3.50 64
-3.50 4.00 67</pre>
-        <p>Nota in MIDI (60 = Do4) o nome (<code>C4</code>, <code>La3</code>, <code>Sol#4</code>).</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="card formats">
-    <h2 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></svg> File .kar / .mid (MIDI karaoke)</h2>
-    <p>Trascina un <code>.kar</code>/<code>.mid</code> tra i file audio: viene <b>riprodotto con un banco strumenti General MIDI</b>
-      (piano, archi, chitarra, batteria…) e il <b>testo sincronizzato</b> contenuto nel file viene letto automaticamente.
-      Le note del file diventano anche la <b>track per il punteggio</b> dell'intonazione.
-      Il pulsante <b>.kar</b> nel player <b>esporta</b> il brano corrente come vero file karaoke MIDI
-      (testo + melodia guida), apribile in VanBasco, Karafun e simili.</p>
-  </section>
-
-  <section class="card formats">
-    <h2 class="fmt-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="13" height="13" rx="3"/><path d="M16 10.5l5-2.5v8l-5-2.5"/></g></svg> Video karaoke e CD+G</h2>
-    <p>Associa al brano un <b>video karaoke</b> (<code>.mp4</code> · <code>.webm</code>): viene mostrato come sfondo
-      del palco, sincronizzato con la riproduzione (audio del video a scelta, oppure muto se preferisci la tua base).
-      Con <b>MP3+G</b> trascina insieme <code>.mp3</code> e <code>.cdg</code>/<code>.bin</code>: il browser decodifica la
-      <b>grafica CD+G</b> (testi a colori anni 80/90) e la disegna sul palco, sincronizzata col brano.
-      Utile per le basi MIDI scaricate dai siti di karaoke italiani.</p>
-  </section>
 
   <footer class="foot">PALCO è un prodotto di <b>DigiCreAi</b> · gira interamente nel browser: nessun upload, nessun server.</footer>
 </section>
@@ -1216,5 +1191,41 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/online.js"></script>
 <script src="js/tv.js"></script>
 <script src="js/cast.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  function aggiornaCard(idCard, idList) {
+    var card = document.getElementById(idCard);
+    var list = document.getElementById(idList);
+    if (card && list) card.hidden = list.querySelectorAll('li:not(.empty)').length === 0;
+  }
+  function osserva(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    new MutationObserver(function () {
+      aggiornaCard('card-libreria', 'recent-list');
+      aggiornaCard('card-classifica', 'classifica-list');
+    }).observe(el, { childList: true });
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    osserva('recent-list'); osserva('classifica-list');
+    aggiornaCard('card-libreria', 'recent-list');
+    aggiornaCard('card-classifica', 'classifica-list');
+  });
+  /* catalogo e serata riappaiono solo con basi proprie (creata o collegata) */
+  window.homeBasi = function (n) {
+    var b = document.getElementById('banner-catalogo');
+    var s = document.getElementById('banner-serata');
+    if (!b) return;
+    var vis = n > 1;
+    b.hidden = !vis; s.hidden = !vis;
+    if (vis) {
+      var t = document.getElementById('catalogo-home-titolo');
+      if (t) t.textContent = 'Le tue basi · ' + n + ' brani';
+    }
+  };
+})();
+</script>
 </body>
 </html>
