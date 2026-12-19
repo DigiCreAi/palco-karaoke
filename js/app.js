@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v66';
+  const VERSIONE = 'v67';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2060,7 +2060,6 @@
   /* ---------------- catalogo 1.000 brani ---------------- */
   const CATALOG_SOURCES = [
     'data/catalogo.json',
-    'https://drive.google.com/uc?id=1r0k-ZcrWWf8Q7UJ9wgmGTmk043YhvPUd&export=download',
   ];
 
   async function loadCatalog() {
@@ -2073,7 +2072,7 @@
         const r = await fetch(url, { cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const items = await r.json();
-        if (!Array.isArray(items) || !items.length) throw new Error('catalogo vuoto');
+        if (!Array.isArray(items)) throw new Error('catalogo non valido');
         c.items = items;
         // catalogo extra (basi MIDI varie: religiose, bambini, natalizie…)
         try {
@@ -2096,6 +2095,10 @@
           }
         } catch (e) { /* drive assente */ }
         c.loaded = true;
+        if (!c.items.length) {
+          const st = $('catalog-status');
+          if (st) st.textContent = 'Nessun brano: collega le tue basi (.mid .kar).';
+        }
         const ita = c.items.filter(x => x.l === 'ita').length;
         const extra = c.items.filter(x => x.l === 'extra').length;
         $('catalog-count').textContent = `${c.items.length} brani · ${ita} italiani + ${c.items.length - ita - extra} internazionali + ${extra} extra`;
@@ -2240,6 +2243,82 @@
       li.textContent = `… altri ${items.length - max} brani: raffina la ricerca.`;
       ul.appendChild(li);
     }
+  }
+
+  /* ===== Le tue basi: collega file .mid/.kar propri (restano in locale, v67) ===== */
+  const IDB = { db: null, async apri() {
+      if (this.db) return this.db;
+      this.db = await new Promise(res => {
+        const q = indexedDB.open('palco-basi-mie', 1);
+        q.onupgradeneeded = () => q.result.createObjectStore('basi', { keyPath: 'slug' });
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => res(null);
+      });
+      return this.db;
+  }, async metti(slug, nome, blob) {
+      const db = await this.apri(); if (!db) return;
+      const tx = db.transaction('basi', 'readwrite');
+      tx.objectStore('basi').put({ slug, nome, blob, ts: Date.now() });
+  }, async tutti() {
+      const db = await this.apri(); if (!db) return [];
+      return await new Promise(res => {
+        const q = db.transaction('basi').objectStore('basi').getAll();
+        q.onsuccess = () => res(q.result || []);
+        q.onerror = () => res([]);
+      });
+  } };
+
+  function nomeInTitolo(nome) {
+    return nome.replace(/\.(mid|kar)$/i, '').replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ').trim()
+      .replace(/\b\w/g, m => m.toUpperCase());
+  }
+
+  async function aggiungiBasiMie(files) {
+    const c = S.catalog;
+    if (!c.basi) c.basi = [];
+    if (!c.items) c.items = [];
+    let n = 0;
+    for (const f of files) {
+      if (!/\.(mid|kar)$/i.test(f.name)) continue;
+      const slug = f.name.toLowerCase().replace(/\.(mid|kar)$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      if (c.basi.some(b => b.slug === slug)) { toast('«' + f.name + '» è già tra le tue basi.', 3000); continue; }
+      const voce = { slug, t: nomeInTitolo(f.name), a: 'Le tue basi', file: URL.createObjectURL(f), ext: (f.name.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+      c.basi.push(voce);
+      if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: voce.a, l: 'mie', mie: true });
+      c.loaded = true;
+      IDB.metti(slug, f.name, f);
+      n++;
+    }
+    if (!n) return;
+    try {
+      c.basiSet = new Set(c.basi.map(b => b.slug));
+      c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
+      if (window.homeBasi) window.homeBasi(c.basi.filter(b => b && b.file).length);
+    } catch (e) { /* noop */ }
+    toast(n === 1 ? 'Base aggiunta tra le tue basi ✓' : n + ' basi aggiunte tra le tue basi ✓', 3400);
+    const st = $('catalog-status');
+    if (st) st.textContent = 'Le tue basi: ' + c.items.length + ' brani.';
+  }
+
+  async function ripristinaBasiMie() {
+    try {
+      const rec = await IDB.tutti();
+      if (!rec.length) return;
+      const c = S.catalog;
+      if (!c.basi) c.basi = [];
+      if (!c.items) c.items = [];
+      for (const r of rec) {
+        if (c.basi.some(b => b.slug === r.slug)) continue;
+        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: 'Le tue basi', file: URL.createObjectURL(r.blob), ext: (r.nome.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+        c.basi.push(voce);
+        if (!c.items.some(x => x.slug === r.slug)) c.items.push({ slug: r.slug, t: voce.t, a: voce.a, l: 'mie', mie: true });
+      }
+      c.basiSet = new Set(c.basi.map(b => b.slug));
+      c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
+      c.loaded = true;
+      if (window.homeBasi) window.homeBasi(c.basi.filter(b => b && b.file).length);
+    } catch (e) { /* IndexedDB non disponibile: la sessione resta utilizzabile */ }
   }
 
   /* Basi MIDI verificate (file .kar/.mid senza voce, con musica e testo sincronizzato).
@@ -3097,6 +3176,13 @@
 
     /* catalogo */
     $('btn-open-catalog').onclick = openCatalog;
+    /* le tue basi: collega file .mid/.kar propri (restano in locale) */
+    try {
+      const ib = $('input-basi-mie');
+      $('btn-collega-basi').onclick = () => ib && ib.click();
+      if (ib) ib.onchange = () => { aggiungiBasiMie([...(ib.files || [])]); ib.value = ''; };
+      ripristinaBasiMie();
+    } catch (e) { /* noop */ }
     $('btn-catalog-back').onclick = () => showScreen('home');
     $('btn-catalog-refresh').onclick = async () => {
       S.catalog.loaded = false;
