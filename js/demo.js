@@ -194,17 +194,18 @@ const Demo = (() => {
       ni += notes.length;
       const chars = [];
       let sylIdx = 0;
-      let firstOverall = true;
+      let firstWord = true;
       for (const word of def.words) {
+        /* lo spazio separa le PAROLE, non le sillabe (v68) */
+        if (!firstWord) chars.push({ t: notes[sylIdx][0] * SPB, text: ' ' });
+        firstWord = false;
         for (const syl of word) {
           const note = notes[sylIdx];
           const sStart = note[0] * SPB;
           const sEnd = (sylIdx + 1 < notes.length ? notes[sylIdx + 1][0] : note[0] + note[1]) * SPB;
-          if (!firstOverall) chars.push({ t: sStart, text: ' ' });
           [...syl].forEach((ch, ci) => {
             chars.push({ t: sStart + (ci / Math.max(1, syl.length)) * (sEnd - sStart), text: ch });
           });
-          firstOverall = false;
           sylIdx++;
         }
       }

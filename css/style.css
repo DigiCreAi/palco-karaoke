@@ -1996,3 +1996,7 @@ html, body { overflow-x: hidden; }
 }
 .link-demo b { color: #a5b4fc; }
 .link-demo:hover b { color: #c4b5fd; }
+
+/* ===== Icone SVG nei bottoni player (fix triangolo enorme, v68) ===== */
+.cbtn svg, .quickbtn svg, .cbtn.big svg { width: 22px; height: 22px; display: block; }
+.cbtn.big svg { width: 26px; height: 26px; }
