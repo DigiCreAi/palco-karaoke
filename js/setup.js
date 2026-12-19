@@ -173,7 +173,7 @@
       bCoda.title = 'Metti in coda';
       bCoda.onclick = () => {
         if (window.EXTRA && window.EXTRA.addToCoda) {
-          window.EXTRA.addToCoda(it.coda ? it._song : { title: it.t, artist: it.a });
+          window.EXTRA.addToCoda(it.coda ? it._song : { id: it.slug, slug: it.slug, title: it.t, artist: it.a });   // v88 — senza slug la coda non sa cosa suonare
           toast('In coda: ' + it.t, 1800);
         }
       };

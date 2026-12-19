@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v87';
+  const VERSIONE = 'v88';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -477,6 +477,18 @@
        32 MB e la decodifica blocca: la lasciamo in background, così il palco
        e il conto rovescio partono già e la musica arriva quando è pronta
        (prima l'utente restava a guardare una schermata ferma). */
+    /* v88: il primo caricamento del banco sonoro può durare (32 MB su rete lenta):
+       senza feedback l'utente pensa che "non parte". Un overlay chiaro. */
+    let ovCarico = null;
+    if (isMidi && !(S.player && S.player.ready)) {
+      ovCarico = document.createElement('div');
+      ovCarico.style.cssText = 'position:fixed;inset:0;z-index:420;display:flex;flex-direction:column;' +
+        'gap:12px;align-items:center;justify-content:center;background:rgba(11,16,32,.88);color:#fff;' +
+        'font:700 19px system-ui;text-align:center;padding:24px';
+      ovCarico.innerHTML = '<div style="font-size:40px">🎹</div><div>Preparo la musica…</div>' +
+        '<div style="font:500 14px system-ui;opacity:.8">Prima volta: si carica il banco sonoro, un attimo di pazienza.</div>';
+      document.body.appendChild(ovCarico);
+    }
     let banco = Promise.resolve(true);
     if (isMidi) {
       const nomi = {
@@ -508,6 +520,7 @@
         try { S.player.load(opts.midi); } catch (e) { /* noop */ }
         return S.sfReady;
       })();
+      banco.then(() => { if (ovCarico) ovCarico.remove(); }).catch(() => { if (ovCarico) ovCarico.remove(); });
     } else {
       try { S.player.load(buffer); } catch (e) { /* noop */ }
     }
@@ -2439,7 +2452,9 @@
 
   async function avviaDalCatalogo(song) {
     const c = S.catalog;
-    if (c.busy) return;
+    /* v88: se il catalogo sta caricando NON rinunciare — aspetta (prima: return silenzioso = non partiva nulla) */
+    for (let i = 0; i < 24 && c.busy; i++) await new Promise(r => setTimeout(r, 250));
+    if (c.busy) { toast('Il catalogo sta caricando: riprova tra un attimo.', 3000); return; }
     clearVideo();
     ensureCtx();                       // sblocca l'audio subito, nel gesto del click
     await loadBasi();
@@ -2524,13 +2539,30 @@
   /* -------- serata: avvia un brano dalla coda (dati dell'indice basi) -------- */
   async function avviaDaCoda(song) {
     const c = S.catalog;
-    const slug = song.slug;
-    if (!slug) return;
     await loadBasi();
-    const b = (c.basiBySlug && c.basiBySlug.get(slug)) || (c.basi || []).find(x => x.slug === slug);
-    if (!b) { toast('Base non trovata per "' + song.title + '".'); return; }
-    await avviaDalCatalogo({ slug, t: song.title, a: song.artist || '', y: song.anno || 0 });
+    let slug = song.slug;
+    /* v88: senza slug (vecchie voci in coda) cerco per titolo+artista */
+    let b = slug && ((c.basiBySlug && c.basiBySlug.get(slug)) || (c.basi || []).find(x => x.slug === slug));
+    if (!b) {
+      const chiave = ((song.title || '') + ' ' + (song.artist || '')).trim().toLowerCase();
+      b = (c.basi || []).find(x => chiave && ((x.t + ' ' + (x.a || '')).trim().toLowerCase() === chiave || (x.t || '').toLowerCase() === (song.title || '').toLowerCase()));
+      if (b) slug = b.slug;
+    }
+    if (!b || !slug) {
+      toast('Base MIDI non trovata per «' + (song.title || 'questo brano') + '»: carica la base o scegli un brano con la label "base MIDI".', 4600);
+      return;
+    }
+    await avviaDalCatalogo({ slug, t: song.title || b.t, a: song.artist || b.a || '', y: song.anno || 0 });
   }
+
+  /* v88: precarica il banco sonoro in background: la prima canzone parte subito */
+  setTimeout(() => {
+    try {
+      if (!S.ctx) return;
+      ensurePlayerFor(true);
+      if (S.player && S.player.ensureReady) S.player.ensureReady(S.sfUrl).catch(() => {});
+    } catch (e) { /* noop */ }
+  }, 2500);
 
   /* ---------------- libreria recente ---------------- */
   function loadRecent() {
