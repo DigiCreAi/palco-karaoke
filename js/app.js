@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v68';
+  const VERSIONE = 'v69';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2255,10 +2255,10 @@
         q.onerror = () => res(null);
       });
       return this.db;
-  }, async metti(slug, nome, blob) {
+  }, async metti(slug, nome, blob, cartella) {
       const db = await this.apri(); if (!db) return;
       const tx = db.transaction('basi', 'readwrite');
-      tx.objectStore('basi').put({ slug, nome, blob, ts: Date.now() });
+      tx.objectStore('basi').put({ slug, nome, blob, cartella: cartella || 'Le tue basi', ts: Date.now() });
   }, async tutti() {
       const db = await this.apri(); if (!db) return [];
       return await new Promise(res => {
@@ -2274,7 +2274,7 @@
       .replace(/\b\w/g, m => m.toUpperCase());
   }
 
-  async function aggiungiBasiMie(files) {
+  async function aggiungiBasiMie(files, cartellaRichiesta) {
     const c = S.catalog;
     if (!c.basi) c.basi = [];
     if (!c.items) c.items = [];
@@ -2283,11 +2283,17 @@
       if (!/\.(mid|kar)$/i.test(f.name)) continue;
       const slug = f.name.toLowerCase().replace(/\.(mid|kar)$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (c.basi.some(b => b.slug === slug)) { toast('«' + f.name + '» è già tra le tue basi.', 3000); continue; }
-      const voce = { slug, t: nomeInTitolo(f.name), a: 'Le tue basi', file: URL.createObjectURL(f), ext: (f.name.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+      /* cartella: da campo, da percorso della cartella selezionata, oppure default */
+      let cartella = cartellaRichiesta || '';
+      if (!cartella && f.webkitRelativePath && f.webkitRelativePath.includes('/')) {
+        cartella = f.webkitRelativePath.split('/')[0];
+      }
+      if (!cartella) cartella = 'Le tue basi';
+      const voce = { slug, t: nomeInTitolo(f.name), a: cartella, cartella, file: URL.createObjectURL(f), ext: (f.name.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
       c.basi.push(voce);
-      if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: voce.a, l: 'mie', mie: true });
+      if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: cartella, l: 'mie', mie: true });
       c.loaded = true;
-      IDB.metti(slug, f.name, f);
+      IDB.metti(slug, f.name, f, cartella);
       n++;
     }
     if (!n) return;
@@ -2310,9 +2316,10 @@
       if (!c.items) c.items = [];
       for (const r of rec) {
         if (c.basi.some(b => b.slug === r.slug)) continue;
-        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: 'Le tue basi', file: URL.createObjectURL(r.blob), ext: (r.nome.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+        const cartella = r.cartella || 'Le tue basi';
+        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: cartella, cartella, file: URL.createObjectURL(r.blob), ext: (r.nome.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
         c.basi.push(voce);
-        if (!c.items.some(x => x.slug === r.slug)) c.items.push({ slug: r.slug, t: voce.t, a: voce.a, l: 'mie', mie: true });
+        if (!c.items.some(x => x.slug === r.slug)) c.items.push({ slug: r.slug, t: voce.t, a: cartella, l: 'mie', mie: true });
       }
       c.basiSet = new Set(c.basi.map(b => b.slug));
       c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
@@ -3179,8 +3186,12 @@
     /* le tue basi: collega file .mid/.kar propri (restano in locale) */
     try {
       const ib = $('input-basi-mie');
+      const ic = $('input-cartella-mie');
+      const campoCartella = () => (($('nome-cartella') || {}).value || '').trim();
       $('btn-collega-basi').onclick = () => ib && ib.click();
-      if (ib) ib.onchange = () => { aggiungiBasiMie([...(ib.files || [])]); ib.value = ''; };
+      $('btn-collega-cartella').onclick = () => ic && ic.click();
+      if (ib) ib.onchange = () => { aggiungiBasiMie([...(ib.files || [])], campoCartella()); ib.value = ''; };
+      if (ic) ic.onchange = () => { aggiungiBasiMie([...(ic.files || [])], ''); ic.value = ''; };
       ripristinaBasiMie();
     } catch (e) { /* noop */ }
     $('btn-catalog-back').onclick = () => showScreen('home');

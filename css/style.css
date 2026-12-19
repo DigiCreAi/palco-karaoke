@@ -2000,3 +2000,11 @@ html, body { overflow-x: hidden; }
 /* ===== Icone SVG nei bottoni player (fix triangolo enorme, v68) ===== */
 .cbtn svg, .quickbtn svg, .cbtn.big svg { width: 22px; height: 22px; display: block; }
 .cbtn.big svg { width: 26px; height: 26px; }
+
+/* ===== v69: hidden sempre rispettato + icone link + popover centrato ===== */
+[hidden] { display: none !important; }
+.link-demo svg { width: 15px; height: 15px; vertical-align: -2px; }
+.info-formats .info-pop {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(430px, 88vw); max-height: 72vh; overflow-y: auto;
+}

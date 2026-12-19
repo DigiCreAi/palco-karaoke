@@ -84,8 +84,15 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="btn-pick-lyrics" class="btn">Testo .lrc</button>
           <button id="btn-pick-pitch" class="btn">Track note</button>
         </div>
-        <button id="btn-collega-basi" class="btn ghost" style="margin-top:10px">📁 Collega le tue basi (.mid .kar)</button>
+        <div class="collega-basi">
+          <input type="text" id="nome-cartella" placeholder="Nome cartella (es. Festa anni 80)" maxlength="40" style="margin-top:10px">
+          <div class="dz-buttons" style="margin-top:8px">
+            <button id="btn-collega-basi" class="btn ghost">📁 Collega file (.mid .kar)</button>
+            <button id="btn-collega-cartella" class="btn ghost">📂 Collega una cartella</button>
+          </div>
+        </div>
         <input type="file" id="input-basi-mie" multiple accept=".mid,.kar" hidden>
+        <input type="file" id="input-cartella-mie" webkitdirectory directory multiple hidden>
         <details class="info-formats">
           <summary>i</summary>
           <div class="info-pop">
