@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v82';
+  const VERSIONE = 'v83';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -3095,7 +3095,7 @@
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => toast('Schermo intero non disponibile.'));
     };
-    $('btn-fs-exit').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); };
+    $('btn-fs-exit').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); document.body.classList.remove('fs'); };   // v83 — 'fs' anche solo CSS (TV)
     document.addEventListener('fullscreenchange', syncFullscreen);
     $('btn-insieme').onclick = toggleInsieme;
 
@@ -3546,7 +3546,7 @@
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
     fitCurrentFont, fitCurrentFontSoon,
-    apriTemi, aggiornaApp, VERSIONE, caricaMidi, aggiungiBasiMie, rimuoviBasiMie, svuotaBasiMie,
+    apriTemi, aggiornaApp, VERSIONE, caricaMidi, aggiungiBasiMie, rimuoviBasiMie, svuotaBasiMie, S,
     apriFont, chiudiFont, setFontPalco, fontPalcoCorrente, FONT_PALCO,
     /* telecomando TV: quando la TV è collegata i comandi vanno LÀ (v76) */
     togglePlay: (...a) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd('toggle'); return togglePlay(...a); },

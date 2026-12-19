@@ -1394,7 +1394,7 @@ const SF2 = (() => {
       const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0 };
       /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
          = scatti continui. In modalità leggera si spegne la voce più vecchia. */
-      const maxV = window.PALCO_AUDIO_LEGGERO ? 24 : 64;
+      const maxV = window.PALCO_AUDIO_LEGGERO ? 48 : 64;   // v83 — 24 era troppo basso: accordi soffocati = tremolio
       while (this._voices.length >= maxV) {
         const vecchia = this._voices.shift();
         /* fade breve prima di spegnere: stop secco = click odiosi (v80) */

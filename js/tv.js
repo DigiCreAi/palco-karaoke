@@ -217,6 +217,12 @@
       const buf = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       const file = new File([buf], p.nome || 'brano.mid', { type: 'audio/midi' });
+      /* testo .lrc ricevuto dalla regia: usalo prima di caricare il brano (v83) */
+      try {
+        if (p.testoLrc && P.S && P.S.pending) {
+          P.S.pending.lyrics = new File([p.testoLrc], (p.titolo || 'testo') + '.lrc', { type: 'text/plain' });
+        }
+      } catch (e) { /* noop */ }
       if (P && P.caricaMidi) {
         /* sblocca l'audio: senza gesto utente il browser lo tiene sospeso (v75) */
         if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }

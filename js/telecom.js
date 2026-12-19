@@ -86,7 +86,7 @@ const TELECOM = (() => {
   function inviaBrano(file) {
     if (!deveInviare()) return false;
     const r = new FileReader();
-    r.onload = () => {
+    r.onload = async () => {
       const dati = String(r.result).split(',')[1] || '';
       const payload = {
         nome: file.name,
@@ -94,6 +94,11 @@ const TELECOM = (() => {
         artista: '',
         dati
       };
+      /* se c'è un testo .lrc in attesa, viaggia col brano (v83) */
+      try {
+        const lrc = window.PALCO && PALCO.S && PALCO.S.pending && PALCO.S.pending.lyrics;
+        if (lrc && lrc.text) payload.testoLrc = await lrc.text();
+      } catch (e) { /* noop */ }
       inviaTutto({ tipo: 'brano', p: payload }, 'brano', { p: payload });   /* wrapper .p anche su Supabase (v78) */
       /* feedback VERO: la TV conferma la ricezione (v77) */
       if (attesaAck) clearTimeout(attesaAck);
