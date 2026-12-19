@@ -146,7 +146,7 @@
       else if (session) { collegato(); return; }
       else {
         try { await ctx.requestSession(); return; }
-        catch (e) { TX('Nessun Chromecast scelto.', 2400); return; }
+        catch (e) { TX('Nessun dispositivo scelto. Se la TV non appare: apri la finestra del palco e usa l\'icona Cast di Chrome (funziona con ogni TV).', 5200); return; }
       }
     }
     /* 2) fallback: selettore «Trasmetti» di Chrome (Presentation API) */
@@ -172,7 +172,7 @@
     const bc = $('btn-cast-chiudi'); if (bc) bc.addEventListener('click', chiudiModale);
     const bp = $('btn-cast-prova'); if (bp) bp.addEventListener('click', async () => {
       if (session) { collegato(); return; }
-      try { await ctx.requestSession(); } catch (e) { TX('Nessun Chromecast scelto.', 2400); }
+      try { await ctx.requestSession(); } catch (e) { TX('Nessun dispositivo scelto. Se la TV non appare: apri la finestra del palco e usa l\'icona Cast di Chrome (funziona con ogni TV).', 5200); }
     });
     const bl = $('btn-cast-link'); if (bl) bl.addEventListener('click', () => {
       const url = urlTV();

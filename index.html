@@ -523,9 +523,10 @@ document.addEventListener("DOMContentLoaded",function(){
       <button id="btn-cast-prova" class="btn primary" hidden>Trasmetti alla TV</button>
       <button id="btn-cast-link" class="btn">Copia il link della TV</button>
     </div>
+    <p class="hint" style="border-left:3px solid #22c55e;padding-left:10px"><b>★ Modo semplice (funziona con ogni TV, senza registrazioni):</b> apri la finestra del palco con «🖥 Stacca il palco» (o il link qui sotto), poi usa l'<b>icona Cast di Chrome</b> (in alto a destra) e scegli la TV: la TV mostra il palco, il PC resta la regia.</p>
     <p class="hint">Il link della TV è <code id="cast-url">—</code>: aprilo nel browser della TV (Android TV, Google TV, Fire TV) e usa il telefono come telecomando.</p>
     <p class="hint">Se la TV non appare nella lista: telefono e TV sullo <b>stesso WiFi</b> (non rete ospiti), sul router disattiva l'«isolamento client» / il modo «ospiti», e usa <b>Chrome</b>. La TV deve essere accesa sul canale Chromecast.</p>
-    <p class="hint">Per la trasmissione diretta serve una sola volta registrare il ricevitore PALCO (Custom Receiver, gratuito): URL <code id="cast-receiver">—</code>. Poi scrivi l'App ID in <code>js/config.js</code> (<code>PALCO_CAST_APP_ID</code>).</p>
+    <p class="hint">Opzione avanzata — trasmissione "nativa" con la selezione dei dispositivi dentro l'app: serve una sola volta registrare il ricevitore PALCO (Custom Receiver, gratuito) nella Google Cast Console e l'App ID va scritto in <code>js/config.js</code> (<code>PALCO_CAST_APP_ID</code>). La registrazione serve per forza: Google non permette ricevitori personalizzati anonimi.</p>
     <div class="modal-actions">
       <button id="btn-cast-chiudi" class="btn primary">Chiudi</button>
     </div>
