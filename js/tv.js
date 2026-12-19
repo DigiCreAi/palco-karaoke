@@ -85,6 +85,23 @@
     badge.textContent = 'Telecomando · codice ' + codiceTV();
     badge.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:99;font:600 13px/1.2 system-ui,sans-serif;color:#cbd5e1;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:8px 12px;letter-spacing:.4px;';
     document.body.appendChild(badge);
+    /* overlay grande al centro: il codice si vede da ogni TV (v72) */
+    const ov = document.createElement('div');
+    ov.id = 'tv-codice-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(11,16,32,.92);color:#fff;font:600 22px/1.5 system-ui,sans-serif;text-align:center;';
+    ov.innerHTML = '<div style="font-size:20px;letter-spacing:2px;text-transform:uppercase;color:#a5b4fc">Telecomando</div>'
+      + '<div style="font-size:15px;color:#9fb3c8;margin:12px 0 6px">Sul telefono, apri il telecomando e digita questo codice:</div>'
+      + '<div style="font-size:clamp(56px,12vw,110px);font-weight:800;letter-spacing:14px;color:#fbbf24">' + codiceTV() + '</div>'
+      + '<div style="font-size:15px;color:#9fb3c8;margin-top:14px">scompare tra <span id="tv-ov-sec">25</span> secondi · resta in basso a destra</div>';
+    document.body.appendChild(ov);
+    let sec = 25;
+    const tick = () => {
+      const s = document.getElementById('tv-ov-sec');
+      if (s) s.textContent = String(sec);
+      if (--sec < 0) ov.remove();
+    };
+    setInterval(tick, 1000);
+    window.__tvChiudiOverlay = () => { try { ov.remove(); } catch (e) { /* noop */ } };
     /* il canale si appena Supabase è pronto (fino a ~30 tentativi) */
     let tentativi = 0;
     const apriQuandoPronto = () => {
@@ -106,6 +123,7 @@
   }
 
   function esegui(c) {
+    try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
     const P = window.PALCO;
     if (!P) return;
     const S = P.S;
