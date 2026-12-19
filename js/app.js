@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v72';
+  const VERSIONE = 'v73';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -3426,7 +3426,7 @@
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
     fitCurrentFont, fitCurrentFontSoon,
-    apriTemi, aggiornaApp, VERSIONE,
+    apriTemi, aggiornaApp, VERSIONE, caricaMidi,
     apriFont, chiudiFont, setFontPalco, fontPalcoCorrente, FONT_PALCO,
     /* telecomando TV */
     togglePlay, seekVideo, setKey, setRate, playerState,
