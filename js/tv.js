@@ -43,6 +43,8 @@
       if (onCmd) can.on('broadcast', { event: 'cmd' }, e => { if (e && e.payload) onCmd(e.payload.c); });
       if (onHello) can.on('broadcast', { event: 'hello' }, () => onHello());
       if (onStato) can.on('broadcast', { event: 'stato' }, e => { if (e && e.payload) onStato(e.payload.s); });
+      /* i brani inviati dalla regia: SEMPRE ascoltati, alla prima apertura del canale (v78) */
+      can.on('broadcast', { event: 'brano' }, e => { const p = e && e.payload ? (e.payload.p || e.payload) : null; if (p && p.dati) riceviBrano(p); });
       can.subscribe();
       return can;
     } catch (e) { can = null; return null; }
@@ -73,7 +75,7 @@
       const d = ev.data;
       if (!d) return;
       if (d.tipo === 'comando') esegui(d.c);
-      else if (d.tipo === 'brano') riceviBrano(d.p);
+      else if (d.tipo === 'brano') { const p = d.p || d; if (p && p.dati) riceviBrano(p); }
       else if (d.tipo === 'hello') invia({ tipo: 'stato', s: statoTV() });
     };
     /* annuncio periodico: il telecomando sa che la TV c'è */
@@ -122,9 +124,8 @@
       if (++tentativi < 30) setTimeout(apriQuandoPronto, 1500);
     };
     apriQuandoPronto();
-    /* i brani inviati dalla regia arrivano dall'esterno: li ascolto qui */
-    const canBrano = apriCanale(null, null, null);
-    if (canBrano) canBrano.on('broadcast', { event: 'brano' }, e => { if (e && e.payload) riceviBrano(e.payload); });
+    /* il listener 'brano' è registrato dentro apriCanale (v78): qui solo garantisco l'apertura */
+    apriCanale(null, null, null);
     /* la TV entra davvero a tutto schermo quando possible */
     const fs = () => {
       if (document.fullscreenElement) return;

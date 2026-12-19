@@ -8,7 +8,8 @@
 'use strict';
 
 const TELECOM = (() => {
-  const CFG = window.PALCO_SUPABASE || null;
+  /* config letta al MOMENTO dell'uso: se telecom.js parte prima di config.js il canale non si apre (v78) */
+  function cfg() { return window.PALCO_SUPABASE || null; }
   const CANALE = 'palco-tv';
   let bus = null;
   try { if (typeof BroadcastChannel !== 'undefined') bus = new BroadcastChannel(CANALE); } catch (e) { bus = null; }
@@ -36,9 +37,10 @@ const TELECOM = (() => {
   let canalePronto = false;
   const coda = [];
   function apriCanale() {
-    if (can || !CFG || !window.supabase || !window.supabase.createClient) return;
+    const C = cfg();
+    if (can || !C || !C.url || !window.supabase || !window.supabase.createClient) return;
     try {
-      const sb = window.supabase.createClient(CFG.url, CFG.key);
+      const sb = window.supabase.createClient(C.url, C.key);
       can = sb.channel('palco-tv-' + codice, { config: { broadcast: { self: false } } });
       can.on('broadcast', { event: 'stato' }, e => { if (e && e.payload) onStato(e.payload.s); });
       can.on('broadcast', { event: 'brano-ok' }, e => { confermaBrano(); });
@@ -92,7 +94,7 @@ const TELECOM = (() => {
         artista: '',
         dati
       };
-      inviaTutto({ tipo: 'brano', p: payload }, 'brano', payload);
+      inviaTutto({ tipo: 'brano', p: payload }, 'brano', { p: payload });   /* wrapper .p anche su Supabase (v78) */
       /* feedback VERO: la TV conferma la ricezione (v77) */
       if (attesaAck) clearTimeout(attesaAck);
       attesaAck = setTimeout(() => {
