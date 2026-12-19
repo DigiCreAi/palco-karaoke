@@ -1165,7 +1165,7 @@ const SF2 = (() => {
       let flt = null;
       const qGen = (z[9] != null) ? Math.max(0, Math.min(960, z[9])) : 0;
       const qVal = Math.max(0.5, Math.min(20, Math.pow(10, qGen / 200)));   // gen9 assente → Q = 1
-      if (modEnvToFc !== 0) {
+      if (modEnvToFc !== 0 && !window.PALCO_AUDIO_LEGGERO) {
         /* filtro modulato: la frequenza segue l'inviluppo, spezzata nei
            suoi punti di giunzione (in Hz, rampe esponenziali) */
         flt = ctx.createBiquadFilter();
@@ -1190,7 +1190,7 @@ const SF2 = (() => {
         src.connect(flt);
         head = flt;
         nodes.push(flt);
-      } else if (fcBase <= 13500) {
+      } else if (fcBase <= 13500 && !window.PALCO_AUDIO_LEGGERO) {
         const hz = 8.176 * Math.pow(2, fcBase / 1200);
         if (hz < 13500) {
           flt = ctx.createBiquadFilter();
@@ -1392,6 +1392,14 @@ const SF2 = (() => {
 
     _addVoice(src, nodes, gain, group, presetKey) {
       const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0 };
+      /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
+         = scatti continui. In modalità leggera si spegne la voce più vecchia. */
+      const maxV = window.PALCO_AUDIO_LEGGERO ? 14 : 64;
+      while (this._voices.length >= maxV) {
+        const vecchia = this._voices.shift();
+        try { vecchia.src.onended = null; vecchia.src.stop(0); } catch (e) { /* noop */ }
+        for (const nd of vecchia.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
+      }
       this._voices.push(v);
       src.onended = () => {
         const i = this._voices.indexOf(v);

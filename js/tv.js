@@ -61,6 +61,8 @@
 
   /* ================= TV ================= */
   function modalitaTV() {
+    /* modalità leggera: la TV ha una CPU scarica, il synth pieno scatta (v79) */
+    window.PALCO_AUDIO_LEGGERO = true;
     const uiPieni = q.get('ui') === 'full';
     document.body.classList.add('tv-mode');
     if (!uiPieni) document.body.classList.add('fs');
