@@ -1,0 +1,153 @@
+/* ============================================================
+ * PALCO — TELECOM: ponte tra la app completa e la TV.
+ * La app (PC/telefono) resta la regia; alla TV va solo il palco.
+ *   - Collegamento con codice a 4 cifre (Supabase, dispositivi diversi)
+ *   - Collegamento automatico BroadcastChannel (finestra staccata,
+ *     stesso browser — bottone "Stacca la TV")
+ * ============================================================ */
+'use strict';
+
+const TELECOM = (() => {
+  const CFG = window.PALCO_SUPABASE || null;
+  const CANALE = 'palco-tv';
+  let bus = null;
+  try { if (typeof BroadcastChannel !== 'undefined') bus = new BroadcastChannel(CANALE); } catch (e) { bus = null; }
+  let can = null, codice = null, connessa = false;
+
+  function inviaBus(d) { try { if (bus) bus.postMessage(d); } catch (e) { /* noop */ } }
+  function inviaCanale(ev, payload) {
+    if (can) { try { can.send({ type: 'broadcast', event: ev, payload: payload || {} }); } catch (e) { /* noop */ } }
+  }
+  function inviaTutto(evBus, evCan, payload) {
+    inviaBus(evBus);
+    inviaCanale(evCan, payload);
+  }
+
+  /* ---------- collegamento ---------- */
+  function collega(cod) {
+    codice = String(cod || '').trim();
+    if (!/^\d{4}$/.test(codice)) return false;
+    try { localStorage.setItem('palco-tv-code', codice); } catch (e) { /* noop */ }
+    apriCanale();
+    connessa = true;
+    inviaCanale('hello', {});
+    inviaBus({ tipo: 'hello' });
+    aggiornaBadge();
+    return true;
+  }
+  function apriCanale() {
+    if (can || !CFG || !window.supabase || !window.supabase.createClient) return;
+    try {
+      const sb = window.supabase.createClient(CFG.url, CFG.key);
+      can = sb.channel('palco-tv-' + codice, { config: { broadcast: { self: false } } });
+      can.on('broadcast', { event: 'stato' }, e => { if (e && e.payload) onStato(e.payload.s); });
+      can.subscribe();
+    } catch (e) { can = null; }
+  }
+  function scollega() {
+    try { localStorage.removeItem('palco-tv-code'); } catch (e) { /* noop */ }
+    connessa = false; codice = null;
+    try { if (can) can.unsubscribe(); } catch (e) { /* noop */ }
+    can = null;
+    aggiornaBadge();
+  }
+  function riprendi() {
+    try {
+      const c = localStorage.getItem('palco-tv-code');
+      if (c && /^\d{4}$/.test(c)) { codice = c; connessa = true; apriCanale(); }
+    } catch (e) { /* noop */ }
+  }
+
+  /* la TV risponde: siamo collegati */
+  let ultimoStato = 0;
+  function onStato() { ultimoStato = Date.now(); }
+
+  /* ---------- invio brano e comandi ---------- */
+  function inviaBrano(file) {
+    if (!connessa) return false;
+    const r = new FileReader();
+    r.onload = () => {
+      const dati = String(r.result).split(',')[1] || '';
+      const payload = {
+        nome: file.name,
+        titolo: String(file.name).replace(/\.(mid|kar)$/i, ''),
+        artista: '',
+        dati
+      };
+      inviaTutto({ tipo: 'brano', p: payload }, 'brano', payload);
+    };
+    r.readAsDataURL(file);
+    return true;
+  }
+  function inviaCmd(c) {
+    if (!connessa) return false;
+    inviaTutto({ tipo: 'comando', c: c }, 'cmd', { c: c });
+    return true;
+  }
+
+  /* ---------- UI: pannello "Collega la TV" ---------- */
+  function sheet() {
+    let el = document.getElementById('telecom-sheet');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'telecom-sheet';
+    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);background:#101731;color:#e2e8f0;border:1px solid rgba(148,163,184,.3);border-radius:18px;padding:22px;z-index:400;font:15px/1.6 system-ui;box-shadow:0 30px 80px rgba(0,0,0,.55)';
+    el.innerHTML = `
+      <div style="font:700 17px system-ui;margin-bottom:6px">📺 Collega la TV</div>
+      <div style="color:#9fb3c8;font-size:13.5px;margin-bottom:14px">La TV mostra il palco (musica e parole); da qui comandi tutto.</div>
+      <div style="display:flex;gap:8px">
+        <input id="telecom-codice" inputmode="numeric" maxlength="4" placeholder="Codice TV"
+          style="flex:0 0 120px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.07);color:inherit;font:700 17px system-ui;text-align:center;letter-spacing:4px">
+        <button id="telecom-collega" style="flex:1;padding:11px;border-radius:12px;border:0;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font:700 15px system-ui;cursor:pointer">Collega</button>
+      </div>
+      <button id="telecom-stacca" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">🖥 Apri la TV in una finestra (secondo monitor)</button>
+      <div id="telecom-stato" style="margin-top:12px;font-size:13.5px;color:#9fb3c8"></div>
+      <button id="telecom-chiudi" style="margin-top:14px;width:100%;padding:10px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 14px system-ui;cursor:pointer">Chiudi</button>`;
+    document.body.appendChild(el);
+    el.querySelector('#telecom-collega').onclick = () => {
+      const v = el.querySelector('#telecom-codice').value;
+      if (collega(v)) { aggiornaBadge(); chiudiSheet(); if (window.PALCO && PALCO.toast) PALCO.toast('📺 Collegata alla TV (codice ' + v + ')', 3200); }
+      else { el.querySelector('#telecom-stato').textContent = 'Codice non valido: 4 cifre.'; }
+    };
+    el.querySelector('#telecom-stacca').onclick = () => {
+      window.open(location.pathname + '?tv=1', 'palco-tv', 'width=1280,height=720');
+      el.querySelector('#telecom-stato').textContent = 'Finestra TV aperta: collegatevi con lo stesso codice, o trascinala sul secondo monitor.';
+    };
+    el.querySelector('#telecom-chiudi').onclick = chiudiSheet;
+    return el;
+  }
+  function chiudiSheet() {
+    const el = document.getElementById('telecom-sheet');
+    if (el) el.remove();
+  }
+  function apriSheet() {
+    const el = sheet();
+    el.querySelector('#telecom-stato').textContent = connessa
+      ? '✅ Collegata alla TV (codice ' + codice + ')' + (Date.now() - ultimoStato < 8000 ? ' · TV attiva' : '')
+      : 'Inserisci il codice mostrato dalla TV.';
+  }
+
+  /* ---------- badge di stato nella app ---------- */
+  function aggiornaBadge() {
+    let b = document.getElementById('telecom-badge');
+    if (!connessa) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'telecom-badge';
+      b.style.cssText = 'position:fixed;right:12px;bottom:64px;z-index:300;padding:9px 14px;border-radius:999px;border:1px solid rgba(99,102,241,.5);background:rgba(16,23,49,.9);color:#c7d2fe;font:700 13px system-ui;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+      b.onclick = apriSheet;
+      document.body.appendChild(b);
+    }
+    b.textContent = '📺 TV collegata' + (codice ? ' · ' + codice : '');
+  }
+
+  /* stato pubblico per la app */
+  function collegata() { return connessa; }
+
+  riprendi();
+  setInterval(() => { if (connessa) aggiornaBadge(); }, 4000);
+
+  return { collega, scollega, collegata, inviaBrano, inviaCmd, apriSheet };
+})();
+
+window.TELECOM = TELECOM;
