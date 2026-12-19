@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v79';
+  const VERSIONE = 'v80';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -725,7 +725,7 @@
   async function caricaMidi(file) {
     /* se la TV è collegata, il brano parte LÀ (la app resta la regia) — v76 */
     try {
-      if (window.TELECOM && TELECOM.collegata() && file && /\.(mid|kar)$/i.test(file.name || '')) {
+      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare() && file && /\.(mid|kar)$/i.test(file.name || '')) {
         TELECOM.inviaBrano(file);
         toast('📺 In riproduzione sulla TV: ' + (file.name || 'brano'), 3400);
         return;
@@ -2401,7 +2401,7 @@
     }
     /* TV collegata: la base parte sulla TV, la app resta la regia (v76) */
     try {
-      if (window.TELECOM && TELECOM.collegata()) {
+      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
         const resp = await fetch(b.file, { cache: 'no-store' });
         TELECOM.inviaBrano(new File([await resp.blob()], (b.slug || 'brano') + (b.ext || '.mid')));
         toast('📺 In riproduzione sulla TV: ' + (song.t || b.slug), 3400);
@@ -3483,10 +3483,10 @@
     apriTemi, aggiornaApp, VERSIONE, caricaMidi, aggiungiBasiMie,
     apriFont, chiudiFont, setFontPalco, fontPalcoCorrente, FONT_PALCO,
     /* telecomando TV: quando la TV è collegata i comandi vanno LÀ (v76) */
-    togglePlay: (...a) => { if (window.TELECOM && TELECOM.collegata()) return TELECOM.inviaCmd('toggle'); return togglePlay(...a); },
-    seekVideo: (t2) => { if (window.TELECOM && TELECOM.collegata()) { const S2 = S; const d = (t2 > ((S2.player && S2.player.currentTime()) || 0)) ? 'seek+' : 'seek-'; return TELECOM.inviaCmd(d); } return seekVideo(t2); },
-    setKey: (k) => { if (window.TELECOM && TELECOM.collegata()) return TELECOM.inviaCmd(k > (S.keySemi || 0) ? 'tone+' : 'tone-'); return setKey(k); },
-    setRate: (r) => { if (window.TELECOM && TELECOM.collegata()) return TELECOM.inviaCmd(r > (S.rate || 1) ? 'tempo+' : 'tempo-'); return setRate(r); },
+    togglePlay: (...a) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd('toggle'); return togglePlay(...a); },
+    seekVideo: (t2) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) { const S2 = S; const d = (t2 > ((S2.player && S2.player.currentTime()) || 0)) ? 'seek+' : 'seek-'; return TELECOM.inviaCmd(d); } return seekVideo(t2); },
+    setKey: (k) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd(k > (S.keySemi || 0) ? 'tone+' : 'tone-'); return setKey(k); },
+    setRate: (r) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd(r > (S.rate || 1) ? 'tempo+' : 'tempo-'); return setRate(r); },
     playerState,
     setTema, temaCorrente, TEMI,
   };

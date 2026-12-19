@@ -1394,11 +1394,21 @@ const SF2 = (() => {
       const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0 };
       /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
          = scatti continui. In modalità leggera si spegne la voce più vecchia. */
-      const maxV = window.PALCO_AUDIO_LEGGERO ? 14 : 64;
+      const maxV = window.PALCO_AUDIO_LEGGERO ? 24 : 64;
       while (this._voices.length >= maxV) {
         const vecchia = this._voices.shift();
-        try { vecchia.src.onended = null; vecchia.src.stop(0); } catch (e) { /* noop */ }
-        for (const nd of vecchia.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
+        /* fade breve prima di spegnere: stop secco = click odiosi (v80) */
+        try {
+          vecchia.src.onended = null;
+          if (vecchia.gain && vecchia.gain.gain) {
+            const tA = (this.ctx && this.ctx.currentTime) || 0;
+            vecchia.gain.gain.cancelScheduledValues(tA);
+            vecchia.gain.gain.setValueAtTime(vecchia.gain.gain.value || 0.001, tA);
+            vecchia.gain.gain.exponentialRampToValueAtTime(0.001, tA + 0.08);
+          }
+          vecchia.src.stop(((this.ctx && this.ctx.currentTime) || 0) + 0.09);
+        } catch (e) { /* noop */ }
+        setTimeout(() => { for (const nd of vecchia.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } } }, 150);
       }
       this._voices.push(v);
       src.onended = () => {

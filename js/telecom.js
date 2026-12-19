@@ -84,7 +84,7 @@ const TELECOM = (() => {
     if (window.PALCO && PALCO.toast) PALCO.toast('📺 La TV sta riproducendo ✓', 3000);
   }
   function inviaBrano(file) {
-    if (!connessa) return false;
+    if (!deveInviare()) return false;
     const r = new FileReader();
     r.onload = () => {
       const dati = String(r.result).split(',')[1] || '';
@@ -127,6 +127,12 @@ const TELECOM = (() => {
         <button id="telecom-collega" style="flex:1;padding:11px;border-radius:12px;border:0;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font:700 15px system-ui;cursor:pointer">Collega</button>
       </div>
       <button id="telecom-stacca" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">🖥 Apri la TV in una finestra (secondo monitor)</button>
+      <div style="margin-top:14px;font:600 13px system-ui;color:#9fb3c8;margin-bottom:8px">Le canzoni partono da:</div>
+      <div style="display:flex;gap:8px">
+        <button id="telecom-dove-tv" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">📺 La TV</button>
+        <button id="telecom-dove-qui" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">▶ Questo dispositivo</button>
+      </div>
+      <button id="telecom-scollega" style="width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid rgba(239,68,68,.5);background:transparent;color:#fca5a5;font:600 14px system-ui;cursor:pointer">❌ Scollega la TV</button>
       <div id="telecom-stato" style="margin-top:12px;font-size:13.5px;color:#9fb3c8"></div>
       <button id="telecom-chiudi" style="margin-top:14px;width:100%;padding:10px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 14px system-ui;cursor:pointer">Chiudi</button>`;
     document.body.appendChild(el);
@@ -138,6 +144,21 @@ const TELECOM = (() => {
     el.querySelector('#telecom-stacca').onclick = () => {
       window.open(location.pathname + '?tv=1', 'palco-tv', 'width=1280,height=720');
       el.querySelector('#telecom-stato').textContent = 'Finestra TV aperta: collegatevi con lo stesso codice, o trascinala sul secondo monitor.';
+    };
+    const segnaDove = () => {
+      const d = dove();
+      const b1 = el.querySelector('#telecom-dove-tv'), b2 = el.querySelector('#telecom-dove-qui');
+      if (b1) b1.style.background = d === 'tv' ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'transparent';
+      if (b2) b2.style.background = d === 'qui' ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' : 'transparent';
+    };
+    segnaDove();
+    el.querySelector('#telecom-dove-tv').onclick = () => { impostaDove('tv'); segnaDove(); };
+    el.querySelector('#telecom-dove-qui').onclick = () => { impostaDove('qui'); segnaDove(); };
+    el.querySelector('#telecom-scollega').onclick = () => {
+      scollega();
+      aggiornaBadge();
+      chiudiSheet();
+      if (window.PALCO && PALCO.toast) PALCO.toast('❌ TV scollegata: le canzoni partono qui.', 3200);
     };
     el.querySelector('#telecom-chiudi').onclick = chiudiSheet;
     return el;
@@ -169,11 +190,24 @@ const TELECOM = (() => {
 
   /* stato pubblico per la app */
   function collegata() { return connessa; }
+  /* questa finestra È la TV? Allora non inoltrare mai (anti-loop "in riproduzione") */
+  function eTV() {
+    return document.body.classList.contains('tv-mode') || /[?&](tv|TV)=1/.test(location.search);
+  }
+  /* dove partono le canzoni: 'tv' (default) o 'qui' (salvato) */
+  function dove() { try { return localStorage.getItem('palco-suono-dove') || 'tv'; } catch (e) { return 'tv'; } }
+  function impostaDove(d) {
+    try { localStorage.setItem('palco-suono-dove', d); } catch (e) { /* noop */ }
+    if (window.PALCO && PALCO.toast) PALCO.toast(d === 'tv' ? '📺 Le canzoni partono sulla TV' : '▶ Le canzoni partono qui', 2800);
+    aggiornaBadge();
+  }
+  /* la regola vera: invia alla TV solo se collegata + scelta "TV" + NON sei tu la TV */
+  function deveInviare() { return connessa && dove() === 'tv' && !eTV(); }
 
   riprendi();
   setInterval(() => { if (connessa) aggiornaBadge(); }, 4000);
 
-  return { collega, scollega, collegata, inviaBrano, inviaCmd, apriSheet };
+  return { collega, scollega, collegata, inviaBrano, inviaCmd, apriSheet, deveInviare, impostaDove, eTV };
 })();
 
 window.TELECOM = TELECOM;
