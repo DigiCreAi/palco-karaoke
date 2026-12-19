@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v76';
+  const VERSIONE = 'v77';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2081,7 +2081,9 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const items = await r.json();
         if (!Array.isArray(items)) throw new Error('catalogo non valido');
-        c.items = items;
+        /* le voci "mie" (cartelle collegate) non devono mai sparire (v77) */
+        const preesistenti = (c.items || []).filter(x => x && x.mie);
+        c.items = items.concat(preesistenti.filter(x => !items.some(y => y.slug === x.slug)));
         // catalogo extra (basi MIDI varie: religiose, bambini, natalizie…)
         try {
           const r2 = await fetch('data/catalogo-extra.json', { cache: 'no-store' });
@@ -2192,9 +2194,10 @@
 
   function openCatalog() {
     showScreen('catalog');
+    aggiornaCartelleCatalogo();
     renderCatalog();
-    if (!S.catalog.loaded) loadCatalog().then(renderCatalog);
-    else loadBasi().then(renderCatalog);
+    if (!S.catalog.loaded) loadCatalog().then(() => { aggiornaCartelleCatalogo(); renderCatalog(); });
+    else loadBasi().then(() => { aggiornaCartelleCatalogo(); renderCatalog(); });
   }
 
   function catalogFiltered() {
@@ -2203,9 +2206,34 @@
     return c.items.filter(x => {
       if (!c.showAll && !(c.basiSet && c.basiSet.has(x.slug))) return false;   // di default solo brani con base
       if (c.lang !== 'all' && x.l !== c.lang) return false;   // 'extra' filtra le voci extra
+      /* filtro cartelle: mostra la struttura come sul PC (v77) */
+      if (c.cartella && c.cartella !== 'all') {
+        const p = x.percorso || x.a || '';
+        if (p !== c.cartella && !p.startsWith(c.cartella + '/')) return false;
+      }
       if (!q) return true;
-      return (x.t + ' ' + x.a).toLowerCase().includes(q);
+      return (x.t + ' ' + x.a + ' ' + (x.percorso || '')).toLowerCase().includes(q);
     });
+  }
+
+  /* popola il selettore delle cartelle (albero dei percorsi) */
+  function aggiornaCartelleCatalogo() {
+    const sel = $('catalog-cartelle');
+    if (!sel) return;
+    const c = S.catalog;
+    const insieme = new Set();
+    (c.items || []).forEach(x => {
+      const p = x.percorso;
+      if (!p) return;
+      const parti = p.split('/');
+      insieme.add(parti[0]);
+      if (parti.length > 1) insieme.add(parti[0] + '/' + parti[1]);
+    });
+    const elenco = [...insieme].sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="all">📁 Tutte le cartelle</option>' +
+      elenco.map(p => '<option value="' + p.replace(/"/g, '&quot;') + '">' + (p.includes('/') ? '— ' : '📁 ') + p.replace(/</g, '&lt;') + '</option>').join('');
+    sel.style.display = elenco.length ? '' : 'none';
+    sel.value = c.cartella && elenco.includes(c.cartella) ? c.cartella : 'all';
   }
 
   function renderCatalog() {
@@ -2263,10 +2291,10 @@
         q.onerror = () => res(null);
       });
       return this.db;
-  }, async metti(slug, nome, blob, cartella) {
+  }, async metti(slug, nome, blob, cartella, percorso) {
       const db = await this.apri(); if (!db) return;
       const tx = db.transaction('basi', 'readwrite');
-      tx.objectStore('basi').put({ slug, nome, blob, cartella: cartella || 'Le tue basi', ts: Date.now() });
+      tx.objectStore('basi').put({ slug, nome, blob, cartella: cartella || 'Le tue basi', percorso: percorso || '', ts: Date.now() });
   }, async tutti() {
       const db = await this.apri(); if (!db) return [];
       return await new Promise(res => {
@@ -2293,15 +2321,15 @@
       if (c.basi.some(b => b.slug === slug)) { toast('«' + f.name + '» è già tra le tue basi.', 3000); continue; }
       /* cartella: da campo, da percorso della cartella selezionata, oppure default */
       let cartella = cartellaRichiesta || '';
-      if (!cartella && f.webkitRelativePath && f.webkitRelativePath.includes('/')) {
-        cartella = f.webkitRelativePath.split('/')[0];
-      }
+      const percorso = (f.webkitRelativePath && f.webkitRelativePath.includes('/'))
+        ? f.webkitRelativePath.replace(/\/[^/]+$/, '') : '';
+      if (!cartella && percorso) cartella = percorso.split('/')[0];
       if (!cartella) cartella = 'Le tue basi';
-      const voce = { slug, t: nomeInTitolo(f.name), a: cartella, cartella, file: URL.createObjectURL(f), ext: (f.name.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+      const voce = { slug, t: nomeInTitolo(f.name), a: cartella, cartella, percorso, file: URL.createObjectURL(f), ext: (f.name.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
       c.basi.push(voce);
-      if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: cartella, l: 'mie', mie: true });
+      if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: cartella, percorso, l: 'mie', mie: true });
       c.loaded = true;
-      IDB.metti(slug, f.name, f, cartella);
+      IDB.metti(slug, f.name, f, cartella, percorso);
       n++;
     }
     if (!n) return;
@@ -2325,9 +2353,10 @@
       for (const r of rec) {
         if (c.basi.some(b => b.slug === r.slug)) continue;
         const cartella = r.cartella || 'Le tue basi';
-        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: cartella, cartella, file: URL.createObjectURL(r.blob), ext: (r.nome.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+        const percorso = r.percorso || '';
+        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: cartella, cartella, percorso, file: URL.createObjectURL(r.blob), ext: (r.nome.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
         c.basi.push(voce);
-        if (!c.items.some(x => x.slug === r.slug)) c.items.push({ slug: r.slug, t: voce.t, a: cartella, l: 'mie', mie: true });
+        if (!c.items.some(x => x.slug === r.slug)) c.items.push({ slug: r.slug, t: voce.t, a: cartella, percorso, l: 'mie', mie: true });
       }
       c.basiSet = new Set(c.basi.map(b => b.slug));
       c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
@@ -3201,6 +3230,13 @@
     /* catalogo */
     $('btn-open-catalog').onclick = openCatalog;
     try { $('btn-tv').onclick = () => window.TELECOM && TELECOM.apriSheet(); } catch (e) { /* noop */ }
+    try {
+      const sc = $('catalog-cartelle');
+      if (sc) sc.addEventListener('change', () => {
+        S.catalog.cartella = sc.value;
+        renderCatalog();
+      });
+    } catch (e) { /* noop */ }
     /* le tue basi: collega file .mid/.kar propri (restano in locale) */
     try {
       const ib = $('input-basi-mie');
@@ -3444,7 +3480,7 @@
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
     fitCurrentFont, fitCurrentFontSoon,
-    apriTemi, aggiornaApp, VERSIONE, caricaMidi,
+    apriTemi, aggiornaApp, VERSIONE, caricaMidi, aggiungiBasiMie,
     apriFont, chiudiFont, setFontPalco, fontPalcoCorrente, FONT_PALCO,
     /* telecomando TV: quando la TV è collegata i comandi vanno LÀ (v76) */
     togglePlay: (...a) => { if (window.TELECOM && TELECOM.collegata()) return TELECOM.inviaCmd('toggle'); return togglePlay(...a); },

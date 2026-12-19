@@ -219,6 +219,22 @@
         if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
         if (window.PRESENTATORE && PRESENTATORE.presenta && p.titolo) PRESENTATORE.presenta(p.titolo, p.artista || '');
         P.caricaMidi(file);
+        /* conferma alla regia: il brano è arrivato (v77) */
+        invia({ tipo: 'brano-ok' });
+        inviaCan('brano-ok', {});
+        /* se l'audio resta sospeso serve un tocco sulla TV */
+        setTimeout(() => {
+          try {
+            const actx = P.S && P.S.ctx;
+            if (actx && actx.state === 'sospeso') {
+              const av = document.createElement('div');
+              av.style.cssText = 'position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;background:rgba(11,16,32,.86);color:#fff;font:700 26px system-ui;cursor:pointer;text-align:center;padding:20px';
+              av.textContent = '🔊 Premi OK sulla TV per avviare l\'audio';
+              av.addEventListener('click', () => { if (P.ensureCtx) P.ensureCtx(); av.remove(); });
+              document.body.appendChild(av);
+            }
+          } catch (e) { /* noop */ }
+        }, 700);
       }
     } catch (e) { /* file non valido */ }
   }

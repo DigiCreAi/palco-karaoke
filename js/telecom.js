@@ -15,9 +15,7 @@ const TELECOM = (() => {
   let can = null, codice = null, connessa = false;
 
   function inviaBus(d) { try { if (bus) bus.postMessage(d); } catch (e) { /* noop */ } }
-  function inviaCanale(ev, payload) {
-    if (can) { try { can.send({ type: 'broadcast', event: ev, payload: payload || {} }); } catch (e) { /* noop */ } }
-  }
+  try { if (bus) bus.onmessage = ev => { const d = ev.data; if (d && (d.tipo === 'brano-ok' || d.tipo === 'stato')) { if (d.tipo === 'brano-ok') confermaBrano(); else onStato(d.s); } }; } catch (e) { /* noop */ }
   function inviaTutto(evBus, evCan, payload) {
     inviaBus(evBus);
     inviaCanale(evCan, payload);
@@ -35,14 +33,29 @@ const TELECOM = (() => {
     aggiornaBadge();
     return true;
   }
+  let canalePronto = false;
+  const coda = [];
   function apriCanale() {
     if (can || !CFG || !window.supabase || !window.supabase.createClient) return;
     try {
       const sb = window.supabase.createClient(CFG.url, CFG.key);
       can = sb.channel('palco-tv-' + codice, { config: { broadcast: { self: false } } });
       can.on('broadcast', { event: 'stato' }, e => { if (e && e.payload) onStato(e.payload.s); });
-      can.subscribe();
+      can.on('broadcast', { event: 'brano-ok' }, e => { confermaBrano(); });
+      can.subscribe(st => {
+        /* i messaggi inviati PRIMA che il canale sia pronto si perdevano:
+           ora restano in coda fino a SUBSCRIBED (v77) */
+        if (st === 'SUBSCRIBED') {
+          canalePronto = true;
+          while (coda.length) { const m = coda.shift(); inviaCanale(m.ev, m.payload); }
+        }
+      });
     } catch (e) { can = null; }
+  }
+  function inviaCanale(ev, payload) {
+    if (!can) return;
+    if (!canalePronto) { coda.push({ ev, payload }); return; }
+    try { can.send({ type: 'broadcast', event: ev, payload: payload || {} }); } catch (e) { /* noop */ }
   }
   function scollega() {
     try { localStorage.removeItem('palco-tv-code'); } catch (e) { /* noop */ }
@@ -63,6 +76,11 @@ const TELECOM = (() => {
   function onStato() { ultimoStato = Date.now(); }
 
   /* ---------- invio brano e comandi ---------- */
+  let attesaAck = null;
+  function confermaBrano() {
+    if (attesaAck) { clearTimeout(attesaAck); attesaAck = null; }
+    if (window.PALCO && PALCO.toast) PALCO.toast('📺 La TV sta riproducendo ✓', 3000);
+  }
   function inviaBrano(file) {
     if (!connessa) return false;
     const r = new FileReader();
@@ -75,6 +93,12 @@ const TELECOM = (() => {
         dati
       };
       inviaTutto({ tipo: 'brano', p: payload }, 'brano', payload);
+      /* feedback VERO: la TV conferma la ricezione (v77) */
+      if (attesaAck) clearTimeout(attesaAck);
+      attesaAck = setTimeout(() => {
+        attesaAck = null;
+        if (window.PALCO && PALCO.toast) PALCO.toast('⚠️ La TV non risponde: controlla che sia aperta e collegata.', 5200);
+      }, 6000);
     };
     r.readAsDataURL(file);
     return true;
