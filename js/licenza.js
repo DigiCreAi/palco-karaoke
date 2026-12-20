@@ -44,11 +44,21 @@
     return {
       pro,
       tipo: d.proAttiva ? 'pro' : (trialAttivo ? 'trial' : 'free'),
+      piano: d.piano || '',
       giorniTrial,
       email: d.email || '',
       attivataIl: d.proAttivaIl || 0
     };
   }
+
+  /* Etichette dei piani (v89): pro1 = Pro privata 1 dispositivo (29 €),
+     pro3 = Pro privata 3 dispositivi (49 €), eventi = Pro commerciale
+     3 dispositivi (59 € = 49 + 10 uso commerciale, dichiarato all'acquisto). */
+  const PIANI = {
+    pro1: 'Pro privata · 1 dispositivo',
+    pro3: 'Pro privata · 3 dispositivi',
+    eventi: 'Pro commerciale · 3 dispositivi (eventi a pagamento)'
+  };
 
   /* ---- checksum dei codici (validazione offline) ---- */
   async function sha(s) {
@@ -75,7 +85,7 @@
     return base + h.slice(0, 4).toUpperCase();
   }
 
-  async function attivaPro(codice) {
+  async function attivaPro(codice, piano) {
     if (!(await codiceValido(codice))) {
       return { ok: false, msg: 'Codice non valido. Controlla di averlo copiato per intero.' };
     }
@@ -83,13 +93,21 @@
     d.proAttiva = true;
     d.proAttivaIl = Date.now();
     d.proCodice = normCodice(codice);
+    /* Piano dichiarato all'acquisto: arriva da grazie.html (palco_piano_in_attesa)
+       o dal parametro attuale. Default: Pro privata 1 dispositivo. */
+    try {
+      const inAttesa = localStorage.getItem('palco_piano_in_attesa') || '';
+      const p = piano || inAttesa || d.piano || 'pro1';
+      d.piano = PIANI[p] ? p : 'pro1';
+      if (inAttesa) localStorage.removeItem('palco_piano_in_attesa');
+    } catch (e) { d.piano = d.piano || 'pro1'; }
     scrivi(d);
-    return { ok: true, msg: 'Pro attivata! Tutto sbloccato.' };
+    return { ok: true, msg: 'Pro attivata! ' + (PIANI[d.piano] || '') + ' — tutto sbloccato.' };
   }
 
   function tornaFree() {
     const d = leggi();
-    delete d.proAttiva; delete d.proAttivaIl; delete d.proCodice;
+    delete d.proAttiva; delete d.proAttivaIl; delete d.proCodice; delete d.piano;
     scrivi(d);
   }
 
@@ -136,7 +154,7 @@
     const et = document.getElementById('lic-stato');
     if (et) {
       et.innerHTML = s.tipo === 'pro'
-        ? '<b style="color:var(--stage-sung,#8BC34A)">PRO attiva</b> — tutto sbloccato'
+        ? '<b style="color:var(--stage-sung,#8BC34A)">PRO attiva</b> — ' + (PIANI[s.piano] || 'tutto sbloccato')
         : s.tipo === 'trial'
           ? `<b style="color:var(--accent,#4F8EF7)">Trial Pro</b> — ${s.giorniTrial} giorni rimanenti`
           : '<b>Free</b> — interfaccia base, modalità Normale';

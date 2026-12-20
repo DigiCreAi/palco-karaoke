@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Effetto palco — Il karaoke che ti fa sentire sul palco</title>
-<meta name="description" content="Effetto palco: il karaoke per cantare a casa come sul palco. Duetto, presentatore, report, TV e telecomando. 29 € una tantum, prova gratuita di 7 giorni.">
+<meta name="description" content="Effetto palco: il karaoke per cantare a casa come sul palco. Duetto, presentatore, report, TV e telecomando. da 29 € una tantum, prova gratuita di 7 giorni.">
 <meta property="og:title" content="Effetto palco — Il karaoke che ti fa sentire sul palco">
-<meta property="og:description" content="Canta a casa come sul palco. Duetto, presentatore, sfide, TV e telecomando. 29 € una tantum.">
+<meta property="og:description" content="Canta a casa come sul palco. Duetto, presentatore, sfide, TV e telecomando. Da 29 € una tantum.">
 <meta property="og:image" content="img/hero-vendita.jpg">
 <style>
   :root {
@@ -109,6 +109,13 @@
     .hero { padding-top: 26px; }
     h1 { font-size: 33px; }
   }
+  .piano-card { display: flex; flex-direction: column; transition: border-color .15s; }
+  .piano-card:hover { border-color: rgba(139,92,246,.5); }
+  .piano-nome { font-weight: 800; font-size: 16.5px; margin-bottom: 6px; }
+  .piano-card .per { color: var(--dim); font-size: 14px; }
+  .piano-card ul { padding-left: 18px; color: var(--dim); }
+  .piano-card li { margin: 5px 0; }
+  .piano-scegli { margin-top: auto; padding-top: 14px; font-weight: 700; color: var(--acc2); }
 </style>
 </head>
 <body>
@@ -127,10 +134,10 @@
       <p class="sub">Il presentatore ti annuncia, il testo corre con la musica, gli amici votano con le emoji.
         Tu canti. E per qualche minuto sei davvero sul palco.</p>
       <div class="cta-row">
-        <a class="btn primary" id="btn-acquista" href="#prezzo">Acquista Pro — 29 €</a>
+        <a class="btn primary" id="btn-acquista" href="#prezzo">Acquista Pro — da 29 €</a>
         <a class="btn ghost" href="index.html">Provalo 7 giorni gratis</a>
       </div>
-      <div class="price-tag"><strong>29 €</strong> una tantum · nessun abbonamento · Pro per sempre</div>
+      <div class="price-tag"><strong>da 29 €</strong> una tantum · nessun abbonamento · Pro per sempre</div>
     </div>
     <div class="hero-img">
       <img src="img/hero-vendita.jpg" alt="Serata karaoke in salotto con Effetto palco">
@@ -169,7 +176,7 @@
     <h2>Tre passi e sei sul palco</h2>
     <div class="steps">
       <div class="step"><h3>Acquisti Effetto palco</h3>
-        <p>Pagamento sicuro con carta. Una tantum, 29 €: la licenza Pro è tua per sempre.</p></div>
+        <p>Pagamento sicuro con carta. Una tantum, da 29 €: la licenza Pro è tua per sempre.</p></div>
       <div class="step"><h3>Ricevi il tuo codice</h3>
         <p>Subito dopo il pagamento compare il codice Pro personale (e arriva anche nella ricevuta).</p></div>
       <div class="step"><h3>Lo attivi e canti</h3>
@@ -179,20 +186,56 @@
 
   <!-- PREZZO -->
   <section id="prezzo">
-    <div class="price-box">
-      <div>
-        <h2>Effetto palco Pro</h2>
-        <p class="sec-sub" style="margin-bottom:0">La versione completa, per sempre. Senza sorprese.</p>
-        <ul>
+    <h2>Scegli la tua licenza</h2>
+    <p class="sec-sub">Una tantum, Pro per sempre. La differenza è su quanti dispositivi la usi e se l'uso è privato o commerciale.</p>
+    <div class="grid" id="piani">
+      <label class="card piano-card" data-piano="pro1" style="cursor:pointer">
+        <div class="piano-nome">Pro privata</div>
+        <div class="big" style="font-size:38px">29 €</div>
+        <div class="per">1 dispositivo · uso privato</div>
+        <ul style="margin-top:12px; font-size:14.5px">
           <li>Tutto sbloccato: duetto, sfide, presentatore, temi, stanze online</li>
           <li>7 giorni di prova gratuiti prima di decidere</li>
+          <li>Per te, famiglia e amici a casa</li>
+        </ul>
+        <div class="piano-scegli">Scegli</div>
+      </label>
+      <label class="card piano-card" data-piano="pro3" style="cursor:pointer">
+        <div class="piano-nome">Pro 3 dispositivi</div>
+        <div class="big" style="font-size:38px">49 €</div>
+        <div class="per">3 dispositivi · uso privato</div>
+        <ul style="margin-top:12px; font-size:14.5px">
+          <li>Tutto come la Pro privata</li>
+          <li>Telefono, computer e TV insieme</li>
+          <li>Per te, famiglia e amici a casa</li>
+        </ul>
+        <div class="piano-scegli">Scegli</div>
+      </label>
+      <label class="card piano-card" data-piano="eventi" style="cursor:pointer">
+        <div class="piano-nome">Pro 3 dispositivi · Commerciale</div>
+        <div class="big" style="font-size:38px">59 €</div>
+        <div class="per">3 dispositivi · uso commerciale</div>
+        <ul style="margin-top:12px; font-size:14.5px">
+          <li>Tutto come la Pro 3 dispositivi</li>
+          <li><b>Dichiari l'uso commerciale</b>: serate, matrimoni, locali, eventi a pagamento</li>
+          <li>Comprende la licenza per eventi (PDF)</li>
+        </ul>
+        <div class="piano-scegli">Scegli</div>
+      </label>
+    </div>
+    <div class="price-box" style="margin-top:22px">
+      <div>
+        <h2 id="piano-titolo">Effetto palco Pro privata</h2>
+        <p class="sec-sub" style="margin-bottom:0" id="piano-desc">1 dispositivo · uso privato. La versione completa, per sempre. Senza sorprese.</p>
+        <ul>
+          <li>7 giorni di prova gratuiti prima di decidere</li>
           <li>Aggiornamenti inclusi</li>
-          <li>Uso su più dispositivi con l'account (facoltativo)</li>
           <li>Nessun abbonamento, nessun rinnovo automatico</li>
+          <li>All'acquisto dichiari se l'uso è privato o commerciale: la licenza cambia di conseguenza</li>
         </ul>
       </div>
       <div class="buy-card">
-        <div class="big">29 €</div>
+        <div class="big" id="prezzo-totale">29 €</div>
         <div class="per">una tantum · IVA inclusa</div>
         <a class="btn primary" id="btn-checkout" href="#">Acquista ora</a>
         <small id="nota-pagamento">Pagamento sicuro con carta (Stripe). Ricevi subito il tuo codice Pro.</small>
@@ -210,7 +253,7 @@
       </details>
       <details>
         <summary>Serve l'account?</summary>
-        <p>No. L'account è facoltativo e serve solo per conservare le tue performance e portare la licenza su più dispositivi. Senza account si canta lo stesso.</p>
+        <p>No. L'account è facoltativo e serve solo per conservare le tue performance e portare la licenza sui tuoi dispositivi. Senza account si canta lo stesso.</p>
       </details>
       <details>
         <summary>Su quali dispositivi funziona?</summary>
@@ -222,7 +265,7 @@
       </details>
       <details>
         <summary>Se cambio telefono perdo la licenza?</summary>
-        <p>No: con l'account (facoltativo) la riporti su qualsiasi dispositivo. Anche senza account, il codice di acquisto resta valido.</p>
+        <p>No: con l'account (facoltativo) la riporti sui tuoi dispositivi (1 o 3 secondo il piano scelto). Anche senza account, il codice di acquisto resta valido.</p>
       </details>
     </div>
   </section>
@@ -230,9 +273,9 @@
   <!-- FINALE -->
   <div class="final">
     <h2>Pronto a salire sul palco?</h2>
-    <p class="sub">7 giorni di prova gratis. Poi, se vuoi restare, 29 € e il palco è tuo.</p>
+    <p class="sub">7 giorni di prova gratis. Poi, se vuoi restare, da 29 € e il palco è tuo.</p>
     <div class="cta-row" style="justify-content:center">
-      <a class="btn primary" id="btn-acquista2" href="#prezzo">Acquista Pro — 29 €</a>
+      <a class="btn primary" id="btn-acquista2" href="#prezzo">Acquista Pro — da 29 €</a>
       <a class="btn ghost" href="index.html">Prova subito gratis</a>
     </div>
   </div>
@@ -246,30 +289,80 @@
 <script>
 (function () {
   'use strict';
-  /* ⚠️ INCOLLA QUI L'URL DEL PAYMENT LINK STRIPE (Creato in Dashboard → Payment Links) */
-  var STRIPE_LINK = '';
+  /* ⚠️ INCOLLA QUI I 3 URL DEI PAYMENT LINK STRIPE (Dashboard → Payment Links).
+     Uno per piano. Nei settings di ogni link metti come success_url:
+       pro1   → grazie.html?sid={CHECKOUT_SESSION_ID}&piano=pro1
+       pro3   → grazie.html?sid={CHECKOUT_SESSION_ID}&piano=pro3
+       eventi → grazie.html?sid={CHECKOUT_SESSION_ID}&piano=eventi
+     Così la licenza sa se è privata (1 o 3 dispositivi) o commerciale. */
+  var STRIPE_LINK = {
+    pro1: '',   /* 29 € — Pro privata, 1 dispositivo */
+    pro3: '',   /* 49 € — Pro privata, 3 dispositivi */
+    eventi: ''  /* 59 € — Pro commerciale, 3 dispositivi */
+  };
+  var PREZZI = { pro1: '29 €', pro3: '49 €', eventi: '59 €' };
+  var TITOLI = {
+    pro1: 'Effetto palco Pro privata',
+    pro3: 'Effetto palco Pro 3 dispositivi',
+    eventi: 'Effetto palco Pro 3 dispositivi · Commerciale'
+  };
+  var DESCR = {
+    pro1: '1 dispositivo · uso privato. La versione completa, per sempre. Senza sorprese.',
+    pro3: '3 dispositivi · uso privato. Telefono, computer e TV insieme, per sempre.',
+    eventi: '3 dispositivi · uso commerciale (serate, matrimoni, locali, eventi a pagamento). Comprende la licenza per eventi.'
+  };
 
+  var scelto = 'pro1';
   var links = document.querySelectorAll('#btn-checkout, #btn-acquista, #btn-acquista2');
   function aggiornaCTA() {
+    var url = STRIPE_LINK[scelto];
     links.forEach(function (a) {
-      if (STRIPE_LINK) {
-        a.href = STRIPE_LINK;
+      if (url) {
+        a.href = url;
         a.target = '_blank';
         a.rel = 'noopener';
       }
     });
-    if (!STRIPE_LINK) {
-      var b = document.getElementById('btn-checkout');
-      if (b) {
-        b.textContent = 'Pagamento in attivazione';
-        b.style.opacity = '.65';
-        b.addEventListener('click', function (e) {
-          e.preventDefault();
-          var n = document.getElementById('nota-pagamento');
-          if (n) n.textContent = 'Il pagamento online è quasi pronto: scrivici pure nel frattempo!';
-        });
-      }
+    var tot = document.getElementById('prezzo-totale');
+    if (tot) tot.textContent = PREZZI[scelto];
+    var t = document.getElementById('piano-titolo');
+    if (t) t.textContent = TITOLI[scelto];
+    var d = document.getElementById('piano-desc');
+    if (d) d.textContent = DESCR[scelto];
+    var b = document.getElementById('btn-checkout');
+    if (!url && b) {
+      b.textContent = 'Pagamento in attivazione';
+      b.style.opacity = '.65';
+      b.onclick = function (e) {
+        e.preventDefault();
+        var n = document.getElementById('nota-pagamento');
+        if (n) n.textContent = 'Il pagamento online è quasi pronto: scrivici pure nel frattempo!';
+      };
+    } else if (b) {
+      b.textContent = 'Acquista ora';
+      b.style.opacity = '';
+      b.onclick = null;
     }
+  }
+
+  /* Selezione del piano dalle card */
+  document.querySelectorAll('.piano-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      scelto = card.getAttribute('data-piano');
+      document.querySelectorAll('.piano-card').forEach(function (c) {
+        c.style.borderColor = c === card ? 'var(--acc2)' : 'var(--line)';
+        var s = c.querySelector('.piano-scegli');
+        if (s) s.textContent = c === card ? '✓ Scelto' : 'Scegli';
+      });
+      aggiornaCTA();
+    });
+  });
+  /* Evidenzia il piano di default */
+  var def = document.querySelector('.piano-card[data-piano="pro1"]');
+  if (def) {
+    def.style.borderColor = 'var(--acc2)';
+    var s = def.querySelector('.piano-scegli');
+    if (s) s.textContent = '✓ Scelto';
   }
   aggiornaCTA();
 

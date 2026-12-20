@@ -147,6 +147,12 @@
 
   var q = new URLSearchParams(location.search);
   var sid = q.get('sid') || q.get('session_id') || '';
+  /* Piano acquistato (v89): pro1 = 29 € privata 1 disp · pro3 = 49 € privata 3 disp ·
+     eventi = 59 € commerciale 3 disp. Il success_url del Payment Link lo porta qui. */
+  var piano = q.get('piano') || '';
+  if (piano && { pro1: 1, pro3: 1, eventi: 1 }[piano]) {
+    try { localStorage.setItem('palco_piano_in_attesa', piano); } catch (e) { /* noop */ }
+  }
 
   function mostra(errore, codice) {
     var el = document.getElementById('codice');
