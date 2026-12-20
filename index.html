@@ -730,7 +730,7 @@ document.addEventListener("DOMContentLoaded",function(){
           </div>
           <div id="gara-class" class="classifica" style="margin-top:8px"></div>
           <div id="gara-pubblico" class="hint">nessun voto del pubblico</div>
-          <p class="hint">Tutti sono giudici: cuore 5, fuoco 10, yes 3, pollice giù 1. Tocca un cantante per votarlo. «Premiazione» mostra il vincitore in gigante con i fuochi e poi la classifica finale.</p>
+          <p class="hint">Tutti sono giudici: fuoco 10, cuore 5, yes 3, pollice giù 1, 💩 -2. Tocca un cantante per votarlo. «Premiazione» mostra il vincitore in gigante con i fuochi e poi la classifica finale.</p>
         </div>
         <label class="check"><input type="checkbox" id="ctl-presenter" checked> Presentatore virtuale</label>
         <div id="presenter-cfg" hidden>
@@ -1071,12 +1071,13 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="vota-card">
     <div class="pw-title">Hai un voto per questa performance</div>
     <h2 id="vota-brano">—</h2>
-    <p class="hint">Tocca un simbolo per dare il tuo voto: cuore 5, fuoco 10, yes 3, pollice giù 1.</p>
+    <p class="hint">Tocca un simbolo per dare il tuo voto: fuoco 10, cuore 5, yes 3, pollice giù 1, 💩 -2. Trascina le emoji dove vuoi sullo schermo!</p>
     <div class="vota-emoji" id="vota-emoji">
       <button class="vota-btn" data-e="5" aria-label="Mi piace, 5 punti">&#10084;&#65039;<span class="vota-pt">5</span></button>
       <button class="vota-btn" data-e="10" aria-label="Mi piace tantissimo, 10 punti">&#128293;<span class="vota-pt">10</span></button>
       <button class="vota-btn" data-e="3" aria-label="Stai andando bene, 3 punti">&#128077;<span class="vota-pt">3</span></button>
       <button class="vota-btn" data-e="1" aria-label="Non mi piace, 1 punto">&#128078;<span class="vota-pt">1</span></button>
+      <button class="vota-btn" data-e="-2" aria-label="Fa schifo, -2 punti">&#128169;<span class="vota-pt">-2</span></button>
     </div>
     <div id="vota-ok" class="vota-ok" hidden>
       <div class="vota-big" id="vota-big">&#128526;</div>
@@ -1101,6 +1102,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <button class="vota-btn" data-v="10"><span class="vota-sim">&#128293;</span><span class="vota-pt">10 · tantissimo</span></button>
       <button class="vota-btn" data-v="3"><span class="vota-sim">&#128077;</span><span class="vota-pt">3 · va bene</span></button>
       <button class="vota-btn" data-v="1"><span class="vota-sim">&#128078;</span><span class="vota-pt">1 · non mi piace</span></button>
+      <button class="vota-btn" data-v="-2"><span class="vota-sim">&#128169;</span><span class="vota-pt">-2 · fa schifo</span></button>
     </div>
     <div class="giudice-total" id="giudice-total">Nessun voto ancora.</div>
     <div class="modal-actions">

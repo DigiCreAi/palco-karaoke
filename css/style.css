@@ -1206,9 +1206,15 @@ body.fs .lyrics-stage { border-radius: 0; border-color: transparent; }
 .vota-screen.active { display:flex; align-items:center; justify-content:center; padding:20px; }
 body.vota-mode #tabbar, body.vota-mode .topbar, body.vota-mode .player-bar, body.vota-mode #side-panel { display:none !important; }
 body.vota-mode { background: var(--bg); }
-.vota-card { width:100%; max-width:420px; background: var(--card); border:1px solid var(--line); border-radius:22px; padding:26px 20px; text-align:center; box-shadow: 0 18px 50px rgba(5,8,17,.14); }
+.vota-card { width:100%; max-width:420px; background: rgba(255,255,255,.06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border:1px solid var(--line); border-radius:22px; padding:26px 20px; text-align:center; box-shadow: 0 18px 50px rgba(5,8,17,.14); }
+/* v90: la schermata voti è trasparente — si vede il palco dietro */
+.vota-screen.active { background: transparent; }
 .vota-card h2 { font-size:24px; margin:6px 0 14px; }
-.vota-emoji { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+.vota-emoji { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; position:relative; min-height:64px; }
+/* v90: le emoji si trascinano dove vuoi sullo schermo */
+.vota-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.vota-btn.trascinata { position:absolute; z-index: 50; margin:0; cursor:grab; }
+.vota-btn.trascinata:active { cursor:grabbing; }
 .vota-btn { width:56px; height:56px; border-radius:16px; border:1px solid var(--line); background: rgba(255,255,255,.7); font-size:26px; cursor:pointer; transition: transform .12s ease, box-shadow .12s ease; color:#111; }
 [data-theme="dark"] .vota-btn { background: rgba(255,255,255,.08); }
 .vota-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(5,8,17,.18); }
@@ -1274,18 +1280,27 @@ html[data-theme="scifi"] {
   color-scheme: dark;
 }
 html[data-theme="anni80"] {
-  --bg:#150A2E; --surface:#1E1240; --surface-2:#281855; --text:#FFF6E5; --muted:#B9A6E8;
-  --line:rgba(255,46,136,.35); --primary:#FF2E88; --primary-dark:#FF8AC6; --primary-soft:rgba(255,46,136,.14);
-  --grad:linear-gradient(100deg,#FF2E88 0%,#FFD400 100%);
-  --grad-soft:linear-gradient(100deg,rgba(255,46,136,.16),rgba(255,212,0,.14));
-  --shadow:0 10px 30px rgba(0,0,0,.5); --shadow-lg:0 18px 50px rgba(0,0,0,.6);
-  --topbar-bg:rgba(21,10,46,.74);
-  --blob1:#3A0E5C; --blob2:#0E4A6E; --blob3:#5C0E3A;
-  --chip-bg:rgba(255,46,136,.12); --chip-line:rgba(255,46,136,.36); --chip-txt:#FFC0DE;
-  --toast-bg:#1E1240; --toast-txt:#FFF6E5; --pre-bg:#150A2E; --pre-txt:#FFE9F5;
-  --brand-bg:rgba(21,10,46,.6); --brand-line:rgba(255,46,136,.3); --brand-txt:#B9A6E8;
-  --accent:#FFD400; --accent2:#22D3EE; --grad-3:linear-gradient(100deg,#FF2E88 0%,#FFD400 100%); --duetto-a:#FFD43B; --duetto-b:#4ADE80; --word-unsung:#FFFFFF;
+  /* v90: NEON sgargianti — magenta fluo, ciano elettrico, giallo fluo, verde lime */
+  --bg:#22004E; --surface:#33006E; --surface-2:#44008E; --text:#FFFFFF; --muted:#D8B4FF;
+  --line:rgba(255,45,149,.55); --primary:#FF2D95; --primary-dark:#FF7AC4; --primary-soft:rgba(255,45,149,.22);
+  --grad:linear-gradient(100deg,#FF2D95 0%,#FFE600 55%,#00E5FF 100%);
+  --grad-soft:linear-gradient(100deg,rgba(255,45,149,.22),rgba(0,229,255,.20));
+  --shadow:0 10px 34px rgba(255,45,149,.28); --shadow-lg:0 18px 60px rgba(0,229,255,.30);
+  --topbar-bg:rgba(34,0,78,.78);
+  --blob1:#8B00FF; --blob2:#00E5FF; --blob3:#FF2D95;
+  --chip-bg:rgba(255,45,149,.20); --chip-line:rgba(255,45,149,.55); --chip-txt:#FFB3DC;
+  --toast-bg:#33006E; --toast-txt:#FFFFFF; --pre-bg:#22004E; --pre-txt:#FFE9F5;
+  --brand-bg:rgba(34,0,78,.66); --brand-line:rgba(0,229,255,.45); --brand-txt:#B4F0FF;
+  --accent:#FFE600; --accent2:#00E5FF; --grad-3:linear-gradient(100deg,#FF2D95 0%,#00E5FF 100%);
+  --duetto-a:#FFE600; --duetto-b:#39FF14; --word-unsung:#FFFFFF;
   color-scheme: dark;
+}
+/* glow neon su bordi e pulsanti principali */
+html[data-theme="anni80"] .btn.primary {
+  box-shadow:0 0 26px rgba(255,45,149,.55), 0 0 60px rgba(0,229,255,.28);
+}
+html[data-theme="anni80"] .card {
+  box-shadow:0 0 0 1px rgba(0,229,255,.22), 0 14px 44px rgba(139,0,255,.30);
 }
 html[data-theme="natale"] {
   --bg:#0B2B1E; --surface:#123A28; --surface-2:#1A4A34; --text:#F4FFF8; --muted:#A8D5BF;
@@ -1319,7 +1334,7 @@ html[data-theme="capodanno"] {
 /* fondale per i temi */
 html[data-theme="femminile"] .stage-bg { background: radial-gradient(900px 620px at 10% -8%, rgba(194,37,122,.14), transparent 62%), radial-gradient(820px 620px at 108% 10%, rgba(255,143,177,.22), transparent 58%), var(--bg); }
 html[data-theme="scifi"] .stage-bg { background: radial-gradient(900px 620px at 10% -8%, rgba(34,211,238,.16), transparent 62%), radial-gradient(820px 620px at 108% 10%, rgba(167,139,250,.18), transparent 58%), var(--bg); }
-html[data-theme="anni80"] .stage-bg { background: radial-gradient(900px 620px at 10% -8%, rgba(255,46,136,.20), transparent 62%), radial-gradient(820px 620px at 108% 10%, rgba(34,211,238,.16), transparent 58%), var(--bg); }
+html[data-theme="anni80"] .stage-bg { background: radial-gradient(900px 620px at 10% -8%, rgba(255,45,149,.38), transparent 62%), radial-gradient(820px 620px at 108% 10%, rgba(0,229,255,.30), transparent 58%), radial-gradient(700px 500px at 50% 118%, rgba(139,0,255,.32), transparent 60%), var(--bg); }
 html[data-theme="natale"] .stage-bg { background: radial-gradient(900px 620px at 10% -8%, rgba(226,59,59,.18), transparent 62%), radial-gradient(820px 620px at 108% 10%, rgba(46,139,87,.20), transparent 58%), var(--bg); }
 html[data-theme="capodanno"] .stage-bg { background: radial-gradient(900px 620px at 10% -8%, rgba(255,196,0,.18), transparent 62%), radial-gradient(820px 620px at 108% 10%, rgba(255,77,109,.18), transparent 58%), var(--bg); }
 

@@ -100,6 +100,8 @@ const TELECOM = (() => {
         if (lrc && lrc.text) payload.testoLrc = await lrc.text();
       } catch (e) { /* noop */ }
       inviaTutto({ tipo: 'brano', p: payload }, 'brano', { p: payload });   /* wrapper .p anche su Supabase (v78) */
+      /* v90: badge fisso per STOPPARE/PAUSARE ciò che gira sulla TV */
+      mostraBadgeTV(payload && payload.title);
       /* feedback VERO: la TV conferma la ricezione (v77) */
       if (attesaAck) clearTimeout(attesaAck);
       attesaAck = setTimeout(() => {
@@ -110,6 +112,42 @@ const TELECOM = (() => {
     r.readAsDataURL(file);
     return true;
   }
+  /* v90 — badge "in riproduzione sulla TV": da qui si mette in pausa o si ferma */
+  function mostraBadgeTV(titolo) {
+    let b = document.getElementById('tv-playing-badge');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'tv-playing-badge';
+      b.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:395;display:flex;gap:8px;align-items:center;' +
+        'background:rgba(16,23,49,.94);color:#fff;border-radius:16px;padding:11px 13px;' +
+        'font:600 13.5px system-ui;box-shadow:0 12px 40px rgba(0,0,0,.45);max-width:92vw';
+      document.body.appendChild(b);
+    }
+    b.innerHTML = '';
+    const tx = document.createElement('div');
+    tx.style.cssText = 'flex:1;min-width:110px';
+    tx.innerHTML = '📺 In riproduzione sulla TV' + (titolo ? '<br><small style="opacity:.8">' + String(titolo).slice(0, 40) + '</small>' : '');
+    const pausa = document.createElement('button');
+    pausa.style.cssText = 'padding:8px 11px;border-radius:11px;border:0;background:#4F8EF7;color:#fff;font:700 13px system-ui;cursor:pointer';
+    pausa.textContent = '⏸';
+    pausa.onclick = () => {
+      inviaCmd('pause');
+      pausa.textContent = '▶';
+      pausa.onclick = () => { inviaCmd('play'); pausa.textContent = '⏸'; };
+    };
+    const stop = document.createElement('button');
+    stop.style.cssText = 'padding:8px 11px;border-radius:11px;border:1px solid rgba(239,68,68,.5);background:transparent;color:#fca5a5;font:700 13px system-ui;cursor:pointer';
+    stop.textContent = '⏹';
+    stop.onclick = () => {
+      inviaCmd('stop');
+      if (window.PALCO && PALCO.toast) PALCO.toast('⏹ Fermato sulla TV', 2000);
+      b.remove();
+    };
+    b.appendChild(tx);
+    b.appendChild(pausa);
+    b.appendChild(stop);
+  }
+
   function inviaCmd(c) {
     if (!connessa) return false;
     inviaTutto({ tipo: 'comando', c: c }, 'cmd', { c: c });

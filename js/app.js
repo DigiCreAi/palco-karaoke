@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v89';
+  const VERSIONE = 'v90';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2895,7 +2895,7 @@
     dark:      { n: 'Scuro',       css: 'linear-gradient(120deg,#050811,#245BFF)', meta: '#050811' },
     femminile: { n: 'Femminile',   css: 'linear-gradient(120deg,#F8EEF7,#C2257A)', meta: '#F8EEF7' },
     scifi:     { n: 'Sci-Fi',      css: 'linear-gradient(120deg,#030712,#22D3EE)', meta: '#030712' },
-    anni80:    { n: 'Anni 80-90',  css: 'linear-gradient(120deg,#150A2E,#FF2E88)', meta: '#150A2E' },
+    anni80:    { n: 'Anni 80-90',  css: 'linear-gradient(120deg,#FF2D95,#8B00FF 55%,#00E5FF)', meta: '#22004E' },
     natale:    { n: 'Natale',      css: 'linear-gradient(120deg,#0B2B1E,#E23B3B)', meta: '#0B2B1E' },
     capodanno: { n: 'Capodanno',   css: 'linear-gradient(120deg,#0B1026,#FFC400)', meta: '#0B1026' },
   };

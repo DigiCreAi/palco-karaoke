@@ -194,15 +194,14 @@
      poi tocca a IRENA, e così via. Niente più catalogo vuoto. */
   let TURNO = null;
 
+  /* ---- v90: annuncio GRANDE al centro con countdown, poi parte da solo ---- */
   function overlayTurno() {
     let ov = document.getElementById('turno-overlay');
     if (!ov) {
       ov = document.createElement('div');
       ov.id = 'turno-overlay';
-      ov.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:380;' +
-        'background:rgba(16,23,49,.94);color:#fff;border-radius:16px;padding:12px 16px;' +
-        'font:600 15px system-ui;box-shadow:0 12px 40px rgba(0,0,0,.45);display:flex;gap:10px;' +
-        'align-items:center;max-width:94vw;flex-wrap:wrap';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:380;display:flex;align-items:center;justify-content:center;' +
+        'background:rgba(8,10,28,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;';
       document.body.appendChild(ov);
     }
     return ov;
@@ -224,7 +223,10 @@
   function chiudiOverlayTurno() {
     const ov = document.getElementById('turno-overlay');
     if (ov) ov.remove();
+    if (timerCountdown) { clearInterval(timerCountdown); timerCountdown = null; }
   }
+
+  let timerCountdown = null;
 
   function aggiornaBadgeTurno() {
     const b = badgeTurno();
@@ -232,6 +234,71 @@
     if (!t) { b.remove(); return; }
     b.textContent = '🎤 ' + t.nome + ' · ⏭ Prossimo';
     b.onclick = () => { avanzaTurno(); };
+  }
+
+  /* v90 — controlli della canzone in corso: pausa/stop funzionano anche sulla TV */
+  function versoTV(comando) {
+    try {
+      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
+        TELECOM.inviaCmd(comando);
+        return true;
+      }
+    } catch (e) { /* noop */ }
+    return false;
+  }
+  function pausaCanzone() {
+    const api = window.PALCO;
+    if (!versoTV('pause')) { if (api && api.togglePlay) api.togglePlay(); }
+    const barra = document.getElementById('turno-barra');
+    if (barra) {
+      const bt = barra.querySelector('#turno-pausa');
+      if (bt) bt.textContent = bt.textContent.includes('⏸') ? '▶ Riprendi' : '⏸ Pausa';
+    }
+  }
+  function stopCanzone() {
+    const api = window.PALCO;
+    versoTV('stop');
+    if (api && api.playerState && api.playerState().playing && api.togglePlay) api.togglePlay();
+    if (api && api.seekVideo) api.seekVideo(0);
+    toast('⏹ Canzone fermata', 1600);
+    mostraBarraTurno(true);
+  }
+
+  function mostraBarraTurno(fermo) {
+    /* la barra dei controlli resta disponibile durante la canzone */
+    let barra = document.getElementById('turno-barra');
+    const t = TURNO && TURNO.seq[TURNO.idx];
+    if (!t) { if (barra) barra.remove(); return; }
+    if (!barra) {
+      barra = document.createElement('div');
+      barra.id = 'turno-barra';
+      barra.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:381;' +
+        'display:flex;gap:8px;align-items:center;background:rgba(16,23,49,.92);color:#fff;' +
+        'border-radius:18px;padding:10px 14px;font:600 14px system-ui;box-shadow:0 12px 40px rgba(0,0,0,.45);' +
+        'max-width:94vw;flex-wrap:wrap';
+      document.body.appendChild(barra);
+    }
+    barra.innerHTML = '';
+    const tx = document.createElement('div');
+    tx.style.cssText = 'flex:1;min-width:150px;font-size:13.5px';
+    tx.innerHTML = '🎤 <b>' + esc(t.nome) + '</b> · ' + esc(t.brano.t);
+    const pausa = document.createElement('button');
+    pausa.className = 'btn small primary';
+    pausa.id = 'turno-pausa';
+    pausa.textContent = fermo ? '▶ Riprendi' : '⏸ Pausa';
+    pausa.onclick = pausaCanzone;
+    const stop = document.createElement('button');
+    stop.className = 'btn small ghost';
+    stop.textContent = '⏹ Stop';
+    stop.onclick = stopCanzone;
+    const prossimo = document.createElement('button');
+    prossimo.className = 'btn small ghost';
+    prossimo.textContent = '⏭ Prossimo';
+    prossimo.onclick = () => { avanzaTurno(); };
+    barra.appendChild(tx);
+    barra.appendChild(pausa);
+    barra.appendChild(stop);
+    barra.appendChild(prossimo);
   }
 
   function avanzaTurno() {
@@ -242,50 +309,91 @@
       chiudiOverlayTurno();
       const b = document.getElementById('turno-badge');
       if (b) b.remove();
+      const barra = document.getElementById('turno-barra');
+      if (barra) barra.remove();
       toast('🎤 Serata conclusa! Bravi tutti!', 4600);
       return;
     }
     const t = TURNO.seq[TURNO.idx];
+    /* v90: schermata GRANDE al centro con countdown — poi parte da solo */
     const ov = overlayTurno();
     ov.innerHTML = '';
-    const tx = document.createElement('div');
-    tx.style.cssText = 'flex:1;min-width:180px';
-    tx.innerHTML = '<div style="font:800 19px system-ui">🎤 Tocca a ' + esc(t.nome) + '</div>' +
-      '<div style="opacity:.8;font-size:13.5px;margin-top:2px">' + esc(t.brano.t) + (t.brano.a ? ' · ' + esc(t.brano.a) : '') + '</div>';
-    const via = document.createElement('button');
-    via.className = 'btn primary';
-    via.textContent = '▶ Via!';
-    via.onclick = () => {
-      chiudiOverlayTurno();
-      avviaBrano(t.brano);
-      /* annuncia anche sulla TV collegata */
-      try {
-        if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
-          TELECOM.inviaCmd('presenta: Tocca a ' + t.nome + '!');
-        }
-      } catch (e) { /* noop */ }
-      /* e col presentatore, se acceso */
-      try { if (window.PRESENTATORE && PRESENTATORE.parla) PRESENTATORE.parla('Tocca a ' + t.nome + '!'); } catch (e) { /* noop */ }
-      aggiornaBadgeTurno();
-    };
+    const card = document.createElement('div');
+    card.style.cssText = 'text-align:center;max-width:min(760px,92vw);padding:20px';
+    card.innerHTML =
+      '<div style="font-size:clamp(44px,9vw,84px);line-height:1">🎤</div>' +
+      '<div style="font:800 clamp(38px,8vw,72px)/1.05 system-ui;letter-spacing:-1px;margin:10px 0 4px;' +
+      'background:linear-gradient(90deg,#FF2D95,#FFD400,#00E5FF);-webkit-background-clip:text;background-clip:text;color:transparent">' +
+      esc(t.nome) + '</div>' +
+      '<div style="font:700 clamp(19px,3.6vw,30px)/1.3 system-ui;opacity:.95;margin-bottom:6px">sta per cantare</div>' +
+      '<div style="font:600 clamp(16px,3vw,24px)/1.4 system-ui;opacity:.85">' +
+      esc(t.brano.t) + (t.brano.a ? ' · ' + esc(t.brano.a) : '') + '</div>' +
+      '<div id="turno-count" style="font:800 clamp(90px,22vw,190px)/1 system-ui;margin:12px 0;' +
+      'text-shadow:0 0 60px rgba(255,45,149,.55);transition:transform .25s">3</div>';
+    const azioni = document.createElement('div');
+    azioni.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+    const subito = document.createElement('button');
+    subito.className = 'btn primary';
+    subito.textContent = '▶ Parte ora!';
+    subito.onclick = () => { if (timerCountdown) { clearInterval(timerCountdown); timerCountdown = null; } partiOra(t); };
     const salta = document.createElement('button');
     salta.className = 'btn ghost';
     salta.textContent = '⏭ Salta';
-    salta.onclick = () => { avanzaTurno(); };
+    salta.onclick = () => { if (timerCountdown) { clearInterval(timerCountdown); timerCountdown = null; } avanzaTurno(); };
     const fine = document.createElement('button');
     fine.className = 'btn ghost';
-    fine.textContent = '⏹ Fine';
+    fine.textContent = '⏹ Fine serata';
     fine.onclick = () => {
+      if (timerCountdown) { clearInterval(timerCountdown); timerCountdown = null; }
       TURNO = null;
       chiudiOverlayTurno();
       const b = document.getElementById('turno-badge');
       if (b) b.remove();
+      const barra = document.getElementById('turno-barra');
+      if (barra) barra.remove();
     };
-    ov.appendChild(tx);
-    ov.appendChild(via);
-    ov.appendChild(salta);
-    ov.appendChild(fine);
+    azioni.appendChild(subito);
+    azioni.appendChild(salta);
+    azioni.appendChild(fine);
+    card.appendChild(azioni);
+    ov.appendChild(card);
     aggiornaBadgeTurno();
+
+    /* countdown 3 · 2 · 1 · VIA! */
+    let n = 3;
+    const countEl = () => document.getElementById('turno-count');
+    if (timerCountdown) clearInterval(timerCountdown);
+    timerCountdown = setInterval(() => {
+      n--;
+      const el = countEl();
+      if (n > 0) {
+        if (el) {
+          el.textContent = String(n);
+          el.style.transform = 'scale(1.18)';
+          setTimeout(() => { if (el) el.style.transform = 'scale(1)'; }, 180);
+        }
+      } else {
+        clearInterval(timerCountdown);
+        timerCountdown = null;
+        if (el) el.textContent = 'VIA!';
+        setTimeout(() => partiOra(t), 380);
+      }
+    }, 1000);
+  }
+
+  function partiOra(t) {
+    chiudiOverlayTurno();
+    avviaBrano(t.brano);
+    /* annuncia anche sulla TV collegata */
+    try {
+      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
+        TELECOM.inviaCmd('presenta: 🎤 ' + t.nome + ' — ' + t.brano.t);
+      }
+    } catch (e) { /* noop */ }
+    /* e col presentatore, se acceso */
+    try { if (window.PRESENTATORE && PRESENTATORE.parla) PRESENTATORE.parla('E adesso tocca a ' + t.nome + '!'); } catch (e) { /* noop */ }
+    aggiornaBadgeTurno();
+    mostraBarraTurno(false);
   }
 
   /* fine brano → passa al prossimo cantante da solo */
@@ -301,7 +409,7 @@
     }
   }, 1000);
 
-  function avviaSerata() {
+    function avviaSerata() {
     const persone = cantanti();
     /* v87: la serata si canta con la CODA (la scaletta); senza coda, solo brani CON base MIDI */
     const api = window.PALCO;

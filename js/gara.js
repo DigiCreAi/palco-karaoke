@@ -33,6 +33,7 @@
     { e: 10, sim: '\u{1F525}', nome: 'tantissimo' },
     { e: 3, sim: '\u{1F44D}', nome: 'va bene' },
     { e: 1, sim: '\u{1F44E}', nome: 'non mi piace' },
+    { e: -2, sim: '\u{1F4A9}', nome: 'fa schifo' },   /* v90: voto negativo -2 */
   ];
   function votoDaE(e) {
     for (let i = 0; i < VOTI.length; i++) if (VOTI[i].e === e) return VOTI[i];
@@ -532,6 +533,58 @@
 
     /* voti rapidi in menù (se esistono) */
     document.querySelectorAll('#vota-emoji .vota-btn').forEach(() => {});
+    /* v90: le emoji dei voti si trascinano dove vuoi (posizione salvata) */
+    abiliTaDragEmoji();
+
+  /* v90 — drag & drop delle emoji voto: tap = vota, trascina = posiziona */
+  function abiliTaDragEmoji() {
+    const box = document.getElementById('vota-emoji');
+    if (!box) return;
+    const salvataggio = 'palco-voti-pos';
+    let pos = {};
+    try { pos = JSON.parse(localStorage.getItem(salvataggio) || '{}'); } catch (e) { pos = {}; }
+    box.querySelectorAll('.vota-btn').forEach(btn => {
+      const chiave = btn.getAttribute('data-e') || btn.textContent.trim();
+      const p = pos[chiave];
+      if (p) {
+        btn.classList.add('trascinata');
+        btn.style.left = p.x + 'px';
+        btn.style.top = p.y + 'px';
+      }
+      let sx = 0, sy = 0, ox = 0, oy = 0, dragging = false, mosso = false;
+      btn.addEventListener('pointerdown', ev => {
+        dragging = true; mosso = false;
+        sx = ev.clientX; sy = ev.clientY;
+        const r = btn.getBoundingClientRect();
+        const br = box.getBoundingClientRect();
+        ox = r.left - br.left; oy = r.top - br.top;
+        if (!btn.classList.contains('trascinata')) {
+          btn.classList.add('trascinata');
+          btn.style.left = ox + 'px';
+          btn.style.top = oy + 'px';
+        }
+        btn.setPointerCapture(ev.pointerId);
+      });
+      btn.addEventListener('pointermove', ev => {
+        if (!dragging) return;
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) mosso = true;
+        if (!mosso) return;
+        btn.style.left = Math.max(-20, ox + dx) + 'px';
+        btn.style.top = Math.max(-20, oy + dy) + 'px';
+      });
+      btn.addEventListener('pointerup', ev => {
+        if (!dragging) return;
+        dragging = false;
+        if (mosso) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          pos[chiave] = { x: parseFloat(btn.style.left), y: parseFloat(btn.style.top) };
+          try { localStorage.setItem(salvataggio, JSON.stringify(pos)); } catch (e) { /* noop */ }
+        }
+      }, true);
+    });
+  }
     const box = $('gara-voti');
     if (box) box.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.vota-btn');

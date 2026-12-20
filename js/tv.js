@@ -156,6 +156,12 @@
       case 'pause':
         if (S && S.song && S.playing) P.togglePlay();
         break;
+      case 'stop':
+        /* v90: stop vero — ferma e riporta all'inizio (anche i video) */
+        if (S && S.song && S.playing) P.togglePlay();
+        if (S && S.player) P.seekVideo(0);
+        try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
+        break;
       case 'seek+':
         if (S && S.player) P.seekVideo(Math.min(S.song.duration, S.player.currentTime() + 10));
         break;
