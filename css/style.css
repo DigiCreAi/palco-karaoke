@@ -1963,15 +1963,19 @@ html, body { overflow-x: hidden; }
 
 /* v52 — barra emoji live + report performance */
 #emoji-bar {
-  position: fixed; right: 14px; bottom: 96px; z-index: 97000;
-  display: flex; gap: 6px; align-items: center;
-  background: rgba(15,23,42,.72); border: 1px solid rgba(148,163,184,.35);
-  border-radius: 999px; padding: 6px 10px; backdrop-filter: blur(8px);
+  position: fixed; right: 10px; top: 50%; transform: translateY(-50%); z-index: 97000;
+  display: flex; flex-direction: column; gap: 4px; align-items: center;
+  background: none; border: none; padding: 6px 4px; cursor: grab;
+  touch-action: none;
 }
+#emoji-bar.dragging { cursor: grabbing; }
 #emoji-bar[hidden] { display: none !important; }
-.emoji-btn { font-size: 1.45rem; background: none; border: none; cursor: pointer; padding: 2px 5px; border-radius: 10px; }
+.emoji-btn { font-size: 1.55rem; background: none; border: none; cursor: pointer; padding: 2px 4px; border-radius: 10px; line-height: 1.1; }
 .emoji-btn:active { transform: scale(1.25); }
-#emoji-cont { color: #e2e8f0; font-size: .85rem; margin-left: 4px; }
+#emoji-cont {
+  color: #475569; font-size: .72rem; margin: 2px 0 0; text-align: center;
+  max-width: 58px; line-height: 1.3; text-shadow: 0 1px 2px rgba(255,255,255,.55);
+}
 .emoji-volo {
   position: fixed; bottom: 120px; z-index: 97500; font-size: 2.2rem;
   animation: volo 1.8s ease-out forwards; pointer-events: none;

@@ -20,7 +20,7 @@
 
   function inizia() {
     attivo = true;
-    emoji = { '😍': 0, '🔥': 0, '👏': 0, '⭐': 0 };
+    emoji = { '😍': 0, '🔥': 0, '👏': 0, '⭐': 0, '💩': 0 };
     votiPubblico = [];
     const bar = $('emoji-bar');
     if (bar) bar.hidden = false;
@@ -66,7 +66,8 @@
     let noteGiuste = 0, noteTot = 0;
     for (const n of note) { noteGiuste += n.hit > 0 ? 1 : 0; noteTot++; }
     const copertura = noteTot ? Math.round(100 * noteGiuste / noteTot) : 0;
-    const totEmoji = Object.values(emoji).reduce((a, b) => a + b, 0);
+    /* il pubblico vota: ogni emoji +1, 💩 è il voto negativo (-2) */
+    const totEmoji = (emoji['😍'] + emoji['🔥'] + emoji['👏'] + emoji['⭐']) - 2 * emoji['💩'];
 
     /* voto automatico a stelle (media pesata) */
     const base = inton * 0.6 + copertura * 0.3 + Math.min(100, combo * 2) * 0.1;
@@ -115,13 +116,67 @@
     } catch (e) { /* noop */ }
   }
 
+  /* ---- barra emoji trascinabile: la si sposta dove si vuole ---- */
+  let bloccaClickEmoji = false;
+  function rendiTrascinabile(bar) {
+    let dragging = false, mossa = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      dragging = true; mossa = false;
+      sx = e.clientX; sy = e.clientY;
+      const r = bar.getBoundingClientRect();
+      ox = r.left; oy = r.top;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!mossa && Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      mossa = true;
+      bar.classList.add('dragging');
+      const x = Math.max(2, Math.min(window.innerWidth - bar.offsetWidth - 2, ox + dx));
+      const y = Math.max(2, Math.min(window.innerHeight - bar.offsetHeight - 2, oy + dy));
+      bar.style.left = x + 'px';
+      bar.style.top = y + 'px';
+      bar.style.right = 'auto';
+      bar.style.bottom = 'auto';
+      bar.style.transform = 'none';
+    });
+    const fine = () => {
+      if (!dragging) return;
+      dragging = false;
+      bar.classList.remove('dragging');
+      if (mossa) {
+        bloccaClickEmoji = true;
+        setTimeout(() => { bloccaClickEmoji = false; }, 120);
+        try {
+          const r = bar.getBoundingClientRect();
+          localStorage.setItem('palco-emoji-pos', JSON.stringify({ x: r.left, y: r.top }));
+        } catch (e) { /* noop */ }
+      }
+    };
+    window.addEventListener('pointerup', fine);
+    window.addEventListener('pointercancel', fine);
+    /* ripristina la posizione scelta dall'utente */
+    try {
+      const pos = JSON.parse(localStorage.getItem('palco-emoji-pos') || 'null');
+      if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+        bar.style.left = pos.x + 'px';
+        bar.style.top = pos.y + 'px';
+        bar.style.right = 'auto';
+        bar.style.bottom = 'auto';
+        bar.style.transform = 'none';
+      }
+    } catch (e) { /* noop */ }
+  }
+
   /* ---- bind UI ---- */
   function bind() {
     const bar = $('emoji-bar');
     if (bar) {
       bar.querySelectorAll('.emoji-btn').forEach(b => {
-        b.addEventListener('click', () => manda(b.dataset.e));
+        b.addEventListener('click', () => { if (bloccaClickEmoji) return; manda(b.dataset.e); });
       });
+      rendiTrascinabile(bar);
     }
     const chiudi = $('rep-chiudi');
     if (chiudi) chiudi.addEventListener('click', () => $('modal-report').classList.remove('show'));
