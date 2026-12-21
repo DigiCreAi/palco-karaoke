@@ -231,16 +231,21 @@ const MIDI = (() => {
        - senza marcatori, una pausa lunga (>= 2x gap mediano) = nuovo verso */
     let title = '', artist = '', language = '', version = '';
     const lyricEvents = [];       // {tick, text, nl}
+    /* v93 — \r e \n sono MARCATORI DI RIGA come \ e /: molti file AMKAR
+       mettono un evento "\r" da solo tra un verso e l'altro. Prima li
+       cancellavamo e i versi si incollavano in un'unica riga fusa. */
+    const TAG_CRED = /^(by\s|kar\s+by)|https?:|www\.|karaoke\b/i;
+    let pendingNL = false;
     for (const ev of rawText) {
-      const txt = ev.text.replace(/\r/g, '');
-      const segs = txt.split(/[\r\n]+/);
+      const txt = ev.text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const segs = txt.split('\n');
       for (let si = 0; si < segs.length; si++) {
         const trimmed = segs[si].trim();
         if (!trimmed) continue;
         if (trimmed.startsWith('@')) {
           const tag = trimmed[1];
           const val = trimmed.slice(2).trim();
-          if (tag === 'T') { if (!title) title = val; else if (!artist) artist = val; }
+          if (tag === 'T' && !TAG_CRED.test(val)) { if (!title) title = val; else if (!artist) artist = val; }
           else if (tag === 'K' || tag === 'A') { if (val && !/karaoke|file|by |midi/i.test(val)) artist = val; }
           else if (tag === 'L') language = val;
           else if (tag === 'V') version = val;
@@ -248,7 +253,8 @@ const MIDI = (() => {
         }
         if (/^(reset|controller)\b/i.test(trimmed)) continue;   // marker di controllo MIDI
         const line = segs[si];
-        let buf = '', nl = false;
+        let buf = '', nl = pendingNL || si > 0;
+        pendingNL = false;
         const flush = () => {
           const lead = /^\s/.test(buf);
           const trail = /\s$/.test(buf);      // v43 — lo spazio finale SEPARA le parole
@@ -271,7 +277,9 @@ const MIDI = (() => {
           buf += ch;
         }
         flush();
+        if (nl) pendingNL = true;     // l'evento finisce con un marcatore di riga
       }
+      if (txt.endsWith('\n')) pendingNL = true;
     }
 
     // gap mediano tra eventi (in secondi)
@@ -290,7 +298,9 @@ const MIDI = (() => {
     for (const ev of lyricEvents) {
       const tSec = tickToSec(ev.tick);
       if (ev.nl) curLine = null;
-      else if (curLine && (tSec - prevT) > gapTh) curLine = null;   // pausa = nuovo verso
+      /* v93 — la pausa lunga spezza la riga SOLO su confine di parola:
+         prima "margari|ta", "sei un mi|to" diventavano due righe */
+      else if (curLine && (tSec - prevT) > gapTh && /^\s/.test(ev.text)) curLine = null;
       prevT = tSec;
       const lead = /^\s/.test(ev.text) ? ' ' : '';
       const trail = /\s$/.test(ev.text) ? ' ' : '';   // v43 — spazio finale = separa parole
@@ -355,7 +365,7 @@ const MIDI = (() => {
       .map(x => ({ s: x.s, e: x.e, midi: x.midi }));
 
     /* pulizia minima delle righe: copyright, crediti e accordi non sono testo */
-    const CREDITI = /(\(c\)|copyright|all\s*rights?\s*reserved|midi songs|edizioni|publishing|international midi|ed\. universo|\bsrl\b|sincro|synchro|sequenced by|musica midi|\*?the end\*?|karaokemania|this file comes from|gm\/gs|set-?up|by [a-z0-9]{2,}\b|kar by|amkar)/i;
+    const CREDITI = /(^\s*\*)|(\(c\)|copyright|all\s*rights?\s*reserved|midi songs|edizioni|publishing|international midi|ed\. universo|\bsrl\b|sincro|synchro|sequenced by|musica midi|\*?the end\*?|karaokemania|this file comes from|gm\/gs|set-?up|by [a-z0-9]{2,}\b|kar by|amkar)/i;
     const TECNICI = ['melodia', 'melody', 'batteria', 'program', 'trump', 'brass', 'sys ex', 'gtr', 'drums', 'synth', 'archi', 'chitarra', 'tastiera', 'violin', 'viola', 'cello', 'flute', 'oboe', 'horn', 'piano', 'jazz', 'dr', 'str', 'celesta', 'organ', 'choir', 'strings', 'backing', 'karaoke', 'edizioni', 'publishing', 'copyright', 'channel', 'patch', 'distortion', 'steel', 'sweep', 'pizzicat', 'pizz', 'rev cymbal', 'mute', 'tapping', 'harmonics', 'arpegg', 'setup'];
     const isCopyright = l => CREDITI.test(l.text);
     const isTecnica = l => {
@@ -389,8 +399,45 @@ const MIDI = (() => {
       const q = lyricsNettole.find(l => /^(["'])(.+?)\1$/.test(l.text.trim()));
       if (q) title = q.text.trim().slice(1, -1);
     }
-    const lyricsPulite = lyricsNettole.filter(l => !isCopyright(l) && !isAccordo(l) && !isTecnica(l) && !isEtichetta(l));
+    let lyricsPulite = lyricsNettole.filter(l => !isCopyright(l) && !isAccordo(l) && !isTecnica(l) && !isEtichetta(l));
+    /* v93 — eventi "titolo" prima dell'header kar (es. "Hanno uc" di
+       WinKaraoke Creator): sono testatine, non versi cantati */
+    const titoloPref = (title || '').toLowerCase().trim();
+    if (titoloPref.length >= 6) {
+      lyricsPulite = lyricsPulite.filter(l => {
+        const t = l.text.toLowerCase().trim();
+        if (l.t >= 6 || t.length < 4) return true;
+        return !(titoloPref.startsWith(t) || t.startsWith(titoloPref));
+      });
+    }
     for (const l of lyricsPulite) {
+      /* v93 — parole incollate parziali ("trafficoda", "glistop"): anche
+         quando la riga ha gli spazi, le parole lunghe sospette vengono
+         riprovate col dizionario; poi si uniscono le parole spezzate */
+      try {
+        const partiW = l.text.split(/(\s+)/);
+        let cambiato = false;
+        for (let pi = 0; pi < partiW.length; pi++) {
+          const w = partiW[pi];
+          if (w.length > 10 && !/^\s+$/.test(w) && /[a-zA-Z\u00C0-\u017F]/.test(w)) {
+            const nuovo = riempiSpazi(w, null, true);
+            /* accettiamo SOLO split in esattamente 2 parole vere del
+               dizionario: "trafficoda" -> "traffico da" ok, ma
+               "appuntamento" -> "app un tamento" NO */
+            if (nuovo && nuovo !== w) {
+              const pp = nuovo.split(' ').filter(Boolean);
+              const normW = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+              const has = (x) => DICT_GRANDE && (DICT_GRANDE.has(x) || DICT_GRANDE.has(normW(x)) ||
+                            (typeof DICT_GRANDE_N !== 'undefined' && DICT_GRANDE_N && (DICT_GRANDE_N.has(x) || DICT_GRANDE_N.has(normW(x)))));
+              if (pp.length === 2 && pp[0].length >= 2 && pp[1].length >= 2 && pp.every(has)) {
+                partiW[pi] = nuovo; cambiato = true;
+              }
+            }
+          }
+        }
+        if (cambiato) { l.text = partiW.join(''); l.chars = ridistribuisciChars(l); }
+        l.text = unisciParole(l.text);
+      } catch (e) { /* noop */ }
       const t = normalizzaAccenti(l.text);
       if (t !== l.text) {
         l.text = t;
@@ -412,7 +459,7 @@ const MIDI = (() => {
        tieni il testo solo fino a poco dopo quella fine. */
     if (rawNotes.length) {
       const maxNoteTick = rawNotes.reduce((m, n) => Math.max(m, n.t1), 0);
-      const secByNote = maxNoteTick / ppq * (tempoMap[0] ? tempoMap[0].usq : 500000) / 1e6;
+      const secByNote = tickToSec(maxNoteTick);   // v93 — rispetta i cambi di tempo in corsa
       if (secByNote > 30 && secByNote < duration) duration = secByNote;
     }
     if (duration > 900) {
@@ -632,11 +679,11 @@ già più però perciò così qua quì lì là sù giù città virtù
     return String(s).replace(/([aeiouAEIOU])`/g, (m, c) => map[c] || (c + '`'));
   }
 
-  function riempiSpazi(raw, dict) {
+  function riempiSpazi(raw, dict, forza) {
     const D = dict || DICT_GRANDE || DICT;
     const s = normalizzaAccenti(String(raw)).trim();
     if (!s) return s;
-    if (!testoFuso(s)) return s;
+    if (!forza && !testoFuso(s)) return s;
     // rimuovo gli spazi: il testo è "fuso"
     const src = s;
     const idxMap = [];

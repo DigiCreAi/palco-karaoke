@@ -1023,6 +1023,26 @@ const SF2 = (() => {
       src.buffer = buf;
       src.playbackRate.value = rate;
 
+      /* v93 — pitch bend IN CORSA: vibrato e portamento (fino a 4700 bend in
+         un brano) prima venivano applicati solo all'inizio della nota e la
+         melodia risultava stonata rispetto ai player MIDI classici. */
+      try {
+        const bl = this._bendByCh[ch] || [];
+        if (bl.length) {
+          const span0 = n.t, span1 = n.t + n.dur;
+          for (let bi = 0; bi < bl.length; bi++) {
+            const b = bl[bi];
+            if (b.t <= span0) continue;
+            if (b.t > span1) break;
+            const semiB = (n.midi + this.keySemi + (b.val / 8192) * (this._bendRange[ch] || 2) - root) * (scaleT / 100) + tune / 100;
+            const rB = Math.pow(2, semiB / 12);
+            if (isFinite(rB) && rB > 0) {
+              src.playbackRate.setValueAtTime(rB, when + (b.t - span0) / (this.rate || 1));
+            }
+          }
+        }
+      } catch (e) { /* noop */ }
+
       const modes = (z[54] != null) ? z[54] : 0;      // SF2: default = nessun loop
       const lp = this._loop[sid];
       let usaLoop = ((modes & 1) !== 0) && lp && lp.e > lp.s + 8 && lp.e <= buf.length;
@@ -1391,12 +1411,18 @@ const SF2 = (() => {
     }
 
     _addVoice(src, nodes, gain, group, presetKey) {
-      const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0 };
+      const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0, born: (this.ctx && this.ctx.currentTime) || 0 };
       /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
          = scatti continui. In modalità leggera si spegne la voce più vecchia. */
-      const maxV = window.PALCO_AUDIO_LEGGERO ? 48 : 64;   // v83 — 24 era troppo basso: accordi soffocati = tremolio
+      const maxV = window.PALCO_AUDIO_LEGGERO ? 48 : 80;   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       while (this._voices.length >= maxV) {
-        const vecchia = this._voices.shift();
+        /* v93 — si spegne la voce più vecchia, MA non una appena partita
+           (<120 ms): i tagli sugli attacchi facevano "saltare" la melodia */
+        let idx = 0;
+        for (let i = 0; i < this._voices.length; i++) {
+          if ((this.ctx.currentTime - (this._voices[i].born || 0)) > 0.12) { idx = i; break; }
+        }
+        const vecchia = this._voices.splice(idx, 1)[0];
         /* fade breve prima di spegnere: stop secco = click odiosi (v80) */
         try {
           vecchia.src.onended = null;

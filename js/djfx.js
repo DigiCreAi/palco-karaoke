@@ -508,7 +508,7 @@ function creaLumo(canvas) {
     let dur = 2600 + Math.min(5200, String(testo || '').length * 62);
     try {
       if ('speechSynthesis' in window && testo) {
-        const t = String(testo).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ').replace(/\s+/g, ' ').trim();
+        const t = String(testo).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ').replace(/\b\d{3}\b/g, m => m.split('').join(' ')).replace(/\s+/g, ' ').trim();   // v93 — "883" si legge "otto otto tre"
         if (t) {
           const u = new SpeechSynthesisUtterance(t);
           u.lang = 'it-IT';
