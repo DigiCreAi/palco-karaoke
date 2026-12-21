@@ -25,6 +25,23 @@ const MIDI = (() => {
       for (let i = 0; i < len; i++) s += String.fromCharCode(dv.getUint8(pos++));
       return s;
     };
+    /* testi KAR/lyric: ogni file ha il suo encoding (UTF-8, ISO-8859-1,
+       Windows-1252, UTF-16). Proviamo UTF-8 rigoroso, poi Windows-1252. */
+    const readTextSmart = (len) => {
+      const u8 = new Uint8Array(arrayBuffer, pos, len);
+      pos += len;
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(u8);
+      } catch (e) {
+        try {
+          return new TextDecoder('windows-1252').decode(u8);
+        } catch (e2) {
+          let s = '';
+          for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+          return s;
+        }
+      }
+    };
     const readU16 = () => { const v = dv.getUint16(pos); pos += 2; return v; };
     const readU32 = () => { const v = dv.getUint32(pos); pos += 4; return v; };
     const readVar = () => {
@@ -82,7 +99,7 @@ const MIDI = (() => {
           } else if (type === 0x58 && l >= 2) {
             data = [dv.getUint8(dstart), dv.getUint8(dstart + 1)];
           } else if ([0x01, 0x03, 0x05, 0x06, 0x07].includes(type)) {
-            data = readStr(l);
+            data = readTextSmart(l);
           }
           pos = dstart + l;
           if (type === 0x51 && data != null) tempoMap.push({ tick, usq: data });

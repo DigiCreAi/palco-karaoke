@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v90';
+  const VERSIONE = 'v91';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -420,19 +420,20 @@
     const nomeAudio = S.pending.audioName;
     S.pending = { audio: null, lyrics: null, pitch: null, audioName: '' };
     renderPending();
-    const lrcText = await lyricsFile.text();
+    const lrcText = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(lyricsFile) : lyricsFile.text());
+    try { if (window.MIDI && MIDI.caricaDizionario) await MIDI.caricaDizionario(); } catch (e) { /* noop */ }
     const parsed = Subs.parse(lrcText, Subs.estensione(lyricsFile.name));
     if (!parsed.lines.length) { toast('Il file di testo non contiene righe valide (LRC/SRT/VTT).'); return; }
     let pitch = null;
     if (pitchFile) {
-      try { pitch = parsePitchText(await pitchFile.text()); } catch (e) { toast('Track note non valida.'); }
+      try { pitch = parsePitchText(await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(pitchFile) : pitchFile.text())); } catch (e) { toast('Track note non valida.'); }
     }
     toast('Caricamento brano…');
     await startSong({
       title: parsed.meta.title || nomeAudio.replace(/\.[^.]+$/, ''),
       artist: parsed.meta.artist || '',
       audioFile: audio,
-      lines: parsed.lines,
+      lines: parsed.lines.map(normalizzaRiga),
       pitch,
       lrcText: Subs.toLrc(parsed, parsed.meta),
     });
@@ -554,7 +555,10 @@
     $('ctl-offset').value = 0; $('val-offset').textContent = '0 ms';
     $('ctl-scale').value = 100; $('val-scale').textContent = '100%';
 
-    if (window.EXTRA && window.EXTRA.PRES.on) {
+    /* DJ-Fx: durante la canzone va in overlay (flusso 2 > 1) */
+    if (window.DJFX) {
+      window.DJFX.iniziaCanzone();
+    } else if (window.EXTRA && window.EXTRA.PRES.on) {
       window.EXTRA.presShow(window.EXTRA._internals.presFrase('brano', opts.title || ''));
     }
     assegnaDuetti();
@@ -915,6 +919,28 @@
       g++;
     }
     return out;
+  }
+
+  /* Normalizza il testo di una riga karaoke: unisce le parole spezzate
+     male ("accan to" -> "accanto") e ridistribuisce gli spazi nei testi
+     "fusi" ("Stocantandola..." -> "Sto cantando la..."). Se il testo
+     cambia, i tempi per carattere vengono ridistribuiti. */
+  function normalizzaRiga(l) {
+    let text = l.text || '';
+    try {
+      if (window.MIDI) {
+        if (MIDI.unisciParole) text = MIDI.unisciParole(text) || text;
+        if (MIDI.riempiSpazi) text = MIDI.riempiSpazi(text) || text;
+      }
+    } catch (e) { /* noop */ }
+    if (text === (l.text || '')) return l;
+    const sc = (l.chars && l.chars.length) ? l.chars : null;
+    const a = sc ? sc[0].t : (l.time || 0);
+    const b = sc ? sc[sc.length - 1].t : (l.time || 0) + 2.5;
+    const span = Math.max(0.3, b - a);
+    const chars = [];
+    [...text].forEach((ch, k) => chars.push({ t: a + (k / Math.max(1, text.length)) * span, text: ch }));
+    return Object.assign({}, l, { text, chars });
   }
 
   function buildLyricsDOM() {
@@ -1471,8 +1497,9 @@
         }
       } catch (e) { /* noop */ }
     } else {
-      if (window.EXTRA && window.EXTRA.PRES.on) {
-        window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
+      if (window.DJFX) window.DJFX.fineCanzone();
+      if ((window.EXTRA && window.EXTRA.PRES.on) || (window.PRESENTATORE && window.PRESENTATORE.acceso)) {
+        window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''), 'fine');
       }
       toast('Fine del brano — grazie per aver cantato! ', 3200);
     }
@@ -1638,7 +1665,9 @@
       btnNext.textContent = coda.length ? 'Prossimo della coda (' + coda.length + ')' : 'Prossimo';
     }
     // presentatore: ringrazia alla fine
-    if (window.EXTRA && window.EXTRA.PRES.on) window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''));
+    if (window.DJFX) window.DJFX.fineCanzone();
+    if ((window.EXTRA && window.EXTRA.PRES.on) || (window.PRESENTATORE && window.PRESENTATORE.acceso))
+      window.EXTRA.presShow(window.EXTRA._internals.presFrase('fine', ''), 'fine');
     $('modal-results').classList.add('show');
   }
 
@@ -2500,7 +2529,7 @@
     const righeOriginali = parsed.lyrics || [];
     let lines;
     if (righeOriginali.length >= 3) {
-      lines = righeOriginali.map(l => ({ time: l.t, text: l.text, chars: l.chars || null }));
+      lines = righeOriginali.map(l => normalizzaRiga({ time: l.t, text: l.text, chars: l.chars || null }));
     } else {
       /* il file non contiene il testo: ricadiamo sull'indice */
       const indice = (b.testo || []).filter(r => r.x).map(r => ({
@@ -3111,7 +3140,7 @@
           setPendingLyrics(f);
         } else if (['txt', 'json', 'pitch', 'notes', 'mid', 'csv', 'text'].includes(ext)) {
           // euristica: se il contenuto sembra un testo sincronizzato, è un testo
-          const text = await f.text();
+          const text = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(f) : f.text());
           if (/\[\d{1,3}:\d{2}/.test(text) || /-->/.test(text) || /WEBVTT/i.test(text)) setPendingLyrics(f);
           else setPendingPitch(f);
         }

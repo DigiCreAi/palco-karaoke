@@ -1,3 +1,4 @@
+<meta charset="UTF-8">
 
 
 <!-- ============ BARRA DI NAVIGAZIONE IN BASSO (mobile) ============ -->
@@ -28,7 +29,6 @@
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
       <button id="btn-tv" class="btn ghost" title="Collega la TV">📺 TV</button>
       <button id="btn-temi" class="btn ghost">Temi</button>
-      <button id="btn-gioca" class="btn primary">Gioca</button>
       <button id="btn-menu" class="btn ghost ico" title="Menù" aria-label="Menù"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g></svg></button>
     </div>
   </header>
@@ -349,7 +349,6 @@
 <!DOCTYPE html>
 <html lang="it"><!-- v39 refresh cache -->
 <head>
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FA">
 <meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
@@ -370,6 +369,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/djfx.css?v=91">
 </head>
 <body>
 <div class="stage-bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
@@ -707,18 +707,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="menu-sez" style="font:700 13px system-ui;letter-spacing:.4px;text-transform:uppercase;color:var(--accent,#4F8EF7);margin:16px 2px 8px">🎤 Serata e giochi</div>
 
 <div class="panel-card">
-        <div class="pw-title">Serata e duetto</div>
-        <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
-        <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
-        <label class="check"><input type="checkbox" id="ctl-insieme-auto" checked> Insieme automatico (ritornello cantato da entrambi)</label>
-        <button class="btn small" id="btn-insieme" hidden>Insieme</button>
-        <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme: le parole si colorano blu e rosa.</p>
-        <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (tutti giudici)</label>
-        <div id="gara-box" hidden>
-          <div class="row-flex" style="gap:6px;flex-wrap:wrap">
-            <span id="giudici-box" class="row-flex" style="gap:6px;flex-wrap:wrap"></span>
-            <button class="btn small" id="btn-premiazione">Premiazione</button>
-          </div>
+        <div class="pw-title">Presentatore e coda</div>
           <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-top:8px">
             <button class="btn small" id="btn-gara-invita">QR invita un amico</button>
             <button class="btn small" id="btn-gara-verdetto">Vincitore e classifica</button>
@@ -747,8 +736,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="btn-coda" class="btn small">Coda (<span id="coda-n">0</span>)</button>
           <button id="btn-vota" class="btn small" title="Vota il brano appena cantato">Vota brano</button>
         </div>
-        <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#1D4ED8">A</b> e il cantante <b style="color:#B91C1C">B</b> e i punteggi sono separati.</p>
-      </div>
+              </div>
 <div class="panel-card">
         <div class="pw-title">Aiuti per cantare</div>
         <label class="check"><input type="checkbox" id="ctl-metronomo"> Metronomo (click dal banco GM)</label>
@@ -1000,6 +988,21 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="gioca-backdrop" id="gioca-backdrop"></div>
   <div class="gioca-panel">
     <div class="gioca-title">Gioca</div>
+    <div class="gioca-sec">Modalità di gioco</div>
+    <div class="gioca-modi">
+      <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
+        <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
+        <label class="check"><input type="checkbox" id="ctl-insieme-auto" checked> Insieme automatico (ritornello cantato da entrambi)</label>
+        <button class="btn small" id="btn-insieme" hidden>Insieme</button>
+        <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme: le parole si colorano blu e rosa.</p>
+        <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (tutti giudici)</label>
+        <div id="gara-box" hidden>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap">
+            <span id="giudici-box" class="row-flex" style="gap:6px;flex-wrap:wrap"></span>
+            <button class="btn small" id="btn-premiazione">Premiazione</button>
+          </div>
+      <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#1D4ED8">A</b> e il cantante <b style="color:#B91C1C">B</b> e i punteggi sono separati.</p>
+    </div>
     <div class="gioca-sec">Nella stessa stanza</div>
     <button class="gioca-item" data-locale="normale">Normale</button>
     <button class="gioca-item" data-locale="tutti">Tutti contro tutti</button>
@@ -1191,14 +1194,15 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/micfx.js?v=72"></script>
 <script src="js/nav.js?v=72"></script>
 <script src="js/setup.js?v=72"></script>
-<script src="js/app.js?v=72"></script>
-<script src="js/extra.js?v=72"></script>
+<script src="js/app.js?v=91"></script>
+<script src="js/extra.js?v=91"></script>
 <script src="js/qr.js?v=72"></script>
 <script src="js/vendor/supabase.js?v=72"></script>
 <script src="js/config.js?v=72"></script>
 <script src="js/licenza.js?v=72"></script>
 <script src="js/report.js?v=72"></script>
-<script src="js/presentatore.js?v=72"></script>
+<script src="js/djfx.js?v=91"></script>
+<script src="js/presentatore.js?v=91"></script>
 <script src="js/gara.js?v=72"></script>
 <script src="js/online.js?v=72"></script>
 <script src="js/telecom.js?v=76"></script>

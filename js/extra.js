@@ -99,7 +99,13 @@
     } catch (e) { return 0; }
   }
 
-  function presShow(testo) {
+  function presShow(testo, tipo) {
+    /* DJ-Fx: splash animato + voce (mp3 registrata o TTS) */
+    if (window.DJFX) {
+      const forma = tipo === 'fine' ? 'cuore' : tipo === 'brano' ? 'fulmine' : 'stella';
+      window.DJFX.mostra({ testo, forma, tipo: tipo || 'intro' });
+      return;
+    }
     if (!PRES.on) return;
     const el = $('presentatore');
     if (!el) return;
@@ -113,6 +119,7 @@
     PRES.timer = setTimeout(presHide, dur ? dur + 800 : 2600 + Math.min(2400, testo.length * 28));
   }
   function presHide() {
+    if (window.DJFX) { window.DJFX.nascondi(); return; }
     const el = $('presentatore');
     if (el) { el.classList.remove('show'); el.classList.remove('speaking'); el.hidden = true; }
     clearTimeout(PRES.timer);
@@ -853,7 +860,7 @@
         PRES.on = pres.checked;
         const cfg = $('presenter-cfg');
         if (cfg) cfg.hidden = !PRES.on;
-        if (PRES.on) { presShow(presFrase('intro', '')); TX('Presentatore attivo', 2200); }
+        if (PRES.on) { presShow(presFrase('intro', ''), 'intro'); TX('Presentatore attivo', 2200); }
         else presHide();
       });
       /* presentatore acceso di default */

@@ -97,7 +97,7 @@ const TELECOM = (() => {
       /* se c'è un testo .lrc in attesa, viaggia col brano (v83) */
       try {
         const lrc = window.PALCO && PALCO.S && PALCO.S.pending && PALCO.S.pending.lyrics;
-        if (lrc && lrc.text) payload.testoLrc = await lrc.text();
+        if (lrc && lrc.text) payload.testoLrc = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(lrc) : lrc.text());
       } catch (e) { /* noop */ }
       inviaTutto({ tipo: 'brano', p: payload }, 'brano', { p: payload });   /* wrapper .p anche su Supabase (v78) */
       /* v90: badge fisso per STOPPARE/PAUSARE ciò che gira sulla TV */

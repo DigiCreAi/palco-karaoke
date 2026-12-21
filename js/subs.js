@@ -11,7 +11,38 @@ const Subs = (() => {
 
   const norm = s => String(s == null ? '' : s)
     .replace(/\r\n?/g, '\n')
-    .replace(/\u00A0/g, ' ');
+    .replace(/[\u00A0\u2007\u202F]/g, ' ')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '');
+
+  /* ---- decodifica testi con encoding ignoto ----
+   * Ogni file può essere UTF-8, ISO-8859-1/Windows-1252 o UTF-16:
+   * .text() legge SOLO UTF-8 e sfascia le parole ("staccate o attaccate
+   * male"). Qui proviamo UTF-8 rigoroso, poi Windows-1252 (= ISO-8859-1
+   * completo), con BOM UTF-16 riconosciuto. */
+  function decodifica(ab) {
+    const b = ab instanceof Uint8Array ? ab : new Uint8Array(ab);
+    if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return norm(new TextDecoder('utf-16le').decode(b));
+    if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return norm(new TextDecoder('utf-16be').decode(b));
+    try {
+      return norm(new TextDecoder('utf-8', { fatal: true }).decode(b));
+    } catch (e) {
+      try {
+        return norm(new TextDecoder('windows-1252').decode(b));
+      } catch (e2) {
+        let s = '';
+        for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+        return norm(s);
+      }
+    }
+  }
+  async function leggiTesto(fileOrBlob) {
+    try {
+      const ab = await fileOrBlob.arrayBuffer();
+      return decodifica(ab);
+    } catch (e) {
+      return norm(await fileOrBlob.text());
+    }
+  }
 
   /* ---- LRC ---- */
   function fromLrc(text) { return LRC.parse(text); }
@@ -154,7 +185,7 @@ const Subs = (() => {
   /* costruisce l'LRC da esportare da qualunque sorgente */
   function toLrc(parsed, meta) { return LRC.build(parsed.lines, meta); }
 
-  return { parse, detect, fromLrc, fromSrt, fromVtt, estensione, toLrc, parseStamp };
+  return { parse, detect, fromLrc, fromSrt, fromVtt, estensione, toLrc, parseStamp, decodifica, leggiTesto };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Subs;

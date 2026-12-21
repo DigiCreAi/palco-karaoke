@@ -1628,8 +1628,7 @@ html[data-theme="capodanno"] .lyrics-stage { border-radius: 10px; box-shadow: in
   border: 1px solid var(--line); border-radius: 18px; padding: 12px;
   display: flex; flex-direction: column; gap: 5px;
   box-shadow: 0 26px 70px rgba(0, 0, 0, .5);
-  animation: sheetup .2s ease-out;
-}
+  animation: sheetup .2s ease-out;; max-height: 84vh; overflow-y: auto; }
 .gioca-title { font-weight: 800; font-size: 1.05rem; padding: 2px 6px 6px; }
 .gioca-sec { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 6px 2px; }
 .gioca-item { text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; padding: 9px 12px; font: 600 .92rem/1.2 system-ui; }

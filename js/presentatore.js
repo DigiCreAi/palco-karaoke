@@ -45,7 +45,7 @@
       const u = new SpeechSynthesisUtterance(testo);
       u.lang = 'it-IT';
       u.rate = 1.03;
-      u.pitch = genere === 'uomo' ? 0.85 : 1.08;
+      u.pitch = 0.55;
       if (!voce) voce = scegliVoce();
       if (voce) u.voice = voce;
       speechSynthesis.speak(u);
@@ -117,21 +117,29 @@
   }
 
   /* ---------------- azioni del presentatore ---------------- */
+  function accesoOrmai() {
+    return acceso || !!(window.EXTRA && window.EXTRA.PRES && window.EXTRA.PRES.on);
+  }
+  /* mostra la frase con DJ-Fx (splash animato + voce), altrimenti solo voce */
+  function mostraFrase(testo, forma, tipo) {
+    if (window.DJFX) { window.DJFX.mostra({ testo, forma, tipo }); return; }
+    parla(testo);
+  }
   function presenta(dati) {
-    if (!acceso) return;
-    if (livello === 'poco') return;          // solo i commenti finali
-    parla(frase('presentazione', dati));
+    if (!accesoOrmai()) return;
+    if (livello === 'poco' && acceso) return;    // solo i commenti finali
+    mostraFrase(frase('presentazione', dati), 'stella', 'presentazione');
   }
   function commenta(dati) {
-    if (!acceso) return;
+    if (!accesoOrmai()) return;
     const pezzi = [frase('fine', dati)];
     if (dati && dati.punti != null && livello !== 'poco') pezzi.push(frase('punteggio', dati));
     if (dati && dati.n != null && livello === 'tanto') pezzi.push(frase('stelle', dati));
-    parla(pezzi.join(' '));
+    mostraFrase(pezzi.join(' '), 'cuore', 'fine');
   }
   function riempi() {
-    if (!acceso || livello !== 'tanto') return;
-    parla(frase('pausa'));
+    if (!accesoOrmai() || livello !== 'tanto') return;
+    mostraFrase(frase('pausa'), 'fulmine', 'pausa');
   }
 
   /* ---------------- UI ---------------- */
@@ -157,7 +165,7 @@
     const p = $('pres-prova');
     if (p) p.addEventListener('click', () => {
       acceso = true;
-      parla(frase('presentazione', { nome: 'il nostro campione', titolo: 'la canzone della serata' }));
+      mostraFrase(frase('presentazione', { nome: 'il nostro campione', titolo: 'la canzone della serata' }), 'stella', 'presentazione');
     });
     aggiornaUI();
     /* le voci del browser arrivano dopo il caricamento */
