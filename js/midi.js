@@ -79,12 +79,16 @@ const MIDI = (() => {
     let trackName = '';
 
     for (let t = 0; t < ntracks; t++) {
-      if (readStr(4) !== 'MTrk') throw new Error('Traccia MIDI non valida');
+      if (pos + 8 > dv.byteLength) break;   // v95.2 — fine file
+      if (readStr(4) !== 'MTrk') {
+        if (t === 0) throw new Error('Traccia MIDI non valida');
+        break;   // v95 — allineamento perso dopo una traccia malformata: teniamo i dati letti
+      }
       const len = readU32();
-      const end = pos + len;
+      const end = Math.min(pos + len, dv.byteLength);   // v95 — clamp: lunghe dichiarate non devono uscire dal file
       let tick = 0, status = 0;
       const open = new Map();
-      while (pos < end) {
+      try { while (pos < end) {
         tick += readVar();
         let b = dv.getUint8(pos);
         if (b < 0x80) b = status;              // running status
@@ -106,7 +110,7 @@ const MIDI = (() => {
           else if (type === 0x03) { trackName = data || trackName; if (data) trackNames.push(data); }
           else if (type === 0x01 || type === 0x05) {
             // 0x01 = text event (KAR), 0x05 = lyric event (molti .kar/loot)
-            rawText.push({ tick, text: String(data || '') });
+            rawText.push({ tick, text: String(data || ''), tr: t });   // v95 — id traccia per dedup
           }
         } else if (b === 0xF0 || b === 0xF7) {
           const sl = readVar();                // sysex: salta (due statement: pos += readVar() perde 1 byte!)
@@ -165,7 +169,7 @@ const MIDI = (() => {
             }
           }
         }
-      }
+      } } catch (e) { /* v95 — evento malformato: interrompiamo la traccia, i dati già letti restano */ }
       pos = end;
     }
 
@@ -230,6 +234,42 @@ const MIDI = (() => {
        - lo spazio iniziale separa la parola; senza spazio è una sillaba
        - senza marcatori, una pausa lunga (>= 2x gap mediano) = nuovo verso */
     let title = '', artist = '', language = '', version = '';
+    /* v95 — tracce testo DUPLICATE: molti .kar storici (EasyKar95, "syncro")
+       portano lo stesso testo su due tracce parallele; mettendo tutto insieme
+       le righe venivano doppie ("Tut Tutti ti mi mi di dice"). Due tracce con
+       quasi le stesse parole sono lo stesso testo replicato: si tiene la più
+       ricca e si scarta l'altra. */
+    {
+      const byTr = new Map();
+      for (let i = 0; i < rawText.length; i++) {
+        const ev = rawText[i];
+        if (ev.text.trim().startsWith('@')) continue;
+        if (!byTr.has(ev.tr)) byTr.set(ev.tr, []);
+        byTr.get(ev.tr).push(i);
+      }
+      const tracks = [...byTr.entries()].sort((a, b) => b[1].length - a[1].length);
+      const insiemi = tracks.map(([, idx]) => {
+        const set = new Set();
+        for (const i of idx) for (const w of rawText[i].text.toLowerCase().split(/[^a-zà-ÿ']+/)) if (w.length >= 2) set.add(w);
+        return set;
+      });
+      const scartate = new Set();
+      for (let a = 0; a < tracks.length; a++) {
+        if (scartate.has(a)) continue;
+        for (let b = a + 1; b < tracks.length; b++) {
+          if (scartate.has(b)) continue;
+          let inter = 0;
+          for (const w of insiemi[b]) if (insiemi[a].has(w)) inter++;
+          const jac = inter / Math.max(1, Math.min(insiemi[a].size, insiemi[b].size));
+          if (jac >= 0.6) scartate.add(b);
+        }
+      }
+      const idxKill = new Set();
+      tracks.forEach(([, idx], k) => { if (scartate.has(k)) for (const i of idx) idxKill.add(i); });
+      if (idxKill.size) rawText = rawText.filter((_, i) => !idxKill.has(i));
+    }
+    /* v95 — ordine cronologico (eventi da più tracce: righe fuori sequenza) */
+    rawText.sort((a, b) => a.tick - b.tick);
     const lyricEvents = [];       // {tick, text, nl}
     /* v93 — \r e \n sono MARCATORI DI RIGA come \ e /: molti file AMKAR
        mettono un evento "\r" da solo tra un verso e l'altro. Prima li
@@ -237,7 +277,7 @@ const MIDI = (() => {
     const TAG_CRED = /^(by\s|kar\s+by)|https?:|www\.|karaoke\b/i;
     let pendingNL = false;
     for (const ev of rawText) {
-      const txt = ev.text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const txt = ev.text.replace(/_/g, ' ').replace(/\r\n/g, '\n').replace(/\r/g, '\n');   // v95.2 — '_' = separatore di parola
       const segs = txt.split('\n');
       for (let si = 0; si < segs.length; si++) {
         const trimmed = segs[si].trim();
@@ -335,7 +375,7 @@ const MIDI = (() => {
       });
     }
 
-    const lyricsNettole = lyrics.filter(l => !/^(reset|controller)\b/i.test(l.text));
+    let lyricsNettole = lyrics.filter(l => !/^(reset|controller)\b/i.test(l.text));
 
     /* --- spaziatura del testo ---
        Molti file .kar contengono il testo "fuso" (Affidaunalacrimaalvento).
@@ -365,7 +405,7 @@ const MIDI = (() => {
       .map(x => ({ s: x.s, e: x.e, midi: x.midi }));
 
     /* pulizia minima delle righe: copyright, crediti e accordi non sono testo */
-    const CREDITI = /(^\s*\*)|(\(c\)|copyright|all\s*rights?\s*reserved|midi songs|edizioni|publishing|international midi|ed\. universo|\bsrl\b|sincro|synchro|sequenced by|musica midi|\*?the end\*?|karaokemania|this file comes from|gm\/gs|set-?up|by [a-z0-9]{2,}\b|kar by|amkar)/i;
+    const CREDITI = /(^\s*\*)|(\(c\)|copyright|all\s*rights?\s*reserved|general\s*midi|midi songs|edizioni|publishing|international midi|ed\. universo|\bsrl\b|sincro|synchro|sequenced by|musica midi|\*?the end\*?|karaokemania|this file comes from|gm\/gs|set-?up|by [a-z0-9]{2,}\b|kar by|amkar)/i;
     const TECNICI = ['melodia', 'melody', 'batteria', 'program', 'trump', 'brass', 'sys ex', 'gtr', 'drums', 'synth', 'archi', 'chitarra', 'tastiera', 'violin', 'viola', 'cello', 'flute', 'oboe', 'horn', 'piano', 'jazz', 'dr', 'str', 'celesta', 'organ', 'choir', 'strings', 'backing', 'karaoke', 'edizioni', 'publishing', 'copyright', 'channel', 'patch', 'distortion', 'steel', 'sweep', 'pizzicat', 'pizz', 'rev cymbal', 'mute', 'tapping', 'harmonics', 'arpegg', 'setup'];
     const isCopyright = l => CREDITI.test(l.text);
     const isTecnica = l => {
@@ -388,16 +428,77 @@ const MIDI = (() => {
     // etichette tecniche: "CH1: Bass", "Box Midi Messages", titoli tra virgolette, note tra parentesi
     const isEtichetta = (l) => {
       const t = l.text.trim();
-      if (/^ch\s*\d+\s*:?/i.test(t)) return true;
+      if (/^ch[\s.]*\d+\s*:?/i.test(t)) return true;        // "Ch.01 GS", "Ch 2 Bass"
       if (/^(box|word)\b/i.test(t)) return true;
+      if (/^wordbox|word\s*box/i.test(t)) return true;
+      if (/^seq[-\s]?\d*$/i.test(t)) return true;             // "Seq-1"
+      if (/midifile/i.test(t)) return true;                    // "883Midifile"
+      if (/^[\w\-.']+\.(mid|kar|midi|txt)$/i.test(t)) return true; // nomi file ("SENZAVER.MID")
+      if (/^durata\b/i.test(t)) return true;
+      if (/^instrumental\w*$/i.test(t)) return true;
+      if (/^sys[\s.]*ex|midi[\s.]*ex|^exclusive\b/i.test(t)) return true;
+      if (/^(served|rights?|reserved)\b/i.test(t)) return true;
+      if (/kar\s*ao\s*k?e?\s*file|created?\s*with|easy\s*kar/i.test(t)) return true;   // "Ka ra ok e File crea tedwith Easy KAR"
+      if (/^gs\s*[a-z]{0,3}$/i.test(t)) return true;                                      // "GS U", "GS"
       if (/^["'].*["']$/.test(t)) return true;
       if (/^\(.*\)$/.test(t)) return true;
       if (/^midi\b/i.test(t)) return true;
       return false;
     };
+    /* v95 — watermark di copyright INCASTRATI nella riga ("GRAZIE MI All right
+       sreserv ed", "...ragnoGeneral Midi - G.Siviero 1993"): si taglia il
+       watermark (non è testo cantato) e si tiene il verso vero */
+    {
+      const WM = /\b(all\s*rights?|rightsserved|sreserv|served|reserved|general\s*midi|g\.siviero|©|\(c\)\s*\d{4})/i;
+      for (const l of lyricsNettole) {
+        const m = WM.exec(l.text);
+        if (!m) continue;
+        const cut = m.index;
+        if (cut <= 0) { l.text = ''; l.chars = []; continue; }
+        l.text = l.text.slice(0, cut).replace(/[\s,;:.!]+$/, '');
+        if (l.chars && l.chars.length > l.text.length) l.chars = l.chars.slice(0, Math.max(1, l.text.length));
+      }
+      lyricsNettole = lyricsNettole.filter(l => l.text.trim());
+    }
+    /* v95 — etichette di traccia come righe ("Bass", "Overd.Gt", "Clean gt",
+       "Santur", "12 StrGt"): compaiono in gruppo (la "mappa strumenti" dei
+       vecchi .kar). Si eliminano solo se le candidate sono >= 3 nel file, così
+       una parola isolata comune (es. "Canto") non viene mai toccata. */
+    {
+      const PAROLE_TEC = new Set(['bass','basso','muted','clean','dist','dist.gt','gt','gtr','guitar','ac.guitar','melody','melodia','strings','string','slow','st','organ','organo','overd','overd.gt','overdgt','drum','drums','sax','brass','santur','folk','choir','cori','coro','synth','syn','atmosph','atmosphere','atmosphe','fretnois','fret','noise','slowstrn','piano','pno','tastiera','chitarra','archi','violin','viola','cello','flute','fl','oboe','horn','trump','trumpet','program','perc','pad','jazz','rock','voice','voices','vocoder','harpsi','harpsichord','celesta','ac','str','strgt','str1','str2','sys','exclusive','gs','lead','slap','batteria','backing','pluck','bowed','metallic','halo','sweep','timpani','square','saw','calliope','chiff','koto','kalimba','bagpipe','fiddle','shanai','agogo','taiko','tom','steel','mel','cho','brs','drms','gt1','gt2','bass1','bass2','canto','voce','choir','mg','cg','gm','nylon','delay','solo','amp','hall','room','chorus','flanger','phaser','ref','euphonium','trombone','tuba','banjo','sitar','shamisen','tinkle','castanet','shaku','whistle','ocarina','charang','fifths','basslead','newage','warm','polysynth','goblins','echoes','sci','crystal','brightness','rain','soundtrack','tringle','rev','mute','tap','slap','arp','arpegg','pizz','pizzicat']);
+      const isEtichettaParola = (l) => {
+        const parole = l.text.toLowerCase().split(/[^a-z0-9'.]+/).filter(Boolean).map(w => w.replace(/^\.+|\.+$/g, ''));
+        if (!parole.length || parole.length > 3) return false;
+        if (l.text.trim().length > 16) return false;
+        return parole.every(w => PAROLE_TEC.has(w));
+      };
+      const candidati = lyricsNettole.filter(isEtichettaParola);
+      if (candidati.length >= 3) {
+        const kill = new Set(candidati);
+        lyricsNettole = lyricsNettole.filter(l => !kill.has(l));
+      }
+    }
+    /* v95 — righe "rumore" (dati binari finiti nei meta, sigle di sequencer):
+       molte parole lunghe e quasi nessuna parola del dizionario */
+    {
+      const hasW = (x) => {
+        const y = x.toLowerCase();
+        return DICT.has(y) || (DICT_GRANDE && (DICT_GRANDE.has(y) || (DICT_GRANDE_N && DICT_GRANDE_N.has(y))));
+      };
+      for (const l of lyricsNettole) {
+        const parole = [...new Set(l.text.split(/[^A-Za-zÀ-ÿ']+/).filter(w => w.length >= 3).map(w => w.toLowerCase()))];
+        if (parole.length < 7) continue;
+        const hits = parole.filter(hasW).length;
+        if (hits / parole.length < 0.45) l.text = '';   // v95.1 — quasi tutte parole inesistenti = rumore
+      }
+      lyricsNettole = lyricsNettole.filter(l => l.text.trim());
+    }
     if (!title) {
-      const q = lyricsNettole.find(l => /^(["'])(.+?)\1$/.test(l.text.trim()));
-      if (q) title = q.text.trim().slice(1, -1);
+      const q = lyricsNettole.find(l => /^["']\s*[^"']{3,}/.test(l.text.trim()));
+      if (q) {
+        const m = q.text.trim().match(/^["']\s*([^"']{3,}?)/);
+        if (m) title = m[1].trim();
+      }
     }
     let lyricsPulite = lyricsNettole.filter(l => !isCopyright(l) && !isAccordo(l) && !isTecnica(l) && !isEtichetta(l));
     /* v93 — eventi "titolo" prima dell'header kar (es. "Hanno uc" di

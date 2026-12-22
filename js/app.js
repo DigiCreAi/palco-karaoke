@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v94';
+  const VERSIONE = 'v95';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2527,8 +2527,13 @@
        tempi dell'indice derivano a volte da un'altra versione del brano e
        possono sfasare le parole di molti secondi. */
     const righeOriginali = parsed.lyrics || [];
+    /* v95.2 — testo danneggiato nel file (???? al posto delle parole, capita in
+       alcuni .kar di vecchie edizioni): si usa l'indice come per i file senza testo */
+    const righeDanneggiate = righeOriginali.filter(l => l.text && l.text.replace(/\s/g, '').length > 0 &&
+      (l.text.match(/\?/g) || []).length >= l.text.replace(/\s/g, '').length * 0.5).length;
+    const testoUsabile = righeOriginali.length >= 3 && righeDanneggiate < righeOriginali.length * 0.6;
     let lines;
-    if (righeOriginali.length >= 3) {
+    if (testoUsabile) {
       lines = righeOriginali.map(l => normalizzaRiga({ time: l.t, text: l.text, chars: l.chars || null }));
     } else {
       /* il file non contiene il testo: ricadiamo sull'indice */
@@ -2556,6 +2561,12 @@
         }
       }
     } catch (e) { /* il testo del file resta valido */ }
+    /* v95 — nessun testo da file né da indice: avviso chiaro sul palco
+       (prima lo schermo restava vuoto e sembrava un errore) */
+    if (!lines || !lines.length) {
+      lines = [{ time: 0, text: '\u266a Solo musica \u2014 questo file non contiene il testo', chars: null }];
+      setTimeout(() => toast('Questo file MIDI contiene solo la musica: il testo non è incluso nel file.', 5200), 700);
+    }
     const lrcText = LRC.build(lines, { title: song.t, artist: song.a });
     c.busy = null;
     await startSong({
