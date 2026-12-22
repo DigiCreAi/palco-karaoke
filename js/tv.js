@@ -146,6 +146,11 @@
     const P = window.PALCO;
     if (!P) return;
     const S = P.S;
+    /* v95.5 — sfondo del palco scelto dalla regia */
+    if (typeof c === 'string' && c.indexOf('sfondo:') === 0) {
+      if (P.impostaSfondo) P.impostaSfondo(c.slice(7), true);
+      return;
+    }
     switch (c) {
       case 'toggle':
         if (S && S.song) P.togglePlay();

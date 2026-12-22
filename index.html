@@ -66,7 +66,7 @@
             <button id="btn-collega-cartella" class="btn ghost">📂 Collega una cartella</button>
           </div>
         </div>
-        <input type="file" id="input-basi-mie" multiple accept=".mid,.kar" hidden>
+        <input type="file" id="input-basi-mie" multiple accept=".mid,.kar,.mp3,.wav,.m4a,.ogg,.flac,.lrc" hidden>
         <input type="file" id="input-cartella-mie" webkitdirectory directory multiple hidden>
         <details class="info-formats">
           <summary>i</summary>
@@ -926,6 +926,16 @@ document.addEventListener("DOMContentLoaded",function(){
           <option value="rainbow">Arcobaleno</option>
           <option value="soft">Soft / sognante</option>
         </select>
+        <label class="slider-label" for="ctl-sfondo">Sfondo del palco</label>
+        <select id="ctl-sfondo" class="text-input">
+          <option value="classico">Classico (luci sfumate)</option>
+          <option value="notte">Notte stellata</option>
+          <option value="neon">Bagliori neon</option>
+          <option value="sipario">Sipario</option>
+          <option value="fari">Fari di palco</option>
+          <option value="disco">Bollicine disco</option>
+        </select>
+        <p class="hint">Lo sfondo resta dietro il testo, discreto. Con la TV collegata lo sfondo scelto qui compare anche lì.</p>
         <label class="check"><input type="checkbox" id="ctl-applause" checked> Applausometro</label>
         <p class="hint">La registrazione cattura <b>audio + scena del palco</b> (effetti, faccia che canta, testo sincronizzato) in un video .webm. La foto è un PNG della stessa scena. L'applausometro misura il rumore dal microfono.</p>
       </div>

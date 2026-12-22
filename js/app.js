@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.4';
+  const VERSIONE = 'v95.5';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -208,11 +208,63 @@
 
   let toastTimer = 0;
   function toast(msg, ms = 2600) {
+    if (window.__palcoRipristino) return;
     const el = $('toast');
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  /* ---------------- persistenza impostazioni menu (v95.5) ----------------
+     Ogni range/checkbox/radio/select del menu conserva l'ultima configurazione
+     usata (localStorage). I campi testo (codice licenza, ecc.) restano esclusi. */
+  function persistiMenu() {
+    try {
+      document.querySelectorAll('#menu input[type="range"], #menu input[type="checkbox"], #menu select').forEach(el => {
+        if (!el.id) return;
+        const salva = () => {
+          try {
+            localStorage.setItem('palco-set-' + el.id,
+              el.type === 'checkbox' ? (el.checked ? '1' : '0') : String(el.value));
+          } catch (e) { /* noop */ }
+        };
+        el.addEventListener('change', salva);
+        el.addEventListener('input', salva);
+      });
+      document.querySelectorAll('#menu input[type="radio"]').forEach(el => {
+        if (!el.name) return;
+        el.addEventListener('change', () => {
+          if (el.checked) { try { localStorage.setItem('palco-set-radio-' + el.name, el.id); } catch (e) { /* noop */ } }
+        });
+      });
+    } catch (e) { /* noop */ }
+  }
+
+  function ripristinaMenu() {
+    window.__palcoRipristino = true;
+    try {
+      document.querySelectorAll('#menu input[type="range"], #menu input[type="checkbox"], #menu select').forEach(el => {
+        if (!el.id) return;
+        let v = null;
+        try { v = localStorage.getItem('palco-set-' + el.id); } catch (e) { /* noop */ }
+        if (v === null) return;
+        if (el.type === 'checkbox') el.checked = (v === '1');
+        else el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      document.querySelectorAll('#menu input[type="radio"]').forEach(el => {
+        if (!el.name || !el.id) return;
+        let v = null;
+        try { v = localStorage.getItem('palco-set-radio-' + el.name); } catch (e) { /* noop */ }
+        if (v && el.id === v) {
+          el.checked = true;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    } catch (e) { /* noop */ }
+    window.__palcoRipristino = false;
   }
 
   /* ---------------- audio context ---------------- */
@@ -553,17 +605,17 @@
       reale: !!opts.reale,
       lrcText: opts.lrcText || LRC.build(opts.lines, { title: opts.title, artist: opts.artist }),
     };
-    S.voiceMode = 'orig';
+    const vr = document.querySelector('#menu input[type="radio"][id^="voice-"]:checked');
+    S.voiceMode = vr ? vr.id.replace('voice-', '') : 'orig';
+    if (!['orig', 'karaoke', 'acap'].includes(S.voiceMode)) S.voiceMode = 'orig';
     S.voiceBuffers = {};
-    $('voice-orig').checked = true;
-    S.offsetMs = 0;
-    S.lyrScale = 1;
-    S.rate = 1; S.keySemi = 0;
-    S.player.rate = 1; S.player.keySemi = 0;
-    $('ctl-tempo').value = 100; $('val-tempo').textContent = '100%';
-    $('ctl-key').value = 0; $('val-key').textContent = '0';
-    $('ctl-offset').value = 0; $('val-offset').textContent = '0 ms';
-    $('ctl-scale').value = 100; $('val-scale').textContent = '100%';
+    try { const vr2 = document.querySelector('#voice-' + S.voiceMode); if (vr2) vr2.checked = true; } catch (e) { /* noop */ }
+    /* v95.5 — le impostazioni del menu restano quelle dell'ultima configurazione */
+    S.offsetMs = parseFloat($('ctl-offset') && $('ctl-offset').value) || 0;
+    S.lyrScale = (parseFloat($('ctl-scale') && $('ctl-scale').value) || 100) / 100;
+    S.rate = (parseFloat($('ctl-tempo') && $('ctl-tempo').value) || 100) / 100;
+    S.keySemi = parseFloat($('ctl-key') && $('ctl-key').value) || 0;
+    S.player.rate = S.rate; S.player.keySemi = S.keySemi;
 
     /* DJ-Fx: durante la canzone va in overlay (flusso 2 > 1) */
     if (window.DJFX) {
@@ -752,13 +804,20 @@
   async function caricaMidi(file) {
     /* se la TV è collegata, il brano parte LÀ (la app resta la regia) — v76 */
     try {
-      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare() && file && /\.(mid|kar)$/i.test(file.name || '')) {
+      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare() && file && /\.(mid|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name || '')) {
         TELECOM.inviaBrano(file);
         toast('📺 In riproduzione sulla TV: ' + (file.name || 'brano'), 3400);
         return;
       }
     } catch (e) { /* noop */ }
     ensureCtx();
+    /* base audio + testo .lrc in attesa (home / TV): si riproduce l'audio (v95.5) */
+    if (file && /\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name || '')) {
+      const lrcFile = S.pending && S.pending.lyrics;
+      if (!lrcFile) { toast('Per le basi audio serve anche il testo .lrc (stesso nome).', 4600); return; }
+      setPendingAudio(file);
+      return;
+    }
     toast('Lettura file MIDI…');
     let parsed;
     try {
@@ -2358,10 +2417,10 @@
         q.onerror = () => res(null);
       });
       return this.db;
-  }, async metti(slug, nome, blob, cartella, percorso) {
+  }, async metti(slug, nome, blob, cartella, percorso, extra) {
       const db = await this.apri(); if (!db) return;
       const tx = db.transaction('basi', 'readwrite');
-      tx.objectStore('basi').put({ slug, nome, blob, cartella: cartella || 'Le tue basi', percorso: percorso || '', ts: Date.now() });
+      tx.objectStore('basi').put(Object.assign({ slug, nome, blob, cartella: cartella || 'Le tue basi', percorso: percorso || '', ts: Date.now() }, extra || {}));
   }, async togli(slug) {
       const db = await this.apri(); if (!db) return;
       const tx = db.transaction('basi', 'readwrite');
@@ -2416,24 +2475,45 @@
     if (!c.basi) c.basi = [];
     if (!c.items) c.items = [];
     let n = 0;
-    for (const f of files) {
-      if (!/\.(mid|kar)$/i.test(f.name)) continue;
-      const slug = f.name.toLowerCase().replace(/\.(mid|kar)$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const lista = Array.from(files || []);
+    /* indice dei .lrc selezionati insieme (base audio: serve il testo) */
+    const lrcByBase = new Map();
+    for (const f of lista) {
+      if (/\.lrc$/i.test(f.name)) {
+        lrcByBase.set(f.name.replace(/\.lrc$/i, '').toLowerCase(), f);
+      }
+    }
+    for (const f of lista) {
+      if (!/\.(mid|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(f.name)) continue;
+      const audio = !/\.(mid|kar)$/i.test(f.name);
+      const slug = f.name.toLowerCase().replace(/\.(mid|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       if (c.basi.some(b => b.slug === slug)) { toast('«' + f.name + '» è già tra le tue basi.', 3000); continue; }
+      /* base audio: il testo .lrc omonimo viaggia con la base (v95.5) */
+      let lrc = '';
+      if (audio) {
+        const lrcFile = lrcByBase.get(slug) || lrcByBase.get(f.name.replace(/\.[^.]+$/, '').toLowerCase());
+        if (!lrcFile) {
+          toast('«' + f.name + '»: manca il testo .lrc con lo stesso nome — aggiungili insieme.', 5200);
+          continue;
+        }
+        try { lrc = await lrcFile.text(); } catch (e) { lrc = ''; }
+        if (!lrc.trim()) { toast('«' + lrcFile.name + '» è vuoto.', 3600); continue; }
+      }
       /* cartella: da campo, da percorso della cartella selezionata, oppure default */
       let cartella = cartellaRichiesta || '';
       const percorso = (f.webkitRelativePath && f.webkitRelativePath.includes('/'))
         ? f.webkitRelativePath.replace(/\/[^/]+$/, '') : '';
       if (!cartella && percorso) cartella = percorso.split('/')[0];
       if (!cartella) cartella = 'Le tue basi';
-      const voce = { slug, t: nomeInTitolo(f.name), a: cartella, cartella, percorso, file: URL.createObjectURL(f), ext: (f.name.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+      const ext = (f.name.match(/\.(mid|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i) || ['.mid'])[0].toLowerCase();
+      const voce = { slug, t: nomeInTitolo(f.name), a: cartella, cartella, percorso, file: URL.createObjectURL(f), ext, audio, lrc };
       c.basi.push(voce);
       if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: cartella, percorso, l: 'mie', mie: true });
       c.loaded = true;
-      IDB.metti(slug, f.name, f, cartella, percorso);
+      IDB.metti(slug, f.name, f, cartella, percorso, audio ? { lrc, audio: true } : null);
       n++;
     }
-    if (!n) return;
+    if (!n) return 0;
     try {
       c.basiSet = new Set(c.basi.map(b => b.slug));
       c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
@@ -2442,6 +2522,7 @@
     toast(n === 1 ? 'Base aggiunta tra le tue basi ✓' : n + ' basi aggiunte tra le tue basi ✓', 3400);
     const st = $('catalog-status');
     if (st) st.textContent = 'Le tue basi: ' + c.items.length + ' brani.';
+    return n;
   }
 
   async function ripristinaBasiMie() {
@@ -2455,7 +2536,9 @@
         if (c.basi.some(b => b.slug === r.slug)) continue;
         const cartella = r.cartella || 'Le tue basi';
         const percorso = r.percorso || '';
-        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: cartella, cartella, percorso, file: URL.createObjectURL(r.blob), ext: (r.nome.match(/\.(mid|kar)$/i) || ['.mid'])[0].toLowerCase() };
+        const ext = (r.nome.match(/\.(mid|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i) || ['.mid'])[0].toLowerCase();
+        const audio = !!r.audio || !/\.(mid|kar)$/i.test(r.nome || '');
+        const voce = { slug: r.slug, t: nomeInTitolo(r.nome), a: cartella, cartella, percorso, file: URL.createObjectURL(r.blob), ext, audio, lrc: r.lrc || '' };
         c.basi.push(voce);
         if (!c.items.some(x => x.slug === r.slug)) c.items.push({ slug: r.slug, t: voce.t, a: cartella, percorso, l: 'mie', mie: true });
       }
@@ -2506,11 +2589,41 @@
     try {
       if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
         const resp = await fetch(b.file, { cache: 'no-store' });
+        /* base audio: il testo .lrc viaggia col brano (v95.5) */
+        if (b.audio && b.lrc) {
+          S.pending = S.pending || {};
+          S.pending.lyrics = new File([b.lrc], (b.slug || 'testo') + '.lrc', { type: 'text/plain' });
+        }
         TELECOM.inviaBrano(new File([await resp.blob()], (b.slug || 'brano') + (b.ext || '.mid')));
         toast('📺 In riproduzione sulla TV: ' + (song.t || b.slug), 3400);
         return;
       }
     } catch (e) { /* fallback: riproduzione locale */ }
+    /* base audio (mp3/wav + .lrc convertito): si riproduce l'audio reale (v95.5) */
+    if (b.audio) {
+      c.busy = song.slug;
+      toast(' Carico la base di "' + song.t + '"…');
+      mostraIntro(song.t, b.a || song.a || '');
+      try {
+        const r = await fetch(b.file, { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const buffer = await S.ctx.decodeAudioData(await r.arrayBuffer());
+        try { if (window.MIDI && MIDI.caricaDizionario) await MIDI.caricaDizionario(); } catch (e) { /* noop */ }
+        const parsedLrc = (typeof Subs !== 'undefined') ? Subs.parse(b.lrc || '', 'lrc') : null;
+        const lines = (parsedLrc && parsedLrc.lines ? parsedLrc.lines : []).map(normalizzaRiga);
+        if (lines.length < 1) throw new Error('testo .lrc assente o non valido');
+        c.busy = null;
+        await startSong({
+          title: song.t || b.t, artist: song.a || b.a || '',
+          buffer, lines, pitch: null,
+          lrcText: (parsedLrc && typeof Subs !== 'undefined' && Subs.toLrc) ? Subs.toLrc(parsedLrc, parsedLrc.meta || {}) : (b.lrc || ''),
+        });
+      } catch (e) {
+        c.busy = null;
+        toast('Base non leggibile: ' + (e.message || e), 4200);
+      }
+      return;
+    }
     c.busy = song.slug;
     toast(' Carico la base MIDI di "' + song.t + '"…');
     mostraIntro(song.t, song.a);           // titolo a piena pagina subito
@@ -2968,6 +3081,25 @@
     segnaTemaAttivo();
     toast('Tema: ' + TEMI[nome].n, 1400);
   }
+  /* ---------------- sfondo del palco (v95.5) ---------------- */
+  function impostaSfondo(v, daRemoto) {
+    const valori = ['classico', 'notte', 'neon', 'sipario', 'fari', 'disco'];
+    const v2 = valori.includes(v) ? v : 'classico';
+    try {
+      if (v2 === 'classico') document.documentElement.removeAttribute('data-sfondo');
+      else document.documentElement.setAttribute('data-sfondo', v2);
+    } catch (e) { /* noop */ }
+    try { localStorage.setItem('palco-set-ctl-sfondo', v2); } catch (e) { /* noop */ }
+    const sel = $('ctl-sfondo');
+    if (sel && sel.value !== v2) sel.value = v2;
+    /* la TV collegata segue lo sfondo scelto dalla regia (v95.5) */
+    try {
+      if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
+        TELECOM.inviaCmd('sfondo:' + v2);
+      }
+    } catch (e) { /* noop */ }
+  }
+
   function toggleTheme() {
     const cur = temaCorrente();
     setTema(cur === 'dark' ? 'light' : 'dark');
@@ -3294,6 +3426,15 @@
     /* tema chiaro/scuro */
     const themeBtns = [$('btn-theme'), $('btn-theme2')].filter(Boolean);
     themeBtns.forEach(b => b.onclick = toggleTheme);
+    /* v95.5 — le impostazioni del menu restano all'ultima configurazione usata */
+    persistiMenu();
+    const sfSel = $('ctl-sfondo');
+    if (sfSel) sfSel.addEventListener('change', () => impostaSfondo(sfSel.value));
+    ripristinaMenu();
+    try {
+      const sf0 = localStorage.getItem('palco-set-ctl-sfondo');
+      if (sf0) impostaSfondo(sf0);
+    } catch (e) { /* noop */ }
     const bt = $('btn-temi');
     const bf = $('mn-font');
     if (bf) bf.onclick = apriFont;   /* il menù lo chiude nav.js, come per «Temi» */
@@ -3397,16 +3538,16 @@
         ib.value = '';
         if (!files.length) { toast('Nessun file ricevuto. Riprova e conferma la scelta della cartella.', 4200); return; }
         toast('⏳ Caricamento di ' + files.length + ' file…', 2600);
-        for (const f of files) await aggiungiBasiMie([f], campoCartella());
-        toast('✅ ' + files.length + ' basi caricate. Nel catalogo: il selettore 📁 Cartelle.', 4200);
+        const agg = await aggiungiBasiMie(files, campoCartella());
+        toast('✅ ' + (agg || 0) + ' basi caricate. Nel catalogo: il selettore 📁 Cartelle.', 4200);
         renderCatalog();
       };
       if (ic) ic.onchange = async () => {
         const files = [...(ic.files || [])];
         ic.value = '';
         if (!files.length) { toast('Nessun file ricevuto. Riprova.', 3200); return; }
-        for (const f of files) await aggiungiBasiMie([f], '');
-        toast('✅ ' + files.length + ' basi caricate.', 3200);
+        const agg2 = await aggiungiBasiMie(files, '');
+        toast('✅ ' + (agg2 || 0) + ' basi caricate.', 3200);
         renderCatalog();
       };
       ripristinaBasiMie();
@@ -3649,7 +3790,7 @@
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
-    toggleTheme, beep, ensureCtx, audioProfilo, eMobile,
+    toggleTheme, beep, ensureCtx, audioProfilo, eMobile, impostaSfondo,
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
