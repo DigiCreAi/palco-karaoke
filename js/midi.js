@@ -405,9 +405,51 @@ const MIDI = (() => {
       .map(n => ({ t: tickToSec(n.t0), dur: Math.max(0.05, tickToSec(n.t1) - tickToSec(n.t0)), midi: n.midi, vel: n.vel, ch: n.ch }))
       .sort((a, b) => a.t - b.t);
 
-    // traccia pitch per il punteggio: nota più alta attiva in ogni istante
-    const byStart = [];
+    /* v95.3 — traccia pitch per guida melodica e punteggio: la VOCE, non la batteria.
+       La vecchia "nota più alta per slot" includeva il canale 9 (percussioni): in
+       cumuli.kar l'85% delle note-pitch erano colpi di batteria, la guida fischiettava
+       i tamburi e il punteggio giudicava sulle percussioni. Ora si sceglie il canale
+       con note monofoniche allineate agli inizi delle sillabe (la firma dei karaoke
+       veri: in cumuli.kar canale 5 = 72% note su sillaba) e se ne estrae la linea;
+       se nessun canale è credibile si ripiega sulle note non-batteria come prima. */
+    const silT = [];
+    for (const lg of lyricsNettole) for (const c of (lg.chars || [])) silT.push(c.t);
+    silT.sort((a, b) => a - b);
+    const vicinoSillaba = (t) => {
+      let lo = 0, hi = silT.length - 1;
+      while (lo <= hi) {
+        const m = (lo + hi) >> 1, d = silT[m] - t;
+        if (Math.abs(d) < 0.09) return true;
+        if (d < -0.09) lo = m + 1; else hi = m - 1;
+      }
+      return false;
+    };
+    const perCanale = new Map();
     for (const n of notes) {
+      if (n.ch === 9) continue;
+      if (!perCanale.has(n.ch)) perCanale.set(n.ch, []);
+      perCanale.get(n.ch).push(n);
+    }
+    let chMel = null, punteggioCh = -Infinity;
+    for (const [ch, ns] of perCanale) {
+      if (ns.length < 8) continue;
+      const ord = ns.slice().sort((a, b) => a.t - b.t);
+      let sovrapp = 0;
+      for (let i = 1; i < ord.length; i++) if (ord[i].t < ord[i - 1].t + ord[i - 1].dur - 0.02) sovrapp++;
+      const mono = 1 - sovrapp / ord.length;
+      let allin = 0;
+      for (const n of ord) if (vicinoSillaba(n.t)) allin++;
+      const ali = allin / ord.length;
+      const media = ord.reduce((s, n) => s + n.midi, 0) / ord.length;
+      const tess = (media >= 50 && media <= 78) ? 0.5 : -1;
+      const score = ali * 6 + mono * 1.2 + tess;
+      if (score > punteggioCh) { punteggioCh = score; chMel = ch; }
+    }
+    const sorgentePitch = (chMel !== null && punteggioCh >= 2.2)
+      ? notes.filter(n => n.ch === chMel)
+      : notes.filter(n => n.ch !== 9);
+    const byStart = [];
+    for (const n of sorgentePitch) {
       const key = Math.round(n.t * 20);
       if (!byStart[key] || n.midi > byStart[key].midi) byStart[key] = { s: n.t, e: n.t + n.dur, midi: n.midi };
     }
