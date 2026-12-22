@@ -568,6 +568,11 @@ const SF2 = (() => {
         if (ch >= 0) for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
         /* _soloOn: c'è davvero una sola voce isolata (serve al guadagno ×3) */
         this._soloOn = ch >= 0;
+      } else if (nome === 'senzaMelodia') {
+        /* v95.4 — base senza linea melodica (per brani con melodia segnaposto
+           o per cantare senza guida): zera solo il canale della melodia */
+        const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
+        if (ch >= 0) m[ch] = 0;
       }
       if (nome !== 'soloMelodia') this._soloOn = false;
       this._chMul = m;
@@ -799,9 +804,25 @@ const SF2 = (() => {
         if (rr.ch >= 0 && rr.ch < 16) this._bendRange[rr.ch] = rr.range;
       }
 
-      this.trovaMelodia(this.notes);
-      if (this.mix && this.mix !== 'banda') {
-        try { this.setMix(this.mix, this._chMelodia); } catch (e) { /* noop */ }
+      /* v95.4 — il canale melodico scelto dal parser (allineamento agli INIZI
+         sillaba, v95.3) è più affidabile del calcolo locale: il metro per
+         caratteri qui sotto si lascia ingannare dagli accompagnamenti densi
+         (su cumuli.kar dava il tappeto d'archi invece della linea cantata). */
+      if (parsed.melodiaCh >= 0) {
+        this._chMelodia = parsed.melodiaCh;
+      } else {
+        this.trovaMelodia(this.notes);
+      }
+      /* v95.4 — melodia segnaposto (es. cumuli.kar: linea meccanica sbagliata):
+         la "melodia" del file è un segnaposto, viene esclusa dal mix (base + testo).
+         this.mix (la preferenza utente) resta invariata per i brani successivi;
+         il menu Strumenti può forzare qualsiasi mix anche su questo brano. */
+      if (parsed.melodiaSegnaposto) {
+        const preferito = this.mix;
+        try { this.setMix('senzaMelodia', this._chMelodia); } catch (e) { /* noop */ }
+        this.mix = preferito || 'banda';
+      } else {
+        try { this.setMix(this.mix || 'banda', this._chMelodia); } catch (e) { /* noop */ }
       }
       this.duration = parsed.duration || 0;
       if (this.notes.length) {

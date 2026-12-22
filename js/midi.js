@@ -458,6 +458,22 @@ const MIDI = (() => {
       .sort((a, b) => a.s - b.s)
       .map(x => ({ s: x.s, e: x.e, midi: x.midi }));
 
+    /* v95.4 — rileva la melodia SEGNAPOSTO: linee generate meccanicamente
+       (una nota per sillaba, durate uniformi sulla griglia) che NON sono la
+       melodia vera del brano (es. cumuli.kar: 98% note da 1s esatto, 3 durate
+       distinte in tutta la linea). Per questi file guida melodica e punteggio
+       seguirebbero note sbagliate: l'app li disattiva e suona base + testo. */
+    let melodiaSegnaposto = false;
+    if (pitch.length >= 40) {
+      let uni = 0;
+      for (const n of pitch) {
+        const d = n.e - n.s;
+        if (Math.abs(d - 1.0) < 0.02 || Math.abs(d - 0.5) < 0.02 || Math.abs(d - 1.5) < 0.02) uni++;
+      }
+      const dursSegnaposto = new Set(pitch.map(n => (n.e - n.s).toFixed(2)));
+      melodiaSegnaposto = (uni / pitch.length >= 0.85) && dursSegnaposto.size <= 4;
+    }
+
     /* pulizia minima delle righe: copyright, crediti e accordi non sono testo */
     const CREDITI = /(^\s*\*)|(\(c\)|copyright|all\s*rights?\s*reserved|general\s*midi|midi songs|edizioni|publishing|international midi|ed\. universo|\bsrl\b|sincro|synchro|sequenced by|musica midi|\*?the end\*?|karaokemania|this file comes from|gm\/gs|set-?up|by [a-z0-9]{2,}\b|kar by|amkar)/i;
     const TECNICI = ['melodia', 'melody', 'batteria', 'program', 'trump', 'brass', 'sys ex', 'gtr', 'drums', 'synth', 'archi', 'chitarra', 'tastiera', 'violin', 'viola', 'cello', 'flute', 'oboe', 'horn', 'piano', 'jazz', 'dr', 'str', 'celesta', 'organ', 'choir', 'strings', 'backing', 'karaoke', 'edizioni', 'publishing', 'copyright', 'channel', 'patch', 'distortion', 'steel', 'sweep', 'pizzicat', 'pizz', 'rev cymbal', 'mute', 'tapping', 'harmonics', 'arpegg', 'setup'];
@@ -683,7 +699,7 @@ const MIDI = (() => {
 
     return {
       format, ppq, title, artist, language, version, trackName,
-      lyrics: lyricsPulite, notes, pitch, duration, programs, progChanges: progChangesSec,
+      lyrics: lyricsPulite, notes, pitch, melodiaSegnaposto, melodiaCh: (chMel !== null && punteggioCh >= 2.2) ? chMel : -1, duration, programs, progChanges: progChangesSec,
       cc: ccSec, bend: bendSec, bendRange: bendRangeSec, trackNames,
       startOffset,
     };

@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.3';
+  const VERSIONE = 'v95.4';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -519,6 +519,13 @@
           }
         }
         try { S.player.load(opts.midi); } catch (e) { /* noop */ }
+        /* v95.4 — melodia segnaposto: il mix "Senza melodia" è applicato dal
+           player al caricamento (sf2._applyParsed); qui solo il feedback. */
+        try {
+          if (opts.midi && opts.midi.melodiaSegnaposto) {
+            toast('Melodia non affidabile in questo file: suono base + testo (cambiabile da «Strumenti»).', 4600);
+          }
+        } catch (e) { /* noop */ }
         return S.sfReady;
       })();
       banco.then(() => { if (ovCarico) ovCarico.remove(); }).catch(() => { if (ovCarico) ovCarico.remove(); });
@@ -537,8 +544,11 @@
       duration,
       lines: opts.lines,
       // la guida melodica usa le note del brano (file .kar/track note);
-      // senza note non c'è nulla da anticipare
-      pitch: opts.pitch || (isMidi && opts.midi && opts.midi.pitch ? opts.midi.pitch : null),
+      // senza note non c'è nulla da anticipare.
+      // v95.4 — melodia segnaposto (trascrizione meccanica sbagliata): niente
+      // guida né punteggio, seguirebbero note sbagliate
+      pitch: (isMidi && opts.midi && opts.midi.melodiaSegnaposto) ? null
+        : (opts.pitch || (isMidi && opts.midi && opts.midi.pitch ? opts.midi.pitch : null)),
       synth: !!opts.synth,
       reale: !!opts.reale,
       lrcText: opts.lrcText || LRC.build(opts.lines, { title: opts.title, artist: opts.artist }),
@@ -3318,6 +3328,7 @@
       leggero: 'Leggero',
       senzaBatt: 'Senza batteria',
       soloMelodia: 'Solo melodia',
+      senzaMelodia: 'Senza melodia',
     };
     const applicaMix = (nome) => {
       const p = S.player;
