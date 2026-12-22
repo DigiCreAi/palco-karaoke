@@ -234,6 +234,18 @@ const MIDI = (() => {
        - lo spazio iniziale separa la parola; senza spazio è una sillaba
        - senza marcatori, una pausa lunga (>= 2x gap mediano) = nuovo verso */
     let title = '', artist = '', language = '', version = '';
+    /* v95.4 — eventi "accordo" (C, D, G, Am...) mischiati alle sillabe:
+       alcuni .kar scrivono ogni accordo come evento di testo. Con l'ordine
+       cronologico finivano DENTRO le parole ("giardiG no"). Si tolgono solo se
+       sono un gruppo (>= 8): una parola isolata comune non viene toccata. */
+    {
+      const CHORD_EV = /^\s*[A-G](#|b|♯|♭)?(m|maj|min|sus|dim|aug|add)?\d*(\/[A-G](#|b)?)?\s*$/;
+      const cand = rawText.filter(ev => CHORD_EV.test(ev.text) && ev.text.trim().length <= 5);
+      if (cand.length >= 8) {
+        const kill = new Set(cand);
+        rawText = rawText.filter(ev => !kill.has(ev));
+      }
+    }
     /* v95 — tracce testo DUPLICATE: molti .kar storici (EasyKar95, "syncro")
        portano lo stesso testo su due tracce parallele; mettendo tutto insieme
        le righe venivano doppie ("Tut Tutti ti mi mi di dice"). Due tracce con
@@ -439,7 +451,8 @@ const MIDI = (() => {
       if (/^sys[\s.]*ex|midi[\s.]*ex|^exclusive\b/i.test(t)) return true;
       if (/^(served|rights?|reserved)\b/i.test(t)) return true;
       if (/kar\s*ao\s*k?e?\s*file|created?\s*with|easy\s*kar/i.test(t)) return true;   // "Ka ra ok e File crea tedwith Easy KAR"
-      if (/^gs\s*[a-z]{0,3}$/i.test(t)) return true;                                      // "GS U", "GS"
+      if (/^gs\s*[a-z]{0,3}$/i.test(t)) return true;
+      if (/^[\d\s/.:\-]{1,12}$/.test(t) && /\d/.test(t)) return true;   // date/numeri ("4", "4/3/43")                                      // "GS U", "GS"
       if (/^["'].*["']$/.test(t)) return true;
       if (/^\(.*\)$/.test(t)) return true;
       if (/^midi\b/i.test(t)) return true;
