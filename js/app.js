@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.1';
+  const VERSIONE = 'v95.2';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -3527,7 +3527,10 @@
       try {
         const r = await fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' });
         const remota = (await r.text()).trim();
-        if (!remota || remota === VERSIONE) return;
+        if (!remota || remota === VERSIONE) {
+          try { localStorage.removeItem('palco-agg-provata'); } catch (e) { /* noop */ }
+          return;
+        }
         const S = window.PALCO && window.PALCO.S;
         const inRiproduzione = S && (S.playing || (S.song && S.song.playing));
         let barra = document.getElementById('auto-aggiorna');
@@ -3538,12 +3541,20 @@
           barra.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;' +
             'background:#1D4ED8;color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;' +
             'box-shadow:0 8px 30px rgba(0,0,0,.5);cursor:pointer;font-size:15px;text-align:center;max-width:92vw';
-          barra.textContent = '🔄 Nuova versione ' + remota + ' disponibile — tocca per aggiornare';
-          barra.addEventListener('click', () => location.reload());
+          /* v95.2 — il tocco fa l'aggiornamento VEROChe svuota le cache), non un reload nudo */
+          barra.addEventListener('click', () => aggiornaApp());
           document.body.appendChild(barra);
         }
+        barra.textContent = '🔄 Nuova versione ' + remota + ' disponibile — tocca per aggiornare';
+        /* v95.2 — anti-loop: UN SOLO tentativo automatico per versione remota.
+           Se dopo il ricarico c'è ancora differenza (cache HTTP vecchia, o i due
+           file non allineati sul server) NON si ricarica all'infinito: resta il
+           banner e l'utente aggiorna con un tocco (aggiornaApp svuota le cache). */
+        let provata = null;
+        try { provata = localStorage.getItem('palco-agg-provata'); } catch (e) { /* noop */ }
+        if (provata === remota) return;          // già provato per questa versione
         if (!inRiproduzione) {
-          /* se non sta cantando/suonando nulla, si aggiorna da sola */
+          try { localStorage.setItem('palco-agg-provata', remota); } catch (e) { /* noop */ }
           setTimeout(() => { try { location.reload(); } catch (e) { /* noop */ } }, 4000);
         }
       } catch (e) { /* offline o file assente: niente di grave */ }
