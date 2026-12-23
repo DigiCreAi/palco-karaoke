@@ -285,6 +285,7 @@ const SF2 = (() => {
 
       this.mix = 'banda';
       this._chMul = new Array(16).fill(1);
+      this._chMul[9] = 0.25;   /* v95.7: batteria sotto la melodia (vedi setMix) */
       this.eqPreset = 'piatto';
       this.applyEq('piatto');
       this._init();
@@ -512,6 +513,7 @@ const SF2 = (() => {
       this._brano = null;
 
       this._chMul = new Array(16).fill(1);
+      this._chMul[9] = 0.25;   /* v95.7: batteria sotto la melodia (vedi setMix) */
       this.cc = [];
       this._ccByCh = Array.from({ length: 16 }, () => []);
       this.bend = [];                       // {t, ch, val} pitch bend (-8192…8191)
@@ -555,8 +557,14 @@ const SF2 = (() => {
     setMix(nome, melodiaCh) {
       this.mix = nome;
       const m = new Array(16).fill(1);
+      /* v95.7 — bilancio batteria: con il kit a pieno (ch9, 12 suoni in
+         polifonia + velocity 100-127) la batteria sovrastava la melodia
+         (misurato su bella vera: ~7dB sopra la linea cantata). Il mix
+         'banda' porta la batteria appena SOTTO la melodia, come sui player
+         di riferimento; 'leggero' resta ancora più morbido. */
+      m[9] = 0.25;
       if (nome === 'leggero') {
-        m[9] = 0.7;
+        m[9] = 0.18;
         for (let c = 0; c < 16; c++) {
           const p = this._progAt(c, 0).prog;
           if (p >= 32 && p <= 39) m[c] = 0.85;
@@ -1407,7 +1415,7 @@ const SF2 = (() => {
       src.start(t0);
       const stopAt = tEnd2 + 0.06;
       src.stop(stopAt);
-      this._addVoice(src, nodes, g, grp, presetKey);
+      this._addVoice(src, nodes, g, grp, presetKey, when);
     }
 
     /* TSF «endquick»: la voce esce subito, con una micro-dissolvenza per
@@ -1431,19 +1439,35 @@ const SF2 = (() => {
       } catch (e) { /* noop */ }
     }
 
-    _addVoice(src, nodes, gain, group, presetKey) {
+    _addVoice(src, nodes, gain, group, presetKey, when) {
       const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0, born: (this.ctx && this.ctx.currentTime) || 0 };
+      v.startsAt = (when != null) ? when : v.born;
       /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
-         = scatti continui. In modalità leggera si spegne la voce più vecchia. */
+         = scatti continui. In modalità leggera si spegne la voce più vecchia.
+         v95.7 — il cap conta solo le voci che suonano ORA (o partono entro
+         100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
+         uccise prima ancora di sentirsene l'attacco — con la finestra lunga
+         il cap le falciava e la musica «spariva» a tratti. */
       const maxV = window.PALCO_AUDIO_LEGGERO ? 48 : 80;   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
-      while (this._voices.length >= maxV) {
+      const ora = v.born;
+      let attive = 0;
+      for (const w of this._voices) {
+        const st = (w.startsAt != null) ? w.startsAt : (w.born || 0);
+        if (st <= ora + 0.1) attive++;
+      }
+      while (attive >= maxV) {
         /* v93 — si spegne la voce più vecchia, MA non una appena partita
            (<120 ms): i tagli sugli attacchi facevano "saltare" la melodia */
-        let idx = 0;
+        let idx = -1;
         for (let i = 0; i < this._voices.length; i++) {
-          if ((this.ctx.currentTime - (this._voices[i].born || 0)) > 0.12) { idx = i; break; }
+          const w = this._voices[i];
+          const st = (w.startsAt != null) ? w.startsAt : (w.born || 0);
+          if (st > ora + 0.1) continue;                 // futura: fuori dal cap
+          if ((ora - Math.max(w.born || 0, st)) > 0.12) { idx = i; break; }
         }
+        if (idx < 0) break;                             // tutte appena nate: non tagliare gli attacchi
         const vecchia = this._voices.splice(idx, 1)[0];
+        attive--;
         /* fade breve prima di spegnere: stop secco = click odiosi (v80) */
         try {
           vecchia.src.onended = null;
@@ -1520,15 +1544,29 @@ const SF2 = (() => {
     _tick() {
       if (!this.playing) return;
       const now = this.ctx.currentTime;
-      const finestra = now + 1.5;
+      /* v95.7 — finestra più larga (3s invece di 1.5s): le note vengono
+         schedulate in WebAudio con largo anticipo, quindi anche se il main
+         thread resta bloccato per qualche secondo (GC, caricamenti, telefono
+         lento…) la musica NON si interrompe: il tick successivo arriva tardi
+         ma l'audio era già programmato. */
+      const finestra = now + 3.0;
       while (this._schedIdx < this.notes.length) {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;
         if (when > finestra) break;
         if (n.t + n.dur >= this.offset) {
+          const dur = Math.max(0.03, (n.t + n.dur - Math.max(n.t, this.offset)) / this.rate);
+          /* v95.7 — anti-burst: dopo uno stallo le note finite da tempo non
+             si ammassano più tutte insieme ("la musica si sente per un attimo
+             ogni tot secondi"). Una nota è persa solo se già FINITA da più di
+             50ms; le note lunghe iniziate durante lo stallo partono da ora,
+             troncate; le note appena passate (<120ms) restano allineate. */
+          const fine = when + dur;
+          if (fine < now - 0.05) { this._schedIdx++; continue; }
           const w = Math.max(when, now + 0.005);
+          const dw = Math.max(0.03, fine - w);
           try {
-            this._scheduleNote(n, w, Math.max(0.03, (n.t + n.dur - Math.max(n.t, this.offset)) / this.rate));
+            this._scheduleNote(n, w, dw);
           } catch (e) { console.warn('nota saltata:', e && e.message, n.midi); }
         }
         this._schedIdx++;
