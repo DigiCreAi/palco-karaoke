@@ -227,10 +227,47 @@
       <div class="now-title">Auto-Karaoke Lab</div>
       <div class="now-artist">Da una canzone cantata a karaoke: analisi, riduzione voce, allineamento testo</div>
     </div>
-    <div class="top-actions"></div>
+    <div class="top-actions">
+      <div class="seg" id="conv-tabs">
+        <button id="conv-tab-sync" class="seg-btn on">Da brano</button>
+        <button id="conv-tab-video" class="seg-btn">Da video karaoke</button>
+      </div>
+    </div>
   </header>
 
   <div class="sync-main">
+    <div class="card" id="conv-card">
+      <h2>Convertitore video karaoke</h2>
+      <p class="hint">Carica un video karaoke (con il testo che si evidenzia durante il canto): il convertitore legge i tempi
+        delle parole dal video e crea la base karaoke con audio reale e testo sincronizzato. Il video serve solo per i tempi:
+        non viene salvato.</p>
+      <div class="row-flex">
+        <button id="conv-pick-video" class="btn">Scegli video</button>
+        <span id="conv-video-name" class="chip missing">nessun file</span>
+      </div>
+      <div class="row-flex">
+        <button id="conv-pick-audio" class="btn">Scegli audio</button>
+        <span id="conv-audio-name" class="chip missing">dal video</span>
+        <span class="hint">opzionale: mp3/m4a del brano (se il video non contiene audio usabile)</span>
+      </div>
+      <div class="row-flex">
+        <button id="conv-pick-testo" class="btn">Scegli testo</button>
+        <span id="conv-testo-name" class="chip missing">dal video</span>
+        <span class="hint">opzionale: .kar/.txt/.lrc — usa il tuo testo al posto di quello letto dal video</span>
+      </div>
+      <div class="row-flex" style="margin-top:10px">
+        <button id="conv-start" class="btn primary">▶ Converti</button>
+      </div>
+      <div id="conv-status" class="sync-status">Pronto: scegli il video e premi Converti.</div>
+      <div id="conv-result" hidden>
+        <div id="conv-info" class="sync-status"></div>
+        <pre id="conv-lrc"></pre>
+        <div class="row-flex">
+          <button id="conv-add" class="btn primary">Aggiungi tra le mie basi</button>
+          <button id="conv-download" class="btn ghost">Scarica .lrc</button>
+        </div>
+      </div>
+    </div>
     <div class="card">
       <h2>1 · Brano cantato</h2>
       <div class="row-flex">
@@ -278,6 +315,10 @@
       </div>
     </div>
   </div>
+  <input type="file" id="conv-input-video" accept="video/*,.mp4,.webm,.mkv,.avi" hidden>
+  <input type="file" id="conv-input-audio" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden>
+  <input type="file" id="conv-input-testo" accept=".kar,.mid,.txt,.lrc" hidden>
+  <canvas id="conv-canvas" hidden></canvas>
 </section>
 
 <!-- ============ SCHERMATA CATALOGO ============ -->
@@ -1220,6 +1261,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/telecom.js?v=76"></script>
   <script src="js/tv.js?v=72"></script>
 <script src="js/cast.js?v=72"></script>
+<script src="js/convertitore.js?v=96"></script>
 
 <script>
 (function () {

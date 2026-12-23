@@ -2097,3 +2097,11 @@ html[data-sfondo="disco"] .stage-bg {
     var(--bg);
 }
 html[data-sfondo="disco"] .blob { opacity: .14; }
+
+/* ============ Convertitore video karaoke (v95.6) ============ */
+#conv-card { display: none; }
+#screen-sync.conv-mode .sync-main > .card:not(#conv-card) { display: none; }
+#screen-sync.conv-mode #conv-card { display: block; }
+#conv-lrc { max-height: 240px; overflow: auto; text-align: left; }
+#conv-card .row-flex { align-items: center; gap: 10px; margin: 6px 0; }
+#conv-tabs .seg-btn { white-space: nowrap; }
