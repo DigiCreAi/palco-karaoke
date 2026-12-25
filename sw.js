@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-gh-87';
+const CACHE = 'palco-gh-88';
 
 const PICCOLI = [
   'index.html',
@@ -97,9 +97,14 @@ const PICCOLI = [
 ];
 
 self.addEventListener('install', e => {
+  /* v95.14 — attivazione VELOCE: in waitUntil solo i file piccoli e
+     indispensabili; il resto (dizionario, font, basi extra) entra in cache
+     da solo al primo uso dai gestori fetch. Cosi' il worker e' attivo in
+     un attimo e Chrome puo' dichiarare l'app installabile. */
+  const critici = PICCOLI.filter(u => !u.startsWith('fonts/') && !u.startsWith('basi-extra/') && u !== 'data/dizionario.txt');
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(PICCOLI))
+      .then(c => c.addAll(critici))
       .catch(err => { console.warn('SW: cache iniziale parziale', err && err.message); })
       .then(() => self.skipWaiting())
   );

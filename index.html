@@ -89,11 +89,11 @@
   </div>
 
   <!-- blocchi nascosti: riappaiono solo quando servono (basi proprie / contenuti) -->
-  <div class="card sync-banner catalog-banner" id="banner-catalogo" hidden>
+  <div class="card sync-banner catalog-banner" id="banner-catalogo">
     <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.2A2 2 0 0 1 6.5 3.2H19.5v15.3H6.7a2.2 2.2 0 0 0-2.2 2.2z" /><path d="M4.5 18.4a2.2 2.2 0 0 1 2.2-2.1h12.8" /></g></svg></span>
     <div>
-      <h2 id="catalogo-home-titolo">Le tue basi</h2>
-      <p>Le basi che hai creato o collegato: cercane una e aggiungila alla coda.</p>
+      <h2 id="catalogo-home-titolo">Catalogo brani</h2>
+      <p>Cerca un brano con la base e aggiungilo alla coda.</p>
     </div>
     <button id="btn-open-catalog" class="btn primary">Apri →</button>
   </div>
@@ -1281,12 +1281,13 @@ document.addEventListener("DOMContentLoaded",function(){
     var b = document.getElementById('banner-catalogo');
     var s = document.getElementById('banner-serata');
     if (!b) return;
-    var vis = n > 1;
-    b.hidden = !vis; s.hidden = !vis;
-    if (vis) {
-      var t = document.getElementById('catalogo-home-titolo');
-      if (t) t.textContent = 'Le tue basi · ' + n + ' brani';
-    }
+    /* v95.14 — il catalogo si vede SEMPRE (anche senza basi proprie:
+       azzerando i dati del browser le basi collegate spariscono e la
+       scheda non deve sparire con loro). La serata resta per chi ha basi. */
+    b.hidden = false;
+    if (s) s.hidden = !(n > 1);
+    var t = document.getElementById('catalogo-home-titolo');
+    if (t) t.textContent = n > 0 ? ('Le tue basi · ' + n + ' brani') : 'Catalogo brani';
   };
 })();
 </script>
