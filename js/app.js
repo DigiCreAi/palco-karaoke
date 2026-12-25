@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.12';
+  const VERSIONE = 'v95.13';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -3675,14 +3675,39 @@
     // dizionario esteso in background (migliora la divisione in parole)
     try { MIDI.caricaDizionario('data/dizionario.txt').then(ok => { if (ok) console.log('dizionario esteso caricato'); }).catch(() => {}); } catch (e) {}
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      window.addEventListener('load', () => {
-        /* la query ?v= costringe il browser a scaricare il service worker
-           nuovo invece di riutilizzare quello in cache (utile da smartphone) */
-        /* updateViaCache 'none': il browser deve riprendere sw.js dal server,
-           non dalla cache HTTP — altrimenti la versione nuova non arriva mai */
-        try { navigator.serviceWorker.register('sw.js?v=palco-v55', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
-      });
+      /* v95.13 — registrazione IMMEDIATA, non all'evento load: la pagina è
+         pesante e load arriva tardi; Chrome chiede un service worker attivo
+         per dichiarare l'app installabile. URL senza query (stesso scope);
+         'updateViaCache: none' forza comunque il ricontrollo sul server. */
+      try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* noop */ }); } catch (e) { /* noop */ }
     }
+    /* pulsante «Installa l'app» nel menù: compare quando Chrome segnala
+       che i requisiti PWA sono soddisfatti (beforeinstallprompt) */
+    let installPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      installPrompt = e;
+      const bi = $('mn-installa');
+      if (bi) bi.hidden = false;
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      const bi = $('mn-installa');
+      if (bi) bi.hidden = true;
+      try { toast('📲 PALCO installato sulla schermata Home', 3000); } catch (e) { /* noop */ }
+    });
+    try {
+      const bi0 = $('mn-installa');
+      if (bi0 && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) bi0.hidden = true;
+      if (bi0) bi0.onclick = () => {
+        if (installPrompt) {
+          installPrompt.prompt();
+          installPrompt.userChoice.then(() => { installPrompt = null; bi0.hidden = true; }).catch(() => {});
+        } else {
+          toast('Per installare: menu ⋮ di Chrome → «Installa app»', 3600);
+        }
+      };
+    } catch (e) { /* noop */ }
     /* controllo versione remota: se il sito serve una versione più nuova di
        quella in memoria (PWA in cache), mostra un banner e si ricarica da sola.
        Così gli aggiornamenti arrivano sempre, senza hard refresh. */

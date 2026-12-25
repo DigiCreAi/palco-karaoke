@@ -5,6 +5,7 @@
   "lang": "it",
   "start_url": ".",
   "scope": ".",
+  "id": ".",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#EEF3FA",
