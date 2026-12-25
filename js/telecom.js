@@ -164,6 +164,8 @@ const TELECOM = (() => {
     el.innerHTML = `
       <div style="font:700 17px system-ui;margin-bottom:6px">📺 Collega la TV</div>
       <div style="color:#9fb3c8;font-size:13.5px;margin-bottom:14px">La TV mostra il palco (musica e parole); da qui comandi tutto.</div>
+      <button id="telecom-invia" style="width:100%;margin-bottom:12px;padding:12px;border-radius:12px;border:0;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font:700 15px system-ui;cursor:pointer">📺 Invia alla TV — collegamento automatico</button>
+      <div style="color:#9fb3c8;font-size:13px;margin:-4px 0 12px">La TV dev'essere aperta su PALCO (anche solo la home): riceve l'invito e si collega da sola, senza digitare niente.</div>
       <div style="display:flex;gap:8px">
         <input id="telecom-codice" inputmode="numeric" maxlength="4" placeholder="Codice TV"
           style="flex:0 0 120px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.07);color:inherit;font:700 17px system-ui;text-align:center;letter-spacing:4px">
@@ -183,6 +185,11 @@ const TELECOM = (() => {
       const v = el.querySelector('#telecom-codice').value;
       if (collega(v)) { aggiornaBadge(); chiudiSheet(); if (window.PALCO && PALCO.toast) PALCO.toast('📺 Collegata alla TV (codice ' + v + ')', 3200); }
       else { el.querySelector('#telecom-stato').textContent = 'Codice non valido: 4 cifre.'; }
+    };
+    el.querySelector('#telecom-invia').onclick = () => {
+      inviaInvitoTV();
+      const stEl = el.querySelector('#telecom-stato');
+      if (stEl) stEl.textContent = '📺 Invito inviato: se la TV è aperta su PALCO si collega da sola.';
     };
     el.querySelector('#telecom-stacca').onclick = () => {
       window.open(location.pathname + '?tv=1', 'palco-tv', 'width=1280,height=720');
@@ -231,6 +238,38 @@ const TELECOM = (() => {
     b.textContent = '📺 TV collegata' + (codice ? ' · ' + codice : '');
   }
 
+  /* invito alla TV: si collega con un codice e lo ANNUNCIA (BroadcastChannel
+     stesso browser + canale Supabase 'palco-tv-invito' tra dispositivi).
+     La pagina PALCO aperta sulla TV riceve l'annuncio e si collega da sola:
+     niente link da digitare sulla TV, niente codice da scrivere sul telefono. */
+  let invitoCan = null;
+  function inviaInvitoTV() {
+    const C = cfg();
+    const code = (codice && /^\d{4}$/.test(codice)) ? codice : String(Math.floor(1000 + Math.random() * 9000));
+    collega(code);
+    const payload = { codice: code, ts: Date.now() };
+    inviaBus({ tipo: 'invito-tv', codice: code, ts: payload.ts });
+    if (C && C.url && window.supabase && window.supabase.createClient) {
+      try {
+        if (!invitoCan) {
+          const sb = window.supabase.createClient(C.url, C.key);
+          invitoCan = sb.channel('palco-tv-invito', { config: { broadcast: { self: false } } });
+          invitoCan.subscribe(st => {
+            if (st === 'SUBSCRIBED' && invitoCan._pendente) {
+              const p = invitoCan._pendente; invitoCan._pendente = null;
+              try { invitoCan.send({ type: 'broadcast', event: 'invito', payload: p }); } catch (e) { /* noop */ }
+            }
+          });
+        }
+        invitoCan._pendente = payload;
+        try { invitoCan.send({ type: 'broadcast', event: 'invito', payload }); } catch (e) { /* parte via _pendente */ }
+      } catch (e) { /* noop */ }
+    }
+    if (window.PALCO && PALCO.toast) PALCO.toast('📺 Invito inviato alla TV (codice ' + code + '): si collega da sola', 3400);
+    aggiornaBadge();
+    return code;
+  }
+
   /* stato pubblico per la app */
   function collegata() { return connessa; }
   /* questa finestra È la TV? Allora non inoltrare mai (anti-loop "in riproduzione") */
@@ -248,9 +287,11 @@ const TELECOM = (() => {
   function deveInviare() { return connessa && dove() === 'tv' && !eTV(); }
 
   riprendi();
+  /* link con ?codice=XXXX (il QR mostrato sulla TV): collegamento automatico */
+  try { const cp = new URLSearchParams(location.search).get('codice'); if (cp && /^\d{4}$/.test(cp)) collega(cp); } catch (e) { /* noop */ }
   setInterval(() => { if (connessa) aggiornaBadge(); }, 4000);
 
-  return { collega, scollega, collegata, inviaBrano, inviaCmd, apriSheet, deveInviare, impostaDove, eTV };
+  return { collega, scollega, collegata, inviaBrano, inviaCmd, apriSheet, deveInviare, impostaDove, inviaInvitoTV, eTV };
 })();
 
 window.TELECOM = TELECOM;

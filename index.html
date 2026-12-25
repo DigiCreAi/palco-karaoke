@@ -327,7 +327,7 @@
     <button id="btn-catalog-back" class="btn ghost">← Libreria</button>
     <div class="now-song">
       <div class="now-title">Catalogo brani</div>
-      <div class="now-artist" id="catalog-count">1.857 italiani + 500 internazionali + 29 extra</div>
+      <div class="now-artist" id="catalog-count">Nessun catalogo incluso: collega le tue basi</div>
     </div>
     <div class="top-actions">
       <button id="btn-catalog-serata" class="btn ghost" title="Mostra la coda della serata">Serata</button>
@@ -564,8 +564,10 @@ document.addEventListener("DOMContentLoaded",function(){
     <p class="hint" id="cast-stato">Preparo il Chromecast…</p>
     <div class="row-flex">
       <button id="btn-cast-prova" class="btn primary" hidden>Trasmetti alla TV</button>
+      <button id="btn-cast-invia" class="btn primary">📺 Invia alla TV (automatico)</button>
       <button id="btn-cast-link" class="btn">Copia il link della TV</button>
     </div>
+    <p class="hint" style="border-left:3px solid #f59e0b;padding-left:10px"><b>★ Senza digitare niente:</b> apri PALCO nel browser della TV (anche solo la home; salvalo nei preferiti la prima volta), poi tocca <b>«Invia alla TV»</b>: la TV riceve l'invito e diventa schermo TV da sola, già collegata. E se sulla TV compare il <b>QR</b>, inquadralo col telefono: il telecomando si collega da solo.</p>
     <p class="hint" style="border-left:3px solid #22c55e;padding-left:10px"><b>★ Modo semplice (funziona con ogni TV, senza registrazioni):</b> apri la finestra del palco con «🖥 Stacca il palco» (o il link qui sotto), poi usa l'<b>icona Cast di Chrome</b> (in alto a destra) e scegli la TV: la TV mostra il palco, il PC resta la regia.</p>
     <p class="hint">Il link della TV è <code id="cast-url">—</code>: aprilo nel browser della TV (Android TV, Google TV, Fire TV) e usa il telefono come telecomando.</p>
     <p class="hint">Se la TV non appare nella lista: telefono e TV sullo <b>stesso WiFi</b> (non rete ospiti), sul router disattiva l'«isolamento client» / il modo «ospiti», e usa <b>Chrome</b>. La TV deve essere accesa sul canale Chromecast.</p>

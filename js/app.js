@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.7';
+  const VERSIONE = 'v95.11';
 
   /* ---------------- stato ---------------- */
   const S = {
@@ -2222,7 +2222,8 @@
         }
         const ita = c.items.filter(x => x.l === 'ita').length;
         const extra = c.items.filter(x => x.l === 'extra').length;
-        $('catalog-count').textContent = `${c.items.length} brani · ${ita} italiani + ${c.items.length - ita - extra} internazionali + ${extra} extra`;
+        const mieN = c.items.filter(x => x.mie).length;
+        $('catalog-count').textContent = `${c.items.length} brani · ${ita} italiani + ${c.items.length - ita - extra - mieN} internazionali + ${extra} extra` + (mieN ? ` + ${mieN} tue basi` : '');
         await loadBasi();
         const nBasi = (c.basi || []).length;
         $('catalog-status').textContent = `Catalogo pronto: ${c.items.length} brani · ${nBasi} basi MIDI verificate.`;
@@ -2509,7 +2510,8 @@
       const voce = { slug, t: nomeInTitolo(f.name), a: cartella, cartella, percorso, file: URL.createObjectURL(f), ext, audio, lrc };
       c.basi.push(voce);
       if (!c.items.some(x => x.slug === slug)) c.items.push({ slug, t: voce.t, a: cartella, percorso, l: 'mie', mie: true });
-      c.loaded = true;
+      /* v95.11 — NON impostare c.loaded: con basi proprie il catalogo remoto
+         (Drive) deve caricarsi comunque alla prima apertura. */
       IDB.metti(slug, f.name, f, cartella, percorso, audio ? { lrc, audio: true } : null);
       n++;
     }
@@ -2517,7 +2519,7 @@
     try {
       c.basiSet = new Set(c.basi.map(b => b.slug));
       c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
-      if (window.homeBasi) window.homeBasi(c.basi.filter(b => b && b.file).length);
+      if (window.homeBasi) window.homeBasi((c.items || []).filter(x => x && x.mie).length);
     } catch (e) { /* noop */ }
     toast(n === 1 ? 'Base aggiunta tra le tue basi ✓' : n + ' basi aggiunte tra le tue basi ✓', 3400);
     const st = $('catalog-status');
@@ -2544,8 +2546,9 @@
       }
       c.basiSet = new Set(c.basi.map(b => b.slug));
       c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
-      c.loaded = true;
-      if (window.homeBasi) window.homeBasi(c.basi.filter(b => b && b.file).length);
+      /* v95.11 — niente c.loaded: ripristinare le tue basi non deve impedire
+         il caricamento del catalogo Drive (883 invisibili con basi proprie). */
+      if (window.homeBasi) window.homeBasi((c.items || []).filter(x => x && x.mie).length);
     } catch (e) { /* IndexedDB non disponibile: la sessione resta utilizzabile */ }
   }
 
@@ -2554,21 +2557,28 @@
      il file vero si trova in basi/<slug>.<estensione>. */
   async function loadBasi() {
     const c = S.catalog;
-    if (c.basi) return c.basi;
-    c.basi = [];
+    /* v95.11 — le basi proprie possono esistere PRIMA degli indici remoti:
+       la guardia è sul caricamento remoto (basiCaricate) e i remoti si
+       fondono con le proprie (slug già presente = resta la tua base). */
+    if (c.basiCaricate) return c.basi || [];
+    if (!c.basi) c.basi = [];
+    const giaPresenti = new Set(c.basi.map(b => b && b.slug));
     for (const url of ['data/basi-reali.json', 'data/basi-extra.json', 'data/basi-drive.json']) {
       try {
         const r = await fetch(url, { cache: 'no-store' });
         if (r.ok) {
           const j = await r.json();
-          c.basi = c.basi.concat((j.basi || []).filter(b => b && b.slug && b.file));
+          const remote = (j.basi || []).filter(b => b && b.slug && b.file && !giaPresenti.has(b.slug));
+          remote.forEach(b => giaPresenti.add(b.slug));
+          c.basi = c.basi.concat(remote);
         }
       } catch (e) { /* indice assente: il catalogo resta utilizzabile */ }
     }
+    c.basiCaricate = true;
     c.basiSet = new Set(c.basi.map(b => b.slug));
     c.basiBySlug = new Map(c.basi.map(b => [b.slug, b]));
     /* home minimal: il catalogo/serata riappaiono solo con basi proprie (v66) */
-    try { if (window.homeBasi) window.homeBasi(c.basi.filter(b => b && b.file).length); } catch (e) { /* noop */ }
+    try { if (window.homeBasi) window.homeBasi((c.items || []).filter(x => x && x.mie).length); } catch (e) { /* noop */ }
     return c.basi;
   }
 
@@ -3555,6 +3565,7 @@
     $('btn-catalog-back').onclick = () => showScreen('home');
     $('btn-catalog-refresh').onclick = async () => {
       S.catalog.loaded = false;
+      S.catalog.basiCaricate = false;
       await loadCatalog();
       renderCatalog();
     };
@@ -3683,6 +3694,14 @@
           try { localStorage.removeItem('palco-agg-provata'); } catch (e) { /* noop */ }
           return;
         }
+        /* v95.9 — anti-loop rafforzato: se per questa versione remota abbiamo
+           GIÀ fatto il tentativo automatico e la differenza resta (cache vecchia
+           o file non allineati), non mostriamo più il banner a ogni apertura:
+           niente ricarichi/aggiornamenti a raffica. Resta il pulsante
+           «Aggiorna» nel menù per chi vuole riprovare a mano. */
+        let giaProvata = null;
+        try { giaProvata = localStorage.getItem('palco-agg-provata'); } catch (e) { /* noop */ }
+        if (giaProvata === remota) return;
         const S = window.PALCO && window.PALCO.S;
         const inRiproduzione = S && (S.playing || (S.song && S.song.playing));
         let barra = document.getElementById('auto-aggiorna');

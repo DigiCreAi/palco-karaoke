@@ -88,7 +88,7 @@
     if (inAppInstallata()) {
       st.textContent = '⚠️ Sei nell’«app» installata da Chrome: qui il Chromecast non può vedere i dispositivi (limitazione di Android). Apri il palco in Chrome, il browser, e riprova da lì. Intanto funziona il telecomando via codice.';
     } else if (!id) {
-      st.textContent = 'Per trasmettere direttamente serve una tantum registrare il ricevitore PALCO (gratis). Intanto: copia il link della TV e aprilo sul browser della TV.';
+      st.textContent = 'Per trasmettere direttamente serve una tantum registrare il ricevitore PALCO (gratis). Intanto: apri PALCO sul browser della TV e tocca «Invia alla TV» qui sotto — collegamento automatico, senza digitare il link.';
     } else if (session) {
       st.textContent = 'Connesso al Chromecast: la pagina della TV si sta aprendo.';
     } else {
@@ -179,6 +179,11 @@
       const f = () => TX('Link della TV copiato', 2000);
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(f, f);
       else f();
+    });
+    const bi = $('btn-cast-invia');
+    if (bi) bi.addEventListener('click', () => {
+      if (window.TELECOM && TELECOM.inviaInvitoTV) { TELECOM.inviaInvitoTV(); TX('📺 Invito inviato: la TV aperta su PALCO si collega da sola.', 3400); }
+      else TX('Apri prima PALCO sul telefono e riprova.', 3000);
     });
     const m = $('modal-cast');
     if (m) m.addEventListener('click', e => { if (e.target === m) chiudiModale(); });

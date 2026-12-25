@@ -11,7 +11,8 @@
   const $ = id => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   const modo = (q.get('tv') || q.get('TV')) === '1' ? 'tv' : (q.get('ctrl') === '1' ? 'ctrl' : null);
-  if (!modo) return;
+  /* senza modo (?tv=1 / ?ctrl=1) la pagina resta in ascolto degli inviti:
+     vedi ascoltaInviti()/avvia() (v95.10) */
 
   const CANALE = 'palco-tv';
   let bus = null;
@@ -53,6 +54,51 @@
     if (can) { try { can.send({ type: 'broadcast', event: ev, payload: payload || {} }); } catch (e) { /* noop */ } }
   }
 
+  /* ---------- invito "Invia alla TV": niente link/codice da digitare ---------- */
+  let canInvito = null, invitoBusOk = false, tentInvito = 0;
+  function riceviInvito(codice, ts) {
+    if (modo === 'ctrl') return;                              /* il telecomando non si fa "invadere" */
+    if (!/^\d{4}$/.test(String(codice || ''))) return;
+    if (ts && Math.abs(Date.now() - ts) > 120000) return;     /* annuncio vecchio */
+    try { sessionStorage.setItem('palco-tv-code', codice); } catch (e) { /* noop */ }
+    if (modo === 'tv') {
+      if (String(codice) === String(codiceTV())) { try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ } return; }
+      tvCode = codice;
+      try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
+      if (can) { try { can.unsubscribe(); } catch (e) { /* noop */ } can = null; }
+      apriCanale(c => esegui(c), () => inviaCan('stato', { s: statoTV() }), null);
+      const bd = document.getElementById('tv-codice-badge');
+      if (bd) bd.textContent = 'Telecomando · codice ' + codice;
+      return;
+    }
+    /* pagina PALCO normale aperta sulla TV: diventa la TV */
+    location.href = location.pathname + '?tv=1';
+  }
+  function ascoltaInviti() {
+    connetti();
+    if (bus && !invitoBusOk && modo !== 'tv') {
+      invitoBusOk = true;
+      const prev = bus.onmessage;
+      bus.onmessage = ev => {
+        const d = ev.data;
+        if (d && d.tipo === 'invito-tv') { riceviInvito(d.codice, d.ts); return; }
+        if (prev) prev.call(bus, ev);
+      };
+    }
+    if (canInvito) return;
+    const C = CFG;
+    if (!C || !window.supabase || !window.supabase.createClient) {
+      if (++tentInvito < 15) setTimeout(ascoltaInviti, 1500);
+      return;
+    }
+    try {
+      const sb = window.supabase.createClient(C.url, C.key);
+      canInvito = sb.channel('palco-tv-invito', { config: { broadcast: { self: false } } });
+      canInvito.on('broadcast', { event: 'invito' }, e => { const p = e && e.payload; if (p) riceviInvito(p.codice, p.ts); });
+      canInvito.subscribe();
+    } catch (e) { canInvito = null; if (++tentInvito < 15) setTimeout(ascoltaInviti, 1500); }
+  }
+
   function statoTV() {
     const P = window.PALCO;
     if (!P || !P.playerState) return null;
@@ -79,6 +125,7 @@
       if (d.tipo === 'comando') esegui(d.c);
       else if (d.tipo === 'brano') { const p = d.p || d; if (p && p.dati) riceviBrano(p); }
       else if (d.tipo === 'hello') invia({ tipo: 'stato', s: statoTV() });
+      else if (d.tipo === 'invito-tv') riceviInvito(d.codice, d.ts);
     };
     /* annuncio periodico: il telecomando sa che la TV c'è */
     setInterval(() => { invia({ tipo: 'stato', s: statoTV() }); inviaCan('stato', { s: statoTV() }); }, 1500);
@@ -87,6 +134,7 @@
        compariva solo se il canale si apriva subito, e su TV lente non
        appariva proprio. */
     const badge = document.createElement('div');
+    badge.id = 'tv-codice-badge';
     badge.textContent = 'Telecomando · codice ' + codiceTV();
     badge.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:99;font:600 13px/1.2 system-ui,sans-serif;color:#cbd5e1;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.35);border-radius:10px;padding:8px 12px;letter-spacing:.4px;';
     document.body.appendChild(badge);
@@ -107,10 +155,20 @@
       ov.remove();
     });
     ov.innerHTML = '<div style="font-size:20px;letter-spacing:2px;text-transform:uppercase;color:#a5b4fc">Telecomando</div>'
-      + '<div style="font-size:15px;color:#9fb3c8;margin:12px 0 6px">Sul telefono, apri il telecomando e digita questo codice:</div>'
-      + '<div style="font-size:clamp(56px,12vw,110px);font-weight:800;letter-spacing:14px;color:#fbbf24">' + codiceTV() + '</div>'
-      + '<div style="font-size:15px;color:#9fb3c8;margin-top:14px">scompare tra <span id="tv-ov-sec">25</span> secondi · resta in basso a destra</div>';
+      + '<div style="background:#fff;padding:12px;border-radius:16px;margin:16px 0 10px"><canvas id="tv-qr" width="220" height="220" style="display:block"></canvas></div>'
+      + '<div style="font-size:17px;color:#e2e8f0">Inquadra col telefono: telecomando collegato da solo</div>'
+      + '<div style="font-size:14px;color:#9fb3c8;margin:8px 0 2px">oppure digita questo codice sul telefono:</div>'
+      + '<div style="font-size:clamp(48px,10vw,84px);font-weight:800;letter-spacing:14px;color:#fbbf24">' + codiceTV() + '</div>'
+      + '<div style="font-size:15px;color:#9fb3c8;margin-top:10px">scompare tra <span id="tv-ov-sec">25</span> secondi · resta in basso a destra</div>';
     document.body.appendChild(ov);
+    try {
+      const qc = document.getElementById('tv-qr');
+      if (qc && window.QRCode) {
+        const urlQr = location.origin + location.pathname + '?codice=' + codiceTV();
+        const codeQr = window.QRCode.encode(urlQr);
+        if (codeQr) window.QRCode.draw(qc.getContext('2d'), codeQr, 0, 0, qc.width, '#050811', '#FFFFFF');
+      }
+    } catch (e) { /* niente QR: resta il codice a cifre */ }
     let sec = 25;
     const tick = () => {
       const s = document.getElementById('tv-ov-sec');
@@ -128,6 +186,7 @@
     apriQuandoPronto();
     /* il listener 'brano' è registrato dentro apriCanale (v78): qui solo garantisco l'apertura */
     apriCanale(null, null, null);
+    ascoltaInviti();   /* invito "Invia alla TV" dal telefono: adotta il suo codice */
     /* la TV entra davvero a tutto schermo quando possible */
     const fs = () => {
       if (document.fullscreenElement) return;
@@ -291,6 +350,13 @@
         const t = $('tr-titolo');
         if (t) t.textContent = 'In cerca della TV (codice ' + v + ')…';
       });
+    }
+    /* QR della TV o link con ?codice=: collegamento automatico, niente da digitare */
+    const codParam = q.get('codice');
+    if (codParam && /^\d{4}$/.test(codParam)) {
+      const inpCod = $('tr-codice');
+      if (inpCod) inpCod.value = codParam;
+      setTimeout(() => { const b = $('tr-connetti'); if (b) b.click(); }, 600);
     }
     /* ===== CONSOLE DI REGIA (v73): tutto comandabile mentre la TV canta ===== */
     const regia = document.createElement('div');
@@ -466,7 +532,8 @@
   function avvia() {
     try {
       if (modo === 'tv') modalitaTV();
-      else modalitaCtrl();
+      else if (modo === 'ctrl') modalitaCtrl();
+      else ascoltaInviti();   /* pagina normale: in ascolto dell'invito "Invia alla TV" */
     } catch (e) { console.error(e); }
   }
   if (document.body) avvia();
