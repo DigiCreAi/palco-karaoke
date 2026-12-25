@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.14';
+  const VERSIONE = 'v95.15';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker

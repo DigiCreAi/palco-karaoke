@@ -1,4 +1,30 @@
+<!DOCTYPE html>
+<html lang="it"><!-- v39 refresh cache -->
+<head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EEF3FA">
+<meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
+<title>PALCO — Karaoke Studio · DigiCreAi</title>
+<script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
+(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
+try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<script>/* avviso solo in sviluppo: non blocca nulla */
+document.addEventListener("DOMContentLoaded",function(){
+  if(location.protocol.startsWith("http")) return;
+  var d=document.createElement("div");
+  d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#C42828;color:#fff;font:600 13px/1.4 system-ui;padding:8px 12px;text-align:center";
+  d.textContent="Avvia un server web (python3 -m http.server) per provare l'app: il browser blocca i file MIDI da file://";
+  document.body.appendChild(d);
+});
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/djfx.css?v=91">
+</head>
+<body>
 
 
 <!-- ============ BARRA DI NAVIGAZIONE IN BASSO (mobile) ============ -->
@@ -387,32 +413,6 @@
       </div>
       <p class="hint">Chi crea la stanza manda il codice: chi lo riceve entra senza registrarsi.</p>
     </div>
-<!DOCTYPE html>
-<html lang="it"><!-- v39 refresh cache -->
-<head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#EEF3FA">
-<meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
-<title>PALCO — Karaoke Studio · DigiCreAi</title>
-<script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
-(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
-try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
-</script>
-<link rel="manifest" href="manifest.webmanifest">
-<script>/* avviso solo in sviluppo: non blocca nulla */
-document.addEventListener("DOMContentLoaded",function(){
-  if(location.protocol.startsWith("http")) return;
-  var d=document.createElement("div");
-  d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#C42828;color:#fff;font:600 13px/1.4 system-ui;padding:8px 12px;text-align:center";
-  d.textContent="Avvia un server web (python3 -m http.server) per provare l'app: il browser blocca i file MIDI da file://";
-  document.body.appendChild(d);
-});
-</script>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/djfx.css?v=91">
-</head>
-<body>
 <div class="stage-bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
     <div class="panel-card">
       <div class="pw-title">Stanze pubbliche</div>
