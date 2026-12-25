@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-gh-85';
+const CACHE = 'palco-gh-86';
 
 const PICCOLI = [
   'index.html',
@@ -49,6 +49,9 @@ const PICCOLI = [
   'data/dizionario.txt',
   'manifest.webmanifest',
   'icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
   /* caratteri del palco (OFL) — scelta dell'utente */
   'fonts/stage/baloo2-latin.woff2',
   'fonts/stage/baloo2-latin-ext.woff2',
