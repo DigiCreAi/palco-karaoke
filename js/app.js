@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.21';
+  const VERSIONE = 'v95.22';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -1312,7 +1312,7 @@
      viola fisso: lo sfondo scelto da regia (data-sfondo) dietro non si
      vedeva mai, soprattutto in TV. Ora lo sfondo scelto viene disegnato
      qui, scuro e leggibile, su palco principale e registrazione. */
-  function paintSfondoPalco(g, w, h, sf) {
+  function paintSfondoPalcoDisegna(g, w, h, sf) {
     const R = Math.max(w, h);
     let seed = 987654321;
     const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -1326,8 +1326,8 @@
     if (sf === 'neon') {
       base.addColorStop(0, '#0d0721'); base.addColorStop(1, '#05030d');
       g.fillStyle = base; g.fillRect(0, 0, w, h);
-      glow(w * 0.10, -h * 0.06, R * 0.62, '255,45,149', 0.55);
-      glow(w * 0.96, h * 0.04, R * 0.58, '0,229,255', 0.45);
+      glow(w * 0.10, -h * 0.06, R * 0.62, '255,45,149', 0.42);
+      glow(w * 0.96, h * 0.04, R * 0.58, '0,229,255', 0.34);
       glow(w * 0.5, h * 1.12, R * 0.7, '139,0,255', 0.5);
       const ly = h * 0.88;
       const lg = g.createLinearGradient(0, 0, w, 0);
@@ -1356,14 +1356,14 @@
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       const beam = (x0, x1, xm0, xm1, col) => {
         const bg2 = g.createLinearGradient(0, 0, 0, h);
-        bg2.addColorStop(0, 'rgba(' + col + ',.34)'); bg2.addColorStop(1, 'rgba(' + col + ',0)');
+        bg2.addColorStop(0, 'rgba(' + col + ',.20)'); bg2.addColorStop(1, 'rgba(' + col + ',0)');
         g.fillStyle = bg2; g.beginPath();
         g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(xm1, h); g.lineTo(xm0, h);
         g.closePath(); g.fill();
       };
       beam(w * 0.06, w * 0.20, w * 0.10, w * 0.52, '255,255,255');
       beam(w * 0.80, w * 0.94, w * 0.48, w * 0.90, '160,220,255');
-      glow(w * 0.5, -h * 0.1, R * 0.55, '120,180,255', 0.28);
+      glow(w * 0.5, -h * 0.1, R * 0.55, '120,180,255', 0.18);
     } else if (sf === 'disco') {
       base.addColorStop(0, '#0a0620'); base.addColorStop(1, '#04030c');
       g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -1394,6 +1394,22 @@
     }
   }
 
+  /* v95.22 — lo sfondo viene PRERENDERIZZATO una sola volta su un canvas
+     nascosto (per ogni sfondo/dimensione) e poi copiato con drawImage:
+     prima veniva ricalcolato a ogni disegno (decine di gradienti) e su
+     TV/Chromecast rubava il thread allo scheduler → musica e voce a
+     singhiozzo. Ora costa quasi zero a ogni frame. */
+  let _sfCache = null;
+  function paintSfondoPalco(g, w, h, sf) {
+    const key = sf + '|' + w + 'x' + h;
+    if (_sfCache && _sfCache.key === key && _sfCache.cvs) { g.drawImage(_sfCache.cvs, 0, 0); return; }
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    paintSfondoPalcoDisegna(off.getContext('2d'), w, h, sf);
+    _sfCache = { key: key, cvs: off };
+    g.drawImage(off, 0, 0);
+  }
+
   function drawStage(c, mode, fx, withText, clear, withVideo) {
     const g = c.getContext('2d');
     const w = c.width, h = c.height;
@@ -1417,15 +1433,19 @@
     const data = playing ? vizData() : null;
     if ('filter' in g) { try { g.filter = FX_FILTER[fx] || 'none'; } catch (e) {} }
 
-    // luci di palco: seguono i bassi
+    // luci di palco: seguono i bassi (v95.22: con uno sfondo scelto sono
+    // attenuate — prima le luci predefinite passavano davanti e coprivano
+    // lo sfondo, che sembrava ridisegnarsi «classico»)
+    const sfNow = document.documentElement.getAttribute('data-sfondo') || 'classico';
     if (data) {
+      const dim = sfNow === 'classico' ? 1 : 0.35;
       let bass = 0; for (let i = 0; i < 12; i++) bass += data[i] || 0; bass /= 12 * 255;
       const cols = ['255,61,138', '34,211,238', '180,91,224', '255,209,102'];
       for (let i = 0; i < 4; i++) {
         const x = w * (0.18 + 0.22 * i), y = h * (0.25 + 0.12 * ((i % 2)));
         const r = (0.12 + 0.30 * bass) * h * (1 + i * 0.25);
         const rg = g.createRadialGradient(x, y, 0, x, y, r);
-        rg.addColorStop(0, `rgba(${cols[i]},${0.22 + 0.28 * bass})`);
+        rg.addColorStop(0, `rgba(${cols[i]},${(0.22 + 0.28 * bass) * dim})`);
         rg.addColorStop(1, `rgba(${cols[i]},0)`);
         g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       }
@@ -1435,7 +1455,8 @@
       const bars = 56, step = Math.max(1, Math.floor(data.length * 0.72 / bars));
       const bw = w / bars;
       const grad = g.createLinearGradient(0, h, 0, 0);
-      grad.addColorStop(0, '#ff3d8a'); grad.addColorStop(0.6, '#b45be0'); grad.addColorStop(1, '#22d3ee');
+      const pal = { neon: ['#ff2d95', '#8b00ff', '#00e5ff'], sipario: ['#ff5a3c', '#c22e3c', '#ffb35c'], fari: ['#38bdf8', '#bae6fd', '#ffffff'], notte: ['#245bff', '#66c8ff', '#ffffff'], disco: ['#ffd166', '#ff2d95', '#00e5ff'] }[sfNow] || ['#ff3d8a', '#b45be0', '#22d3ee'];
+      grad.addColorStop(0, pal[0]); grad.addColorStop(0.6, pal[1]); grad.addColorStop(1, pal[2]);
       g.fillStyle = grad;
       for (let i = 0; i < bars; i++) {
         let v = 0;

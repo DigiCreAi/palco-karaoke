@@ -2104,6 +2104,12 @@ html[data-sfondo="disco"] .stage-bg {
     var(--bg);
 }
 html[data-sfondo="disco"] .blob { opacity: .14; }
+/* v95.22 — il canvas del palco è sempre scuro (anche col tema chiaro):
+   parole chiare con ombra scura, leggibili sopra ogni sfondo;
+   prima, col tema chiaro, le parole non cantate erano scure su scuro. */
+#screen-player { --stage-ch: #F1F5F9; --stage-prev: rgba(241,245,249,.62); --stage-next: rgba(241,245,249,.70); --stage-sung: #38BDF8; --word-unsung: #FFFFFF; --duetto-a: #56B4E9; --duetto-b: #EF4444; }
+#screen-player .lyr-slot.current { text-shadow: 0 2px 18px rgba(0,0,0,.9), 0 0 5px rgba(0,0,0,.8); }
+#screen-player .lyr-slot.prev, #screen-player .lyr-slot.next { text-shadow: 0 1px 10px rgba(0,0,0,.85); }
 
 /* ============ Convertitore video karaoke (v95.6) ============ */
 #conv-card { display: none; }
