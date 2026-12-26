@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.17';
+  const VERSIONE = 'v95.18';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -920,7 +920,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= (window.PALCO_AUDIO_LEGGERO ? 220 : 100)) {
+    if (now - (S._lastViz || 0) >= (window.PALCO_AUDIO_LEGGERO ? 600 : 100)) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -1244,10 +1244,10 @@
     const cerca = controllaLarghezza => {
       let lo = MIN, hi = MAX, best = MIN;
       /* V41 — 4 iterazioni (prima 11); in modalita' leggera 3 (v95.16: meno layout sul palco TV) */
-      const iterFit = window.PALCO_AUDIO_LEGGERO ? 3 : 4;
+      const iterFit = window.PALCO_AUDIO_LEGGERO ? 2 : 4;
       for (let k = 0; k < iterFit; k++) {
         const mid = (lo + hi) / 2;
-        if (fitAt(mid, controllaLarghezza).ok) { best = mid; lo = mid; } else hi = mid;
+        if (fitAt(mid, controllaLarghezza && (!window.PALCO_AUDIO_LEGGERO || k === iterFit - 1)).ok) { best = mid; lo = mid; } else hi = mid;   /* v95.18: in TV il controllo larghezza (misure) solo all'ultima iterazione */
       }
       return best;
     };
@@ -1441,7 +1441,7 @@
     const fx = S.live.fx || 'none';
     drawStage(c, mode, fx, false, clear);
     const rc = $('rec-canvas');
-    if (rc && rc.width) drawStage(rc, mode, fx, true, clear, true);
+    if (rc && rc.width && S.live.rec) drawStage(rc, mode, fx, true, clear, true);   /* v95.18: niente canvas di registrazione se non sta registrando */
   }
 
   /* ---------------- punteggio ---------------- */

@@ -432,10 +432,10 @@ const SF2 = (() => {
     _pedalRelease(ch, t) {
       const a = this._pedalByCh && this._pedalByCh[ch];
       if (!a || !a.length) return null;
-      for (let i = 0; i < a.length; i++) {
-        if (a[i].t >= t) return (a[i].val < 64) ? a[i].t : null;
-      }
-      return null;
+      let lo = 0, hi = a.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid].t < t) lo = mid + 1; else hi = mid; }
+      if (lo >= a.length) return null;
+      return (a[lo].val < 64) ? a[lo].t : null;
     }
 
     /* uscita «telefono»: inserisce/disinserisce il taglio dei sub-bassi.
@@ -529,29 +529,43 @@ const SF2 = (() => {
       this._vibDepth = 0;
     }
 
-    /* valore di un controllo del canale all'istante t (ultimo inviato) */
+    /* indice del primo evento con tempo > t (lista ordinata per .t) */
+    _bisectRight(a, t) {
+      let lo = 0, hi = a.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (a[mid].t <= t) lo = mid + 1; else hi = mid;
+      }
+      return lo;
+    }
+
+    /* valore di un controllo del canale all'istante t (ultimo inviato).
+       v95.18 — corsie separate per CC + ricerca binaria: prima era una
+       scansione da zero a OGNI nota (costo quadratico: a ~30 s di brano
+       la TV non stava piu' dietro e la musica diventava muta) */
     _ccAt(ch, t, cc) {
+      const lanes = this._ccLanes;
+      if (lanes) {
+        const a = lanes[ch] && lanes[ch][cc];
+        if (!a || !a.length) return null;
+        const i = this._bisectRight(a, t) - 1;
+        return i >= 0 ? a[i].val : null;
+      }
       const a = this._ccByCh[ch];
       if (!a || !a.length) return null;
-      let val = null;
-      for (let i = 0; i < a.length; i++) {
-        if (a[i].t > t) break;
-        if (a[i].cc === cc) val = a[i].val;
+      for (let k = this._bisectRight(a, t) - 1; k >= 0; k--) {
+        if (a[k].cc === cc) return a[k].val;
       }
-      return val;
+      return null;
     }
 
     /* pitch bend del canale all'istante t, in semitoni */
     _bendAt(ch, t) {
       const a = this._bendByCh[ch];
       if (!a || !a.length) return 0;
-      let val = null;
-      for (let i = 0; i < a.length; i++) {
-        if (a[i].t > t) break;
-        val = a[i].val;
-      }
-      if (val == null) return 0;
-      return (val / 8192) * (this._bendRange[ch] || 2);
+      const i = this._bisectRight(a, t) - 1;
+      if (i < 0) return 0;
+      return (a[i].val / 8192) * (this._bendRange[ch] || 2);
     }
 
     setMix(nome, melodiaCh) {
@@ -793,6 +807,14 @@ const SF2 = (() => {
         if (e.ch >= 0 && e.ch < 16) this._ccByCh[e.ch].push(e);
       }
       for (const a of this._ccByCh) a.sort((x, y) => x.t - y.t);
+      /* corsie per singolo CC: _ccAt le cerca per binaria (v95.18) */
+      this._ccLanes = Array.from({ length: 16 }, () => ({}));
+      for (const e of this.cc) {
+        if (e.ch < 0 || e.ch > 15) continue;
+        const L = this._ccLanes[e.ch];
+        (L[e.cc] || (L[e.cc] = [])).push({ t: e.t, val: e.val });
+      }
+      for (const L of this._ccLanes) for (const kk in L) L[kk].sort((x, y) => x.t - y.t);
       /* pedale sustain: solo gli eventi CC64, in ordine di tempo */
       this._pedalByCh = Array.from({ length: 16 }, () => []);
       for (const e of this.cc) {
@@ -1059,10 +1081,15 @@ const SF2 = (() => {
         const bl = this._bendByCh[ch] || [];
         if (bl.length) {
           const span0 = n.t, span1 = n.t + n.dur;
-          for (let bi = 0; bi < bl.length; bi++) {
+          /* v95.18 — si parte dal primo evento utile (binaria) invece che
+             da zero a ogni nota; in modalita' leggera gli eventi fitti
+             del bend vengono campionati (max ~24 per nota) */
+          const bi0 = this._bisectRight(bl, span0);
+          const bi1 = this._bisectRight(bl, span1);
+          const quantiB = bi1 - bi0;
+          const passoB = (window.PALCO_AUDIO_LEGGERO && quantiB > 24) ? Math.ceil(quantiB / 24) : 1;
+          for (let bi = bi0; bi < bi1; bi += passoB) {
             const b = bl[bi];
-            if (b.t <= span0) continue;
-            if (b.t > span1) break;
             const semiB = (n.midi + this.keySemi + (b.val / 8192) * (this._bendRange[ch] || 2) - root) * (scaleT / 100) + tune / 100;
             const rB = Math.pow(2, semiB / 12);
             if (isFinite(rB) && rB > 0) {
@@ -1559,6 +1586,10 @@ const SF2 = (() => {
          lento…) la musica NON si interrompe: il tick successivo arriva tardi
          ma l'audio era già programmato. */
       const finestra = now + 3.0;
+      /* modalita' leggera (v95.18): tetto al grafo audio — se le voci
+         accumulate sono troppe (TV debole), questo giro non schedula
+         altro e riprova al prossimo tick: rallenta invece di morire */
+      if (window.PALCO_AUDIO_LEGGERO && this._voices.length > 240) return;
       while (this._schedIdx < this.notes.length) {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;
