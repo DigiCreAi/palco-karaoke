@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.25';
+  const VERSIONE = 'v95.26';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -333,10 +333,64 @@
     return eMobile() ? 'telefono' : 'normale';
   }
 
+  /* v95.26 — il limitatore si aggiorna anche a contesto gia' creato
+     (es. quando "debole" arriva dalla regia a serata iniziata) */
+  function aggiornaLimiter() {
+    if (!S.limiter || !S.ctx) return;
+    const leg = !!window.PALCO_AUDIO_LEGGERO;
+    const tel = eMobile();
+    const t = S.ctx.currentTime;
+    const imp = (pp, v) => { try { pp.setTargetAtTime(v, t, 0.05); } catch (e) { pp.value = v; } };
+    imp(S.limiter.threshold, leg ? -6 : (tel ? -3 : -0.5));
+    imp(S.limiter.knee, leg ? 12 : (tel ? 8 : 1));
+    imp(S.limiter.ratio, leg ? 4 : (tel ? 6 : 20));
+    imp(S.limiter.attack, leg ? 0.012 : 0.003);
+    imp(S.limiter.release, leg ? 0.30 : 0.12);
+  }
+
+  /* v95.26 — diagnostica audio a schermo (leggibile in una foto):
+     contesto, sampleRate, latenze, core/RAM, modalità attive, limitatore,
+     voci in volo e misura dei blocchi del thread (frame) in 2,5 s. */
+  function diagnosticaAudio() {
+    try { ensureCtx(); } catch (e) { /* noop */ }
+    const ctx = S.ctx;
+    const righe = [];
+    righe.push('Versione: ' + VERSIONE + '   stato: ' + (ctx ? ctx.state : '-'));
+    righe.push('sampleRate: ' + (ctx ? ctx.sampleRate : '-') + ' Hz');
+    righe.push('baseLatency: ' + (ctx && ctx.baseLatency != null ? (ctx.baseLatency * 1000).toFixed(1) + 'ms' : '-') + '  outputLatency: ' + (ctx && ctx.outputLatency != null ? (ctx.outputLatency * 1000).toFixed(1) + 'ms' : '-'));
+    righe.push('core: ' + (navigator.hardwareConcurrency || '-') + '  RAM: ' + (navigator.deviceMemory ? navigator.deviceMemory + 'GB' : 'n.d.'));
+    righe.push('leggera: ' + !!window.PALCO_AUDIO_LEGGERO + '   debole: ' + !!window.PALCO_DEBOLE);
+    righe.push('limitatore: ' + (S.limiter ? ('soglia ' + S.limiter.threshold.value.toFixed(1) + 'dB ratio ' + S.limiter.ratio.value.toFixed(0) + ' attack ' + (S.limiter.attack.value * 1000).toFixed(0) + 'ms') : 'assente'));
+    righe.push('volume: ' + S.volume + '   voci in volo: ' + (S.player && S.player._voices ? S.player._voices.length : '-'));
+    righe.push('UA: ' + (navigator.userAgent || '').slice(0, 110));
+    const ov = document.createElement('div');
+    ov.id = 'diag-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(5,8,20,.97);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px';
+    ov.innerHTML = '<div style="max-width:900px;width:100%"><div style="font:700 15px system-ui;letter-spacing:3px;color:#7dd3fc">PALCO · DIAGNOSTICA AUDIO</div><pre id="diag-testo" style="white-space:pre-wrap;font:600 20px/1.55 system-ui;margin:14px 0">misuro i frame per 2,5 secondi… tra poco senti due bip: tremano anche quelli?</pre><div style="color:#94a3b8;font:600 15px system-ui">tocca per chiudere</div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', () => { try { ov.remove(); } catch (e) { /* noop */ } });
+    setTimeout(() => { try { ov.remove(); } catch (e) { /* noop */ } }, 25000);
+    try { beep(880); setTimeout(() => { try { beep(880); } catch (e) { /* noop */ } }, 400); } catch (e) { /* noop */ }
+    let frames = 0, maxGap = 0, last = performance.now();
+    const t0 = last;
+    const passo = now => {
+      const gap = now - last; last = now;
+      if (gap > maxGap) maxGap = gap;
+      frames++;
+      if (now - t0 < 2500) { requestAnimationFrame(passo); return; }
+      const fps = Math.round(frames / ((now - t0) / 1000));
+      righe.push('frame in 2,5s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms');
+      righe.push(maxGap > 100 ? 'ATTENZIONE: blocchi >100ms = il processore si ferma e l’audio tremola.' : 'blocchi contenuti: il thread non si ferma.');
+      const el = document.getElementById('diag-testo');
+      if (el) el.textContent = righe.join('\n');
+    };
+    requestAnimationFrame(passo);
+  }
+
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC({ latencyHint: window.PALCO_AUDIO_LEGGERO ? 0.9 : 0.3 });   // v82 — TV deboli: buffer più ampio = zero scatti
+      S.ctx = new AC(window.PALCO_AUDIO_LEGGERO ? { latencyHint: 0.9, sampleRate: 48000 } : { latencyHint: 0.3 });   // v82 TV deboli: buffer ampio; v95.26: 48kHz nativo dei sink TV
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -922,7 +976,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= (window.PALCO_DEBOLE ? 1400 : (window.PALCO_AUDIO_LEGGERO ? 800 : 100))) {
+    if (now - (S._lastViz || 0) >= (window.PALCO_DEBOLE ? 2000 : (window.PALCO_AUDIO_LEGGERO ? 800 : 100))) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -1196,6 +1250,7 @@
      all'altro più di tanto (si tiene il valore precedente come base). */
   const FIT = { base: 0, last: 0, raf: 0 };
   function fitCurrentFont() {
+    if (window.PALCO_DEBOLE) return;   /* v95.26: niente misure di layout sui device deboli (bloccavano il thread) */
     const stage = $('lyrics-stage');
     const box = stage && stage.querySelector('.lyrics');
     const cur = $('lyr-current');
@@ -3624,6 +3679,7 @@
         window.PALCO_DEBOLE = on;
         if (on) window.PALCO_AUDIO_LEGGERO = true;
         try { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('debole:' + (on ? '1' : '0')); } catch (e) { /* noop */ }
+        try { aggiornaLimiter(); } catch (e) { /* noop */ }
         toast(on ? 'Modalità device debole attiva (vale anche per la TV)' : 'Modalità device debole spenta', 2600);
         try { updateViz(true); } catch (e) { /* noop */ }
       });
@@ -3633,6 +3689,12 @@
       const sf0 = localStorage.getItem('palco-set-ctl-sfondo');
       if (sf0) impostaSfondo(sf0);
     } catch (e) { /* noop */ }
+    /* v95.26 — diagnostica audio: la TV mostra i numeri (foto) e fa sentire un bip */
+    const btnDiag = $('btn-diag');
+    if (btnDiag) btnDiag.onclick = () => {
+      try { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) { TELECOM.inviaCmd('diag'); toast('Diagnostica avviata sulla TV', 2200); return; } } catch (e) { /* noop */ }
+      diagnosticaAudio();
+    };
     const bt = $('btn-temi');
     const bf = $('mn-font');
     if (bf) bf.onclick = apriFont;   /* il menù lo chiude nav.js, come per «Temi» */
@@ -3989,7 +4051,7 @@
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
-    toggleTheme, beep, ensureCtx, audioProfilo, eMobile, impostaSfondo, setLiveMode, setLiveFx,
+    toggleTheme, beep, ensureCtx, audioProfilo, eMobile, impostaSfondo, setLiveMode, setLiveFx, aggiornaLimiter, diagnosticaAudio,
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,

@@ -128,7 +128,8 @@
       else if (d.tipo === 'invito-tv') riceviInvito(d.codice, d.ts);
     };
     /* annuncio periodico: il telecomando sa che la TV c'è */
-    setInterval(() => { invia({ tipo: 'stato', s: statoTV() }); inviaCan('stato', { s: statoTV() }); }, 1500);
+    let _statoN = 0;
+    setInterval(() => { _statoN++; if (window.PALCO_DEBOLE && (_statoN % 4)) return; /* v95.26: device debole, stato ogni ~6s */ invia({ tipo: 'stato', s: statoTV() }); inviaCan('stato', { s: statoTV() }); }, 1500);
     /* telecomando via internet: il codice si mostra SEMPRE (v71),
        anche se la libreria Supabase non è ancora arrivata: prima il badge
        compariva solo se il canale si apriva subito, e su TV lente non
@@ -215,6 +216,11 @@
       window.PALCO_DEBOLE = _on;
       if (_on) window.PALCO_AUDIO_LEGGERO = true;
       try { localStorage.setItem('palco-debole', _on ? '1' : '0'); } catch (e) { /* noop */ }
+      if (P.aggiornaLimiter) { try { P.aggiornaLimiter(); } catch (e) { /* noop */ } }
+      return;
+    }
+    if (c === 'diag') {
+      if (P.diagnosticaAudio) { try { P.diagnosticaAudio(); } catch (e) { /* noop */ } }
       return;
     }
     try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
