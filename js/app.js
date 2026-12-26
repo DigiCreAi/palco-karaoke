@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.31';
+  const VERSIONE = 'v95.32';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -376,11 +376,21 @@
     let frames = 0, maxGap = 0, last = performance.now(), blocchi = 0;
     const t0 = last;
     const ct0 = ctx ? ctx.currentTime : 0;
-    let maxVoci = 0, minRed = 0;
+    let maxVoci = 0, maxVociOra = 0, minRed = 0;
     const campiona = () => {
       try {
         const sn = (S.player && S.player._voices) ? S.player : (S.synth || S.player);
         if (sn && sn._voices && sn._voices.length > maxVoci) maxVoci = sn._voices.length;
+        if (sn && sn._voices && ctx) {
+          const oraCt = ctx.currentTime;
+          let cOra = 0;
+          for (const wv of sn._voices) {
+            const stv = (wv.startsAt != null) ? wv.startsAt : (wv.born || 0);
+            const env = (wv.endsAt != null) ? wv.endsAt : Infinity;
+            if (stv <= oraCt && env >= oraCt) cOra++;
+          }
+          if (cOra > maxVociOra) maxVociOra = cOra;
+        }
         if (S.limiter && S.limiter.reduction != null && S.limiter.reduction < minRed) minRed = S.limiter.reduction;
       } catch (e) { /* noop */ }
     };
@@ -395,7 +405,7 @@
       const fps = Math.round(frames / ((now - t0) / 1000));
       const deriva = ctx ? Math.round((now - t0) - (ctx.currentTime - ct0) * 1000) : 0;
       righe.push('frame in 3s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms  blocchi>100ms: ' + blocchi);
-      righe.push('sotto carico: voci max ' + maxVoci + ' · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
+      righe.push('sotto carico: voci max ' + maxVoci + ' (che suonano ORA max ' + maxVociOra + ') · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
       if (!maxVoci) righe.push('Nessuna voce misurata: avvia una canzone e premi di nuovo Diagnostica mentre suona.');
       else if (deriva > 120 || maxGap > 120) righe.push('ATTENZIONE: con la musica il processore/audio si ferma (tremolio da carico).');
       else if (minRed < -3) righe.push('Il limitatore sta pompando parecchio: possibile tremolio di volume.');
@@ -409,7 +419,7 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC(window.PALCO_AUDIO_LEGGERO ? { latencyHint: 0.9, sampleRate: 48000 } : { latencyHint: 0.3 });   // v82 TV deboli: buffer ampio; v95.26: 48kHz nativo dei sink TV
+      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 0.9 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 0.9, sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.32: in debole frequenza NATIVA del sink (forzare 48000 su sink diversi = ricampionamento software e orologio audio indietro del 4-6%)
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -451,9 +461,12 @@
       masterFinal.connect(S.vizAnalyser);
       S.vizAnalyser.connect(S.ctx.destination);
       // uscita per la registrazione video (audio del karaoke)
+      S.masterFinal = masterFinal;
       try {
         S.recDest = S.ctx.createMediaStreamDestination();
-        masterFinal.connect(S.recDest);
+        /* v95.32: in debole NON resta connesso a vuoto (tira il thread
+           audio in continuo su WebView tv); si collega alla registrazione */
+        if (!window.PALCO_DEBOLE) { masterFinal.connect(S.recDest); S._recConnessa = true; }
       } catch (e) { S.recDest = null; }
       S.player = new Player(S.ctx);
       S.player.out.connect(S.master);
@@ -3278,6 +3291,7 @@
       let vs;
       try { vs = rc.captureStream(30); } catch (e) { toast('Cattura del palco non supportata: ' + e.message, 3600); return; }
       tracks.push(...vs.getVideoTracks());
+      try { if (S.recDest && S.masterFinal && !S._recConnessa) { S.masterFinal.connect(S.recDest); S._recConnessa = true; } } catch (e) {}
       if (S.recDest && S.recDest.stream) tracks.push(...S.recDest.stream.getAudioTracks());
       if (S.mic && S.mic.on && S.mic.det && S.mic.det.stream) tracks.push(...S.mic.det.stream.getAudioTracks());
     }

@@ -1490,6 +1490,45 @@ const SF2 = (() => {
       const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0, born: (this.ctx && this.ctx.currentTime) || 0 };
       v.startsAt = (when != null) ? when : v.born;
       v.endsAt = (stopAt != null) ? stopAt : Infinity;   /* v95.20: serve alla pulizia anti-perdita in _tickVero */
+      /* v95.32 device debole — tetto di polifonia VERO: il conteggio sotto
+         guardava solo le voci in partenza immediata, ma le note vengono
+         programmate fino a 1,2 s prima: quelle future non venivano mai
+         contate e a regime suonavano 60-80 voci insieme (thread audio
+         saturo, orologio indietro, tremolio). Qui si contano le voci
+         attive nell'istante in cui questa nota parte e si spegne la più
+         vecchia finche' non si rientra nel tetto. */
+      if (window.PALCO_DEBOLE) {
+        const tN = v.startsAt;
+        const attivaA = (w, tq) => {
+          const stw = (w.startsAt != null) ? w.startsAt : (w.born || 0);
+          const enw = (w.endsAt != null) ? w.endsAt : Infinity;
+          return stw <= tq && enw >= tq;
+        };
+        let guard = 0;
+        while (guard++ < 10) {
+          let cAtt = 0, idx = -1, oldest = Infinity;
+          for (let i = 0; i < this._voices.length; i++) {
+            const w = this._voices[i];
+            if (!attivaA(w, tN)) continue;
+            cAtt++;
+            const stw = (w.startsAt != null) ? w.startsAt : (w.born || 0);
+            if (stw < oldest) { oldest = stw; idx = i; }
+          }
+          if (cAtt < 40 || idx < 0) break;
+          const vecchia = this._voices.splice(idx, 1)[0];
+          try {
+            vecchia.src.onended = null;
+            if (vecchia.gain && vecchia.gain.gain) {
+              const tA = (this.ctx && this.ctx.currentTime) || 0;
+              vecchia.gain.gain.cancelScheduledValues(tA);
+              vecchia.gain.gain.setValueAtTime(vecchia.gain.gain.value || 0.001, tA);
+              vecchia.gain.gain.exponentialRampToValueAtTime(0.001, tA + 0.08);
+            }
+            vecchia.src.stop(((this.ctx && this.ctx.currentTime) || 0) + 0.09);
+          } catch (e) { /* noop */ }
+          setTimeout(() => { for (const nd of vecchia.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } } }, 150);
+        }
+      }
       /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
          = scatti continui. In modalità leggera si spegne la voce più vecchia.
          v95.7 — il cap conta solo le voci che suonano ORA (o partono entro

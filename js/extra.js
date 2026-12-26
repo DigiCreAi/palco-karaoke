@@ -444,6 +444,7 @@
     if (!S || !S.ctx) { TX('Audio non pronto.'); return; }
     if (!window.MediaRecorder) { TX('Registrazione audio non supportata.', 3200); return; }
     const tracks = [];
+    try { if (S.recDest && S.masterFinal && !S._recConnessa) { S.masterFinal.connect(S.recDest); S._recConnessa = true; } } catch (e) {}
     if (S.recDest && S.recDest.stream) tracks.push(...S.recDest.stream.getAudioTracks());
     if (S.mic && S.mic.on && S.mic.det && S.mic.det.stream) tracks.push(...S.mic.det.stream.getAudioTracks());
     if (!tracks.length) { TX('Nessuna sorgente audio: attiva il microfono o avvia un brano.', 3200); return; }
