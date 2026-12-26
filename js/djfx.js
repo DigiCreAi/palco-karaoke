@@ -42,10 +42,14 @@ function creaLumo(canvas) {
   };
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    /* v95.19 — niente reset del canvas a ogni disegno (su TV a schermo
+       intero era un carico continuo che rubava il thread alla musica):
+       il backing store si tocca solo se la misura cambia davvero */
+    DPR = window.PALCO_AUDIO_LEGGERO ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (!W || !H) return;
-    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    const cw = Math.max(1, Math.round(W * DPR)), ch = Math.max(1, Math.round(H * DPR));
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     S = Math.min(W, H) * 0.33;               // personaggio PIÙ GRANDE
     CX = W / 2; CY = H * 0.50;
@@ -558,7 +562,7 @@ function creaLumo(canvas) {
     (function loop(now) {
       requestAnimationFrame(loop);
       if (wrap.hidden) return;   /* palco chiuso: niente disegno, CPU libera per la musica */
-      if (window.PALCO_AUDIO_LEGGERO && modalita === 'overlay' && ((frameDj++) % 3)) return;   /* TV debole: overlay a 1/3 dei frame */
+      if (window.PALCO_AUDIO_LEGGERO && ((frameDj++) % (modalita === 'splash' ? 5 : 6))) return;   /* v95.19 TV: splash ~12fps, overlay ~10fps — il disegno non ruba il thread allo scheduler audio */
       const bf = now / 1000 * 124 / 60;
       const bp = bf - Math.floor(bf);
       const kick = Math.exp(-bp * 4.2);

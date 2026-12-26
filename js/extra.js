@@ -617,7 +617,7 @@
       const cf = $('ctl-cuffie');
       if (cf && typeof st.cuffie === 'boolean') { cf.checked = st.cuffie; cf.dispatchEvent(new Event('change', { bubbles: true })); }
       if (st.fx && api.impostaFx) api.impostaFx(st.fx);
-      if (st.sf) { S.sfUrl = st.sf; try { localStorage.setItem('palco-sf', st.sf); } catch (e) { } }
+      if (st.sf && !window.PALCO_AUDIO_LEGGERO && !/[?&](tv|TV)=1/.test(location.search)) { S.sfUrl = st.sf; try { localStorage.setItem('palco-sf', st.sf); } catch (e) { } }   /* v95.19: in TV resta il banco leggero */
     } catch (e) { /* noop */ }
     if (!silenzioso) TX('Impostazioni ripristinate', 1800);
   }

@@ -760,22 +760,24 @@ const SF2 = (() => {
         if (p.ch >= 0 && p.ch < 16) byCh[p.ch].push(p);
       }
       for (const a of byCh) a.sort((x, y) => x.t - y.t);
-      const idx = new Array(16).fill(0);
-      const cur = new Array(16).fill(null);
-      for (let c = 0; c < 16; c++) if (byCh[c].length) cur[c] = byCh[c][0];
+      /* v95.19 — programma esatto per nota (ricerca binaria, come _progAt):
+         prima il puntatore partiva dal PRIMO cambio del canale, quindi le
+         note prima del primo cambio prendevano lo strumento sbagliato e
+         qualche campione restava senza decodifica */
+      const progAt = (ch, quando) => {
+        if (ch === 9) return { bank: 128, prog: 0 };
+        const a = (ch >= 0 && ch < 16) ? byCh[ch] : null;
+        if (!a || !a.length) return { bank: 0, prog: 0 };
+        let lo = 0, hi = a.length;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].t <= quando) lo = m + 1; else hi = m; }
+        return lo ? a[lo - 1] : { bank: 0, prog: 0 };
+      };
       const add = (ch, prog, key, vel) => {
         let zones;
         try { zones = this._zonesFor(ch, prog, key, vel); } catch (e) { return; }
         for (const z of zones) if (z[53] != null) set.add(z[53]);
       };
-      for (const n of notes) {
-        const a = byCh[n.ch];
-        let k = idx[n.ch];
-        while (k < a.length && a[k].t <= n.t) k++;
-        if (k !== idx[n.ch]) { idx[n.ch] = k; cur[n.ch] = a[k - 1]; }
-        const prog = (n.ch === 9) ? { bank: 128, prog: 0 } : (cur[n.ch] || { bank: 0, prog: 0 });
-        add(n.ch, prog, n.midi, n.vel || 80);
-      }
+      for (const n of notes) add(n.ch, progAt(n.ch, n.t), n.midi, n.vel || 80);
       /* mappa batteria completa (metronomo, conto alla rovescia, guida) */
       for (let k = 35; k <= 81; k++) add(9, { bank: 128, prog: 0 }, k, 100);
       add(9, { bank: 0, prog: 113 }, 81, 100);
@@ -900,6 +902,7 @@ const SF2 = (() => {
             : new Int16Array(new Uint8Array(buf.slice(byteOff, byteOff + frames * 2)).buffer);
         } catch (e) { continue; }
         const rate = (s.rate >= 1000 && s.rate <= 100000) ? s.rate : 44100;
+        if (frames > 400000) { await new Promise(r => setTimeout(r, 0)); if (gen !== this._decodeGen) return; }
         this._buffers[i] = this._resample(int16, rate);
         /* loop del SoundFont: sono offset ASSOLUTI nel file → si tolgono
            start. Si usa il loop così com'è (come il sintetizzatore di
@@ -908,7 +911,7 @@ const SF2 = (() => {
         const ls = Math.max(0, Math.round((s.sstart - s.start) * k));
         const le = Math.min(this._buffers[i].length, Math.round((s.send - s.start) * k));
         this._loop[i] = { s: ls, e: le, raw: { s: s.sstart, e: s.send } };
-        if (++conta % 8 === 0) await new Promise(r => setTimeout(r, 0));
+        if (++conta % 4 === 0 || frames > 262144) await new Promise(r => setTimeout(r, 0));   /* v95.19: su TV cede il thread piu' spesso */
       }
     }
 
@@ -1280,7 +1283,7 @@ const SF2 = (() => {
       }
 
       /* modulazione dell'intonazione (generatore 7): variazione in cent */
-      if (modEnvToPitch !== 0) {
+      if (modEnvToPitch !== 0 && !window.PALCO_AUDIO_LEGGERO) {   /* v95.19: in TV niente automazioni detune per-voce */
         const centsAt = t => modEnvToPitch * modEnv2(t);
         try {
           src.detune.setValueAtTime(centsAt(t0), t0);
@@ -1305,7 +1308,7 @@ const SF2 = (() => {
          sommano al valore automatizzato). */
       const mod1 = this._ccAt(ch, n.t, 1);
       const durNota = (n.off != null ? n.off : n.t + 1) - n.t;
-      if (mod1 != null && mod1 > 0 && !perc && ch !== 9 && this.mix !== 'soloMelodia' && durNota > 0.5) {
+      if (mod1 != null && mod1 > 0 && !perc && ch !== 9 && this.mix !== 'soloMelodia' && durNota > 0.5 && !window.PALCO_AUDIO_LEGGERO) {   /* v95.19: niente vibrato per-voce in TV */
         try {
           this._ensureLfo();
           if (this._vibLfo) {
@@ -1417,26 +1420,31 @@ const SF2 = (() => {
          che il file MIDI chiede per il suo canale: 0 = asciutto, 127 = al
          massimo. Prima il riverbero aveva un invio fisso (0,16) e il coro
          non esisteva: il suono restava secco e stretto. */
-      const rev = this._ccAt(ch, n.t, 91);
-      const cho = this._ccAt(ch, n.t, 93);
-      if ((rev != null && rev > 0) || (cho != null && cho > 0)) this._ensureFx();
-      if (rev != null && rev > 0 && this.revIn) {
-        try {
-          const gRev = ctx.createGain();
-          gRev.gain.value = Math.pow(rev / 127, 1.1) * 0.55;
-          tail.connect(gRev);
-          gRev.connect(this.revIn);
-          nodes.push(gRev);
-        } catch (e) { /* noop */ }
-      }
-      if (cho != null && cho > 0 && this.choIn) {
-        try {
-          const gCho = ctx.createGain();
-          gCho.gain.value = Math.pow(cho / 127, 1.2) * 0.85;
-          tail.connect(gCho);
-          gCho.connect(this.choIn);
-          nodes.push(gCho);
-        } catch (e) { /* noop */ }
+      /* v95.19 — in modalita' leggera (TV) NIENTE invii a riverbero/coro:
+         la rete Freeverb resta accesa e consuma il thread audio anche a
+         vuoto; sulle TV deboli toglieva voce alla musica (suono asciutto) */
+      if (!window.PALCO_AUDIO_LEGGERO) {
+        const rev = this._ccAt(ch, n.t, 91);
+        const cho = this._ccAt(ch, n.t, 93);
+        if ((rev != null && rev > 0) || (cho != null && cho > 0)) this._ensureFx();
+        if (rev != null && rev > 0 && this.revIn) {
+          try {
+            const gRev = ctx.createGain();
+            gRev.gain.value = Math.pow(rev / 127, 1.1) * 0.55;
+            tail.connect(gRev);
+            gRev.connect(this.revIn);
+            nodes.push(gRev);
+          } catch (e) { /* noop */ }
+        }
+        if (cho != null && cho > 0 && this.choIn) {
+          try {
+            const gCho = ctx.createGain();
+            gCho.gain.value = Math.pow(cho / 127, 1.2) * 0.85;
+            tail.connect(gCho);
+            gCho.connect(this.choIn);
+            nodes.push(gCho);
+          } catch (e) { /* noop */ }
+        }
       }
 
       src.start(t0);
@@ -1542,7 +1550,10 @@ const SF2 = (() => {
       /* (un OfflineAudioContext parte da solo con startRendering: resume()
          lì non risolve mai) */
       if (this.ctx.state && this.ctx.state !== 'running' && typeof this.ctx.startRendering !== 'function') {
-        try { await this.ctx.resume(); } catch (e) { /* noop */ }
+        /* v95.19 — su TV senza gesto la resume() puo' restare appesa:
+           non blocchiamo la partenza. Se arriva il gesto si sblocca da
+           sola e le note gia' schedulate (tempi congelati) partono li'. */
+        try { await Promise.race([this.ctx.resume(), new Promise(r => setTimeout(r, 800))]); } catch (e) { /* noop */ }
       }
       this._t0 = this.ctx.currentTime + 0.06;
       this.startedAt = this._t0;
@@ -1553,28 +1564,41 @@ const SF2 = (() => {
       while (this._schedIdx < this.notes.length &&
              this.notes[this._schedIdx].t + this.notes[this._schedIdx].dur < this.offset) this._schedIdx++;
       try { this._tick(); } catch (e) { console.warn('scheduler:', e && e.message); }
+      this._armEndTimer();
+    }
+
+    /* fine brano «a orologio audio»: se il contesto e' sospeso (TV in
+       attesa di un tocco) il conto alla vera NON deve far finire il
+       brano nel silenzio (v95.19) */
+    _armEndTimer() {
       if (this._timer) clearTimeout(this._timer);
-      const remain = (this.duration - this.offset) / this.rate;
-      if (remain > 0) {
-        this._timer = setTimeout(() => {
-          if (!this.playing) return;
-          this.playing = false;
-          this._stopVoices();
-          this.offset = this.duration;
-          if (this.onend) this.onend();
-        }, remain * 1000 + 250);
-      } else {
+      this._timer = null;
+      if (!(this.duration > 0)) { this.playing = false; return; }
+      const check = () => {
+        this._timer = null;
+        if (!this.playing) return;
+        if (this.ctx.state && this.ctx.state !== 'running' && typeof this.ctx.startRendering !== 'function') { this._timer = setTimeout(check, 400); return; }
+        const remain = (this.duration - this.currentTime()) / (this.rate || 1);
+        if (remain > 0.3) { this._timer = setTimeout(check, Math.min(1000, Math.max(50, remain * 1000))); return; }
         this.playing = false;
-      }
+        this._stopVoices();
+        this.offset = this.duration;
+        if (this.onend) this.onend();
+      };
+      const first = Math.max(50, ((this.duration - this.offset) / (this.rate || 1)) * 1000 + 250);
+      this._timer = setTimeout(check, first);
     }
 
     _tick() {
       if (!this.playing) return;
-      try { this._tickVero(); } catch (e) { console.warn('scheduler:', e && e.message); }
+      let subito = false;
+      try { subito = !!this._tickVero(); } catch (e) { console.warn('scheduler:', e && e.message); }
       /* la catena di scheduling non deve morire mai (v95.16): anche se un tick
-         esplode, il successivo viene riprogrammato finche' ci sono note */
+         esplode, il successivo viene riprogrammato finche' ci sono note.
+         v95.19 — in TV, se un lotto e' rimasto indietro, il giro dopo
+         arriva dopo 25 ms invece di 120: recuperiamo senza bloccare. */
       if (this.playing && this.notes && this._schedIdx < this.notes.length) {
-        this._timeout = setTimeout(() => this._tick(), 120);
+        this._timeout = setTimeout(() => this._tick(), subito ? 25 : 120);
       }
     }
 
@@ -1586,10 +1610,13 @@ const SF2 = (() => {
          lento…) la musica NON si interrompe: il tick successivo arriva tardi
          ma l'audio era già programmato. */
       const finestra = now + 3.0;
-      /* modalita' leggera (v95.18): tetto al grafo audio — se le voci
-         accumulate sono troppe (TV debole), questo giro non schedula
-         altro e riprova al prossimo tick: rallenta invece di morire */
-      if (window.PALCO_AUDIO_LEGGERO && this._voices.length > 240) return;
+      const leggera = !!window.PALCO_AUDIO_LEGGERO;
+      /* v95.19 — in TV niente piu' pausa secca a 240 voci (creava buchi di
+         silenzio sui brani densi): si schedula a LOTTI di 80 note e si
+         torna subito al giro dopo, cosi' il thread principale non resta
+         bloccato a schedulare tre secondi tutti insieme. */
+      if (leggera && this._voices.length > 900) return false;
+      let budget = leggera ? 80 : Infinity;
       while (this._schedIdx < this.notes.length) {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;
@@ -1602,7 +1629,7 @@ const SF2 = (() => {
              50ms; le note lunghe iniziate durante lo stallo partono da ora,
              troncate; le note appena passate (<120ms) restano allineate. */
           const fine = when + dur;
-          if (fine < now - (window.PALCO_AUDIO_LEGGERO ? 0.6 : 0.05)) { this._schedIdx++; continue; }
+          if (fine < now - (leggera ? 0.6 : 0.05)) { this._schedIdx++; continue; }
           const w = Math.max(when, now + 0.005);
           const dw = Math.max(0.03, fine - w);
           try {
@@ -1610,7 +1637,15 @@ const SF2 = (() => {
           } catch (e) { console.warn('nota saltata:', e && e.message, n.midi); }
         }
         this._schedIdx++;
+        if (--budget <= 0) {
+          if (this._schedIdx < this.notes.length) {
+            const nn = this.notes[this._schedIdx];
+            return (this._t0 + (nn.t - this.offset) / this.rate) <= finestra;
+          }
+          return false;
+        }
       }
+      return false;
     }
 
     pause() {

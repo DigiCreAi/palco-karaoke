@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.18';
+  const VERSIONE = 'v95.19';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -84,7 +84,8 @@
       try {
         const touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
         const piccolo = Math.min(window.innerWidth || 1280, window.innerHeight || 800) < 820;
-        const tv = /[?&](tv|TV)=1/.test(location.search) || !!window.PALCO_AUDIO_LEGGERO;
+        const uaTV = /TV|SmartTV|Android TV|CrKey|Bravia|Viera|Tizen|webOS|NetCast|HbbTV/i.test(navigator.userAgent || '');
+        const tv = uaTV || /[?&](tv|TV)=1/.test(location.search) || !!window.PALCO_AUDIO_LEGGERO;   /* v95.19: anche la TV «senza ?tv=1» prende il banco leggero */
         return (tv || (touch && piccolo)) ? 'soundfont/TimGM6mb.sf2' : 'soundfont/GeneralUser-GS.sf2';
       } catch (e) { return 'soundfont/GeneralUser-GS.sf2'; }
     })(),
@@ -384,7 +385,7 @@
       S.player.out.connect(S.master);
       S.player.onend = onSongEnd;
     }
-    if (S.ctx.state === 'suspended') S.ctx.resume();
+    if (S.ctx.state === 'suspended' || S.ctx.state === 'interrupted') S.ctx.resume();
     return S.ctx;
   }
 
@@ -1271,9 +1272,11 @@
     const stage = $('lyrics-stage');
     if (!c || !stage) return;
     const r = stage.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.max(1, Math.floor(r.width * dpr));
-    c.height = Math.max(1, Math.floor(r.height * dpr));
+    const leggera = !!window.PALCO_AUDIO_LEGGERO;
+    const dpr = leggera ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const scala = leggera ? Math.min(1, 1280 / Math.max(1, r.width)) : 1;   /* v95.19: su TV il palco si disegna a max 1280px */
+    c.width = Math.max(1, Math.floor(r.width * dpr * scala));
+    c.height = Math.max(1, Math.floor(r.height * dpr * scala));
     const rc = $('rec-canvas');
     if (rc) {
       const w = Math.max(320, Math.floor(r.width)), h = Math.max(240, Math.floor(r.height));
@@ -3501,7 +3504,7 @@
     /* banco strumenti (la scelta resta salvata) */
     let sfSalvato = null;
     try { sfSalvato = localStorage.getItem('palco-sf'); } catch (e) {}
-    if (sfSalvato && /^(soundfont\/)?[\w.-]+\.sf2$/.test(sfSalvato)) S.sfUrl = sfSalvato;
+    if (sfSalvato && /^(soundfont\/)?[\w.-]+\.sf2$/.test(sfSalvato) && !window.PALCO_AUDIO_LEGGERO && !/[?&](tv|TV)=1/.test(location.search) && !/TV|SmartTV|Android TV|CrKey|Bravia|Viera|Tizen|webOS|NetCast|HbbTV/i.test(navigator.userAgent || '')) S.sfUrl = sfSalvato;   /* v95.19: in TV il banco leggero vince sulla scelta salvata */
     const sf = $('ctl-sf');
     if (sf) sf.value = S.sfUrl;
     if (sf) sf.addEventListener('change', e => {
