@@ -7,7 +7,7 @@ REPOSITORY PALCO PER KODI (Android TV)
    - OK
 
 2) Home -> Add-on -> icona scatola aperta ("Installa da file zip")
-   - PALCO -> repository.palco-1.0.0.zip
+   - PALCO -> repository.palco-1.0.1.zip
 
 3) Add-on -> "Installa da repository" -> Repository PALCO
    - Add-on video -> PALCO TV -> Installa

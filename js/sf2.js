@@ -1025,12 +1025,14 @@ const SF2 = (() => {
       const prog = this._progAt(n.ch, n.t);
       const vel = n.vel || 80;
       const zones = this._zonesFor(n.ch, prog, n.midi, vel);
+      let fatte = 0;
       for (const z of zones) {
         const sid = z[53];
         if (sid == null) continue;
         const buf = this._buffers[sid];
         if (!buf) continue;
         this._voice(z, sid, this.sf.samples[sid], buf, n, when, dur, prog);
+        if (window.PALCO_AUDIO_LEGGERO && ++fatte >= 2) break;   /* v95.20: in TV max 2 zone per nota */
       }
     }
 
@@ -1405,7 +1407,7 @@ const SF2 = (() => {
       const pm = (pc == null ? 64 : pc) / 127 - 0.5;          // -0.5…0.5
       const panv = Math.max(-1, Math.min(1, perc ? pz : (pz + pm)));
       let tail = g;
-      if (ctx.createStereoPanner) {
+      if (ctx.createStereoPanner && !window.PALCO_AUDIO_LEGGERO) {   /* v95.20: in TV niente nodo pan per-voce */
         const pan = ctx.createStereoPanner();
         pan.pan.value = panv;
         g.connect(pan);
@@ -1450,7 +1452,7 @@ const SF2 = (() => {
       src.start(t0);
       const stopAt = tEnd2 + 0.06;
       src.stop(stopAt);
-      this._addVoice(src, nodes, g, grp, presetKey, when);
+      this._addVoice(src, nodes, g, grp, presetKey, when, stopAt);
     }
 
     /* TSF «endquick»: la voce esce subito, con una micro-dissolvenza per
@@ -1474,16 +1476,17 @@ const SF2 = (() => {
       } catch (e) { /* noop */ }
     }
 
-    _addVoice(src, nodes, gain, group, presetKey, when) {
+    _addVoice(src, nodes, gain, group, presetKey, when, stopAt) {
       const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0, born: (this.ctx && this.ctx.currentTime) || 0 };
       v.startsAt = (when != null) ? when : v.born;
+      v.endsAt = (stopAt != null) ? stopAt : Infinity;   /* v95.20: serve alla pulizia anti-perdita in _tickVero */
       /* CAP polifonia (v79): su TV/hardware debole troppe note simultanee
          = scatti continui. In modalità leggera si spegne la voce più vecchia.
          v95.7 — il cap conta solo le voci che suonano ORA (o partono entro
          100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
          uccise prima ancora di sentirsene l'attacco — con la finestra lunga
          il cap le falciava e la musica «spariva» a tratti. */
-      const maxV = window.PALCO_AUDIO_LEGGERO ? 72 : 80;   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
+      const maxV = window.PALCO_AUDIO_LEGGERO ? 96 : 80;   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       const ora = v.born;
       let attive = 0;
       for (const w of this._voices) {
@@ -1609,12 +1612,31 @@ const SF2 = (() => {
          thread resta bloccato per qualche secondo (GC, caricamenti, telefono
          lento…) la musica NON si interrompe: il tick successivo arriva tardi
          ma l'audio era già programmato. */
-      const finestra = now + 3.0;
       const leggera = !!window.PALCO_AUDIO_LEGGERO;
+      /* v95.20 — in TV finestra corta (1s invece di 3s): con 3s i ritornelli
+         densi tenevano in volo 300+ voci e il thread audio della TV si
+         saturava (tentennamento, poi silenzio). Il tick resta a 120ms con
+         recupero a 25ms a lotti, quindi 1s di anticipo basta e avanza. */
+      const finestra = now + (leggera ? 1.0 : 3.0);
       /* v95.19 — in TV niente piu' pausa secca a 240 voci (creava buchi di
          silenzio sui brani densi): si schedula a LOTTI di 80 note e si
          torna subito al giro dopo, cosi' il thread principale non resta
          bloccato a schedulare tre secondi tutti insieme. */
+      if (leggera && this._voices.length > 240) {
+        /* v95.20 — pulizia anti-perdita: se qualche onended non e' arrivato,
+           le voci gia' finite da oltre mezzo secondo escono dalla lista
+           (mai piu' schedulazione bloccata dalle voci fantasma) */
+        const soglia = now - 0.5;
+        let w = 0;
+        for (let r = 0; r < this._voices.length; r++) {
+          const v = this._voices[r];
+          if (v.endsAt != null && v.endsAt < soglia) {
+            try { v.src.onended = null; v.src.disconnect(); } catch (e) { /* noop */ }
+            for (const nd of v.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } }
+          } else this._voices[w++] = v;
+        }
+        this._voices.length = w;
+      }
       if (leggera && this._voices.length > 900) return false;
       let budget = leggera ? 80 : Infinity;
       while (this._schedIdx < this.notes.length) {

@@ -1,5 +1,5 @@
 <addons>
-<addon id="plugin.video.palco" name="PALCO TV" version="1.0.0" provider-name="DigiCreAi">
+<addon id="plugin.video.palco" name="PALCO TV" version="1.0.1" provider-name="DigiCreAi">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>
@@ -16,7 +16,7 @@
     </assets>
   </extension>
 </addon>
-<addon id="repository.palco" name="Repository PALCO" version="1.0.0" provider-name="DigiCreAi">
+<addon id="repository.palco" name="Repository PALCO" version="1.0.1" provider-name="DigiCreAi">
   <requires>
     <import addon="xbmc.addon" version="17.0.0"/>
   </requires>

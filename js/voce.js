@@ -51,6 +51,12 @@
   function urlTTS(testo) {
     return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=it&q=' + encodeURIComponent(testo);
   }
+  /* v95.20 — il TTS passa dal proxy EdgeFunction del progetto PALCO:
+     dal browser la URL diretta di Google arriva spesso come pagina HTML
+     (niente audio), dal proxy arriva l'MP3 con CORS libero */
+  function urlTTSProxy(testo) {
+    return 'https://gjcjuqegdpwzbhqyjdwl.supabase.co/functions/v1/tts-voce?q=' + encodeURIComponent(testo) + '&tl=it';
+  }
 
   /* ripiego: sintesi vocale del dispositivo (voce italiana migliore) */
   function ttsSistema(testo, opts) {
@@ -74,6 +80,69 @@
     } catch (e) { /* noop */ }
   }
 
+  /* contesto audio condiviso con l'app (stesso motore dei beep):
+     l'MP3 della voce passa da WebAudio, cosi' su TV bypassa i blocchi
+     all'elemento <audio> che su molti browser TV lo rendono muto */
+  function contestoAudio() {
+    try { if (window.PALCO && window.PALCO.ensureCtx) return window.PALCO.ensureCtx(); } catch (e) { /* noop */ }
+    return null;
+  }
+  function destinazioneAudio(ctx) {
+    try { const S = window.PALCO && window.PALCO.S; if (S && S.master) return S.master; } catch (e) { /* noop */ }
+    return ctx.destination;
+  }
+  function decodifica(ctx, ab) {
+    return new Promise((res, rej) => {
+      let fatto = false;
+      const ok = b => { if (!fatto) { fatto = true; res(b); } };
+      const ko = e => { if (!fatto) { fatto = true; rej(e || new Error('decode')); } };
+      try {
+        const p = ctx.decodeAudioData(ab, ok, ko);
+        if (p && p.catch) p.catch(ko);
+      } catch (e) {
+        try { ctx.decodeAudioData(ab).then(ok, ko); } catch (e2) { ko(e2); }
+      }
+    });
+  }
+  /* scarica e suona un mp3 via WebAudio; false se il token e' cambiato */
+  async function suonaUrlCtx(ctx, dest, url, mio) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('audio HTTP ' + r.status);
+    const ab = await r.arrayBuffer();
+    if (mio !== token) return false;
+    const buf = await decodifica(ctx, ab);
+    if (mio !== token) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(dest);
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => { try { src.stop(); } catch (e) { /* noop */ } }, buf.duration * 1000 + 5000);
+      src.onended = () => { clearTimeout(t); res(); };
+      try { src.start(); } catch (e) { clearTimeout(t); rej(e); }
+    });
+    return true;
+  }
+  /* suona un mp3 qualsiasi (frasi registrate DJ-Fx): WebAudio, poi elemento */
+  function playUrl(url, onend, onerr) {
+    ferma();
+    const mio = ++token;
+    (async () => {
+      try {
+        const ctx = contestoAudio();
+        if (ctx) { const ok = await suonaUrlCtx(ctx, destinazioneAudio(ctx), url, mio); if (ok) { if (onend) onend(); return; } if (mio !== token) return; }
+      } catch (e) { if (mio !== token) return; }
+      try {
+        const a = new Audio(url);
+        audioCorr = a;
+        a.onended = () => { if (audioCorr === a) audioCorr = null; if (mio === token && onend) onend(); };
+        a.onerror = () => { if (audioCorr === a) audioCorr = null; if (mio === token && onerr) onerr(); else if (mio === token && onend) onend(); };
+        const p = a.play();
+        if (p && p.catch) p.catch(() => { if (audioCorr === a) audioCorr = null; if (mio === token && onerr) onerr(); else if (mio === token && onend) onend(); });
+      } catch (e) { if (mio === token && onerr) onerr(); else if (mio === token && onend) onend(); }
+    })();
+    return true;
+  }
+
   /* parla il testo; opts: {pitch, rate, onend}. Restituisce la durata stimata (ms). */
   function parla(testo, opts) {
     opts = opts || {};
@@ -82,7 +151,7 @@
     ferma();
     const mio = ++token;
     const stima = Math.max(1500, t.length * 62);
-    const lista = pezzi(t).map(urlTTS);
+    const lista = pezzi(t);
     let i = 0;
     let ripiegato = false;
     function ripiega() {
@@ -91,18 +160,28 @@
       ttsSistema(t, opts);
       if (opts.onend) opts.onend();
     }
-    function vai() {
+    async function vai() {
       if (mio !== token) return;
       if (i >= lista.length) { if (opts.onend) opts.onend(); return; }
+      const testoChunk = lista[i++];
+      /* 1) WebAudio dal proxy TTS: e' la strada che suona anche su TV */
+      try {
+        const ctx = contestoAudio();
+        if (ctx) {
+          const ok = await suonaUrlCtx(ctx, destinazioneAudio(ctx), urlTTSProxy(testoChunk), mio);
+          if (ok) { vai(); return; }
+          if (mio !== token) return;
+        }
+      } catch (e) { if (mio !== token) return; }
+      /* 2) elemento audio classico sulla URL diretta, poi sintesi */
       let a = null;
       try {
-        a = new Audio(lista[i++]);
+        a = new Audio(urlTTS(testoChunk));
         audioCorr = a;
         a.onended = () => { if (audioCorr === a) audioCorr = null; vai(); };
         a.onerror = () => { if (audioCorr === a) audioCorr = null; ripiega(); };
         const p = a.play();
         if (p && p.catch) p.catch(() => { if (audioCorr === a) audioCorr = null; ripiega(); });
-        /* se la riproduzione si pianta, non restare appesi per sempre */
         setTimeout(() => {
           if (audioCorr === a) { try { a.pause(); } catch (e) { /* noop */ } audioCorr = null; vai(); }
         }, 15000);
@@ -112,5 +191,5 @@
     return stima;
   }
 
-  window.PALCO_VOCE = { parla, ferma };
+  window.PALCO_VOCE = { parla, ferma, playUrl };
 })();

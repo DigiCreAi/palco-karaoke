@@ -495,6 +495,10 @@ function creaLumo(canvas) {
     const extra = urlVociExtra();
     const url = extra[chiave || ''] || extra[norm(testo)] || VOCI[norm(testo)] || null;
     if (url) {
+      /* v95.20 — anche le frasi registrate passano da WebAudio (niente elemento <audio> muto su TV) */
+      if (window.PALCO_VOCE && window.PALCO_VOCE.playUrl) {
+        try { window.PALCO_VOCE.playUrl(url, () => { if (onEnd) onEnd(); }, () => tts(testo, onEnd)); return true; } catch (e) { /* cade al TTS */ }
+      }
       try {
         if (audioCorr) { audioCorr.pause(); audioCorr = null; }
         const a = new Audio(url);
@@ -598,6 +602,8 @@ function creaLumo(canvas) {
   }
   function vaiOverlay() {
     modalita = 'overlay';
+    /* v95.20 — in TV niente personaggio in basso a destra durante la canzone */
+    if (window.PALCO_AUDIO_LEGGERO) { if (wrap) wrap.hidden = true; return; }
     if (!wrap) return;
     wrap.hidden = false;
     wrap.classList.add('overlay');
@@ -635,6 +641,9 @@ function creaLumo(canvas) {
   }
   function iniziaCanzone() {
     canzone = true;
+    /* v95.20 — in TV il personaggio sparisce appena parte il brano
+       (resta la voce alla presentazione, poi palco libero) */
+    if (window.PALCO_AUDIO_LEGGERO) { if (wrap) wrap.hidden = true; return; }
     if (modalita !== 'splash') vaiOverlay();
     else clearTimeout(hideTimer);
   }
