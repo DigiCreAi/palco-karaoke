@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.30';
+  const VERSIONE = 'v95.31';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -373,7 +373,7 @@
     try { beep(880); setTimeout(() => { try { beep(880); } catch (e) { /* noop */ } }, 400); } catch (e) { /* noop */ }
     /* misura SOTTO CARICO (3s): frame, voci del synth, riduzione del
        limitatore e deriva dell'orologio audio rispetto al tempo reale */
-    let frames = 0, maxGap = 0, last = performance.now();
+    let frames = 0, maxGap = 0, last = performance.now(), blocchi = 0;
     const t0 = last;
     const ct0 = ctx ? ctx.currentTime : 0;
     let maxVoci = 0, minRed = 0;
@@ -388,12 +388,13 @@
     const passo = now => {
       const gap = now - last; last = now;
       if (gap > maxGap) maxGap = gap;
+      if (gap > 100) blocchi++;
       frames++;
       if (now - t0 < 3000) { requestAnimationFrame(passo); return; }
       clearInterval(ivCamp); campiona();
       const fps = Math.round(frames / ((now - t0) / 1000));
       const deriva = ctx ? Math.round((now - t0) - (ctx.currentTime - ct0) * 1000) : 0;
-      righe.push('frame in 3s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms');
+      righe.push('frame in 3s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms  blocchi>100ms: ' + blocchi);
       righe.push('sotto carico: voci max ' + maxVoci + ' · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
       if (!maxVoci) righe.push('Nessuna voce misurata: avvia una canzone e premi di nuovo Diagnostica mentre suona.');
       else if (deriva > 120 || maxGap > 120) righe.push('ATTENZIONE: con la musica il processore/audio si ferma (tremolio da carico).');
@@ -1552,7 +1553,7 @@
 
     const playing = S.playing && !clear;
     const data = playing ? vizData() : null;
-    if ('filter' in g) { try { g.filter = FX_FILTER[fx] || 'none'; } catch (e) {} }
+    if ('filter' in g) { try { g.filter = window.PALCO_DEBOLE ? 'none' : (FX_FILTER[fx] || 'none'); } catch (e) {} }   /* v95.31: niente filtri 2D in debole */
 
     // luci di palco: seguono i bassi (v95.22: con uno sfondo scelto sono
     // attenuate — prima le luci predefinite passavano davanti e coprivano
@@ -1666,6 +1667,10 @@
   }
 
   function updateViz(clear) {
+    /* v95.31: in modalita' debole il palco si disegna SOLO su richiesta
+       (partenza, cambio sfondo, resize): niente ridisegni periodici —
+       erano il blocco da ~800ms che faceva tremolare l'audio. */
+    if (window.PALCO_DEBOLE && !clear) return;
     const c = $('viz');
     if (!c || !c.width) return;
     const mode = S.live.mode || 'bars';
@@ -3097,7 +3102,9 @@
     if (['none', 'neon', 'vhs', 'bw', 'pop', 'night', 'retro', 'cinema', 'rainbow', 'soft'].indexOf(fx) < 0) return;
     S.live.fx = fx;
     const v = $('viz');
-    if (v) v.className = fx === 'none' ? '' : 'fx-' + fx;
+    /* v95.31: su device deboli MAI filtri CSS sul canvas (render software
+       nella WebView = blocchi da ~800ms a ogni ridisegno) */
+    if (v) v.className = (fx === 'none' || window.PALCO_DEBOLE) ? '' : 'fx-' + fx;
     updateViz(true);
     try { if (!daRemoto) inviaRegiaTV('fx:' + fx); } catch (e) { /* noop */ }
     if (!daRemoto) toast('Effetto video: ' + fx, 1800);
