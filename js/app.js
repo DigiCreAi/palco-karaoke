@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.29';
+  const VERSIONE = 'v95.30';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -978,7 +978,7 @@
        si ferma del tutto con la pagina nascosta. */
     const now = (ts != null) ? ts : performance.now();
     if (document.hidden) { return; }
-    if (now - (S._lastUi || 0) >= (window.PALCO_DEBOLE ? 100 : 50)) {
+    if (now - (S._lastUi || 0) >= (window.PALCO_DEBOLE ? 150 : 50)) {
       S._lastUi = now;
       const t = S.player.currentTime();
       /* fine brano: report della performance (una volta sola) */
@@ -994,7 +994,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= (window.PALCO_DEBOLE ? 2000 : (window.PALCO_AUDIO_LEGGERO ? 800 : 100))) {
+    if (now - (S._lastViz || 0) >= (window.PALCO_DEBOLE ? 3000 : (window.PALCO_AUDIO_LEGGERO ? 800 : 100))) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -1016,6 +1016,7 @@
   function tickApplause() {
     const L = S.live;
     if (!L.applause) return;
+    if (window.PALCO_DEBOLE && !(S.mic && S.mic.on)) return;   /* v95.30: niente scritture DOM inutili sui device deboli */
     let lvl = 0;
     if (S.mic && S.mic.on && S.mic.det) {
       const d = S.mic.det.read();
@@ -1572,7 +1573,7 @@
     }
 
     if (data && mode === 'bars') {
-      const bars = window.PALCO_DEBOLE ? 28 : (window.PALCO_AUDIO_LEGGERO ? 40 : 56), step = Math.max(1, Math.floor(data.length * 0.72 / bars));
+      const bars = window.PALCO_DEBOLE ? 20 : (window.PALCO_AUDIO_LEGGERO ? 40 : 56), step = Math.max(1, Math.floor(data.length * 0.72 / bars));
       const bw = w / bars;
       const grad = g.createLinearGradient(0, h, 0, 0);
       const pal = { neon: ['#ff2d95', '#8b00ff', '#00e5ff'], sipario: ['#ff5a3c', '#c22e3c', '#ffb35c'], fari: ['#38bdf8', '#bae6fd', '#ffffff'], notte: ['#245bff', '#66c8ff', '#ffffff'], disco: ['#ffd166', '#ff2d95', '#00e5ff'] }[sfNow] || ['#ff3d8a', '#b45be0', '#22d3ee'];

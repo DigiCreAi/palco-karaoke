@@ -1378,7 +1378,17 @@ const SF2 = (() => {
       const dBEnd = dbAtRel - EXP_DB;                   // fine release: -80 dB dal livello
       const tEnd2 = tRel + relT;
 
-      if (tRel <= t2) {
+      if (window.PALCO_DEBOLE) {
+        /* v95.30 device debole: inviluppo ridotto ad attacco+release
+           (3 eventi invece di ~10 per voce) — meno lavoro per il thread
+           audio e meno allocazioni. Il decay dei campioni registrati
+           (pianoforte ecc.) resta nel suono stesso. */
+        const picco = Math.max(0.0002, valAt(dbAmp));
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(picco, t0 + Math.max(0.004, Math.min(atk, 0.03)));
+        g.gain.setValueAtTime(picco, Math.max(tRel, t0 + 0.005));
+        g.gain.exponentialRampToValueAtTime(0.0001, tRel + Math.max(0.05, Math.min(relT, 0.4)));
+      } else if (tRel <= t2) {
         /* nota più corta dell'attacco */
         if (tRel > t1 + 0.0005) g.gain.linearRampToValueAtTime(valAt(dbAmp + dbAtRel), tRel);
         else g.gain.setValueAtTime(valAt(dbAmp + dbAtRel), tRel);
@@ -1486,7 +1496,7 @@ const SF2 = (() => {
          100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
          uccise prima ancora di sentirsene l'attacco — con la finestra lunga
          il cap le falciava e la musica «spariva» a tratti. */
-      const maxV = window.PALCO_DEBOLE ? 64 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
+      const maxV = window.PALCO_DEBOLE ? 40 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.30: device debole, tetto voci 40 (misurate 91-105 registrate) */   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       const ora = v.born;
       let attive = 0;
       for (const w of this._voices) {
@@ -1617,7 +1627,7 @@ const SF2 = (() => {
          densi tenevano in volo 300+ voci e il thread audio della TV si
          saturava (tentennamento, poi silenzio). Il tick resta a 120ms con
          recupero a 25ms a lotti, quindi 1s di anticipo basta e avanza. */
-      const finestra = now + (window.PALCO_DEBOLE ? 2.0 : (leggera ? 1.0 : 3.0));   /* v95.29 debole: 2s di anticipo per spalmare le note */
+      const finestra = now + (window.PALCO_DEBOLE ? 1.2 : (leggera ? 1.0 : 3.0));   /* v95.30 debole: anticipo corto, meno voci future registrate */
       /* v95.19 — in TV niente piu' pausa secca a 240 voci (creava buchi di
          silenzio sui brani densi): si schedula a LOTTI di 80 note e si
          torna subito al giro dopo, cosi' il thread principale non resta
@@ -1638,7 +1648,7 @@ const SF2 = (() => {
         this._voices.length = w;
       }
       if (leggera && this._voices.length > 900) return false;
-      let budget = window.PALCO_DEBOLE ? 16 : (leggera ? 80 : Infinity);   /* v95.29: device debole, lotti da 16 (prima 32: ancora blocchi da 800ms) */
+      let budget = window.PALCO_DEBOLE ? 10 : (leggera ? 80 : Infinity);   /* v95.30: device debole, lotti da 10 note per tick */
       while (this._schedIdx < this.notes.length) {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;
