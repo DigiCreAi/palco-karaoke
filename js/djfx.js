@@ -473,6 +473,7 @@ function creaLumo(canvas) {
   const $id = (s) => document.getElementById(s);
   let wrap = null, canvas = null, engine = null, bubbleEl = null, textEl = null;
   let modalita = 'off';          // 'off' | 'splash' | 'overlay'
+  let _djStaticFatto = false;      // v95.24: su device deboli lo splash si disegna una volta sola
   let canzone = false;           // true mentre suona il brano
   let splashTimer = null, typeTimer = null, hideTimer = null;
   let audioCorr = null;
@@ -572,6 +573,7 @@ function creaLumo(canvas) {
     (function loop(now) {
       requestAnimationFrame(loop);
       if (wrap.hidden) return;   /* palco chiuso: niente disegno, CPU libera per la musica */
+      if (window.PALCO_DEBOLE && modalita === 'splash') { if (_djStaticFatto) return; _djStaticFatto = true; }   /* v95.24: device debole = personaggio fermo, zero disegni mentre parla */
       if (window.PALCO_AUDIO_LEGGERO && ((frameDj++) % (modalita === 'splash' ? 7 : 6))) return;   /* v95.19 TV: splash ~12fps, overlay ~10fps — il disegno non ruba il thread allo scheduler audio */
       const bf = now / 1000 * 124 / 60;
       const bp = bf - Math.floor(bf);
@@ -592,7 +594,7 @@ function creaLumo(canvas) {
       i += 1;
       textEl.textContent = t.slice(0, i);
       if (i >= t.length) clearInterval(typeTimer);
-    }, 22);
+    }, window.PALCO_DEBOLE ? 70 : 22);
   }
   function bubbleNascondi() {
     clearInterval(typeTimer);
@@ -633,6 +635,7 @@ function creaLumo(canvas) {
     engine.parla(true);
     engine.felice(1600);
     if (opts.tipo === 'fine' || opts.tipo === 'applauso') { try { engine.burst(46, forma === 'cuore' ? 332 : 48); } catch (e) { /* noop */ } }
+    _djStaticFatto = false;
     vaiSplash();
     bubbleScrivi(testo);
     const fine = () => {

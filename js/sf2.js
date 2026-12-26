@@ -219,7 +219,7 @@ const SF2 = (() => {
     constructor(ctx) {
       this.ctx = ctx;
       this.out = ctx.createGain();
-      this.out.gain.value = window.PALCO_AUDIO_LEGGERO ? 0.7 : 0.85;   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
+      this.out.gain.value = window.PALCO_DEBOLE ? 0.65 : (window.PALCO_AUDIO_LEGGERO ? 0.7 : 0.85);   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
 
       /* catena: bus → EQ a due bande (pulsanti del pannello Suono) →
          filtro «pulisci audio» → uscita del player. Il limiter/master
@@ -1032,7 +1032,7 @@ const SF2 = (() => {
         const buf = this._buffers[sid];
         if (!buf) continue;
         this._voice(z, sid, this.sf.samples[sid], buf, n, when, dur, prog);
-        if (window.PALCO_AUDIO_LEGGERO && ++fatte >= 2) break;   /* v95.20: in TV max 2 zone per nota */
+        if (window.PALCO_AUDIO_LEGGERO && ++fatte >= (window.PALCO_DEBOLE ? 1 : 2)) break;   /* v95.20 TV max 2 zone/nota; v95.24 device debole: 1 sola zona (metà sorgenti audio) */
       }
     }
 
@@ -1486,7 +1486,7 @@ const SF2 = (() => {
          100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
          uccise prima ancora di sentirsene l'attacco — con la finestra lunga
          il cap le falciava e la musica «spariva» a tratti. */
-      const maxV = window.PALCO_AUDIO_LEGGERO ? 96 : 80;   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
+      const maxV = window.PALCO_DEBOLE ? 64 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       const ora = v.born;
       let attive = 0;
       for (const w of this._voices) {

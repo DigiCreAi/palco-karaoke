@@ -200,7 +200,23 @@
     }
   }
 
+  /* v95.24 — guardia anti-duplicati: con telefono collegato i comandi
+     possono arrivare in doppio (ponte Chromecast + telecomando);
+     eseguirli due volte riavviava/riconfigurava il palco a metà brano. */
+  let _ultimoCmd = '', _ultimoCmdT = 0;
   function esegui(c) {
+    if (typeof c === 'string' && c) {
+      const _adesso = Date.now();
+      if (c === _ultimoCmd && _adesso - _ultimoCmdT < 700) return;
+      _ultimoCmd = c; _ultimoCmdT = _adesso;
+    }
+    if (typeof c === 'string' && c.indexOf('debole:') === 0) {
+      const _on = c.slice(7) === '1';
+      window.PALCO_DEBOLE = _on;
+      if (_on) window.PALCO_AUDIO_LEGGERO = true;
+      try { localStorage.setItem('palco-debole', _on ? '1' : '0'); } catch (e) { /* noop */ }
+      return;
+    }
     try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
     const P = window.PALCO;
     if (!P) return;
@@ -279,8 +295,13 @@
   }
 
   /* brano inviato dalla regia: file .mid/.kar come base64 */
+  let _ultimoBranoKey = '', _ultimoBranoT = 0;
   function riceviBrano(p) {
     if (!p || !p.dati) return;
+    /* v95.24: stesso brano dai due ponti entro 8 s = un arrivo solo */
+    const _bk = (p.nome || '') + '|' + p.dati.length;
+    if (_bk === _ultimoBranoKey && Date.now() - _ultimoBranoT < 8000) return;
+    _ultimoBranoKey = _bk; _ultimoBranoT = Date.now();
     try {
       const P = window.PALCO;
       const bin = atob(p.dati);

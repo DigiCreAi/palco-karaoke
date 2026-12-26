@@ -2104,6 +2104,10 @@ html[data-sfondo="disco"] .stage-bg {
     var(--bg);
 }
 html[data-sfondo="disco"] .blob { opacity: .14; }
+/* v95.24 — in riproduzione esiste un solo sfondo: quello dipinto nel
+   canvas del palco. Quello CSS resta solo per home/menu (prima, con
+   data-sfondo attivo, i due si vedevano insieme = «doppio sfondo»). */
+body.player-mode .stage-bg { display: none !important; }
 /* v95.22 — il canvas del palco è sempre scuro (anche col tema chiaro):
    parole chiare con ombra scura, leggibili sopra ogni sfondo;
    prima, col tema chiaro, le parole non cantate erano scure su scuro. */

@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.23';
+  const VERSIONE = 'v95.24';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -922,7 +922,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= (window.PALCO_AUDIO_LEGGERO ? 800 : 100)) {
+    if (now - (S._lastViz || 0) >= (window.PALCO_DEBOLE ? 1400 : (window.PALCO_AUDIO_LEGGERO ? 800 : 100))) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -1246,7 +1246,7 @@
     const cerca = controllaLarghezza => {
       let lo = MIN, hi = MAX, best = MIN;
       /* V41 — 4 iterazioni (prima 11); in modalita' leggera 3 (v95.16: meno layout sul palco TV) */
-      const iterFit = window.PALCO_AUDIO_LEGGERO ? 2 : 4;
+      const iterFit = window.PALCO_DEBOLE ? 1 : (window.PALCO_AUDIO_LEGGERO ? 2 : 4);
       for (let k = 0; k < iterFit; k++) {
         const mid = (lo + hi) / 2;
         if (fitAt(mid, controllaLarghezza && (!window.PALCO_AUDIO_LEGGERO || k === iterFit - 1)).ok) { best = mid; lo = mid; } else hi = mid;   /* v95.18: in TV il controllo larghezza (misure) solo all'ultima iterazione */
@@ -1275,7 +1275,7 @@
     const r = stage.getBoundingClientRect();
     const leggera = !!window.PALCO_AUDIO_LEGGERO;
     const dpr = leggera ? 1 : Math.min(2, window.devicePixelRatio || 1);
-    const scala = leggera ? Math.min(1, 1280 / Math.max(1, r.width)) : 1;   /* v95.19: su TV il palco si disegna a max 1280px */
+    const scala = window.PALCO_DEBOLE ? Math.min(1, 854 / Math.max(1, r.width)) : (leggera ? Math.min(1, 1280 / Math.max(1, r.width)) : 1);   /* v95.19 TV max 1280px; v95.24 device debole max 854px: un quarto dei pixel da disegnare */
     c.width = Math.max(1, Math.floor(r.width * dpr * scala));
     c.height = Math.max(1, Math.floor(r.height * dpr * scala));
     const rc = $('rec-canvas');
@@ -1471,7 +1471,7 @@
     }
 
     if (data && mode === 'bars') {
-      const bars = window.PALCO_AUDIO_LEGGERO ? 40 : 56, step = Math.max(1, Math.floor(data.length * 0.72 / bars));
+      const bars = window.PALCO_DEBOLE ? 28 : (window.PALCO_AUDIO_LEGGERO ? 40 : 56), step = Math.max(1, Math.floor(data.length * 0.72 / bars));
       const bw = w / bars;
       const grad = g.createLinearGradient(0, h, 0, 0);
       const pal = { neon: ['#ff2d95', '#8b00ff', '#00e5ff'], sipario: ['#ff5a3c', '#c22e3c', '#ffb35c'], fari: ['#38bdf8', '#bae6fd', '#ffffff'], notte: ['#245bff', '#66c8ff', '#ffffff'], disco: ['#ffd166', '#ff2d95', '#00e5ff'] }[sfNow] || ['#ff3d8a', '#b45be0', '#22d3ee'];
@@ -1480,8 +1480,8 @@
       for (let i = 0; i < bars; i++) {
         let v = 0;
         for (let j = 0; j < step; j++) v = Math.max(v, data[i * step + j] || 0);
-        const bh = Math.max(2, (v / 255) * h * (sfNow === 'classico' ? 0.92 : 0.42));
-        g.globalAlpha = (sfNow === 'classico' ? 0.30 : 0.16) + (sfNow === 'classico' ? 0.25 : 0.20) * (v / 255);
+        const bh = Math.max(2, (v / 255) * h * (sfNow === 'classico' ? 0.92 : 0.34));
+        g.globalAlpha = (sfNow === 'classico' ? 0.30 : 0.12) + (sfNow === 'classico' ? 0.25 : 0.16) * (v / 255);
         g.fillRect(i * bw + bw * 0.22, h - bh, bw * 0.56, bh);
       }
       g.globalAlpha = 1;
@@ -3608,6 +3608,20 @@
     persistiMenu();
     const sfSel = $('ctl-sfondo');
     if (sfSel) sfSel.addEventListener('change', () => impostaSfondo(sfSel.value));
+    /* v95.24 — modalita' device debole: salvata qui e comandata alla TV */
+    const chkDeb = $('ctl-debole');
+    if (chkDeb) {
+      try { chkDeb.checked = !!(window.PALCO_DEBOLE || localStorage.getItem('palco-debole') === '1'); } catch (e) { /* noop */ }
+      chkDeb.addEventListener('change', () => {
+        const on = chkDeb.checked;
+        try { localStorage.setItem('palco-debole', on ? '1' : '0'); } catch (e) { /* noop */ }
+        window.PALCO_DEBOLE = on;
+        if (on) window.PALCO_AUDIO_LEGGERO = true;
+        try { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('debole:' + (on ? '1' : '0')); } catch (e) { /* noop */ }
+        toast(on ? 'Modalità device debole attiva (vale anche per la TV)' : 'Modalità device debole spenta', 2600);
+        try { updateViz(true); } catch (e) { /* noop */ }
+      });
+    }
     ripristinaMenu();
     try {
       const sf0 = localStorage.getItem('palco-set-ctl-sfondo');
