@@ -1,0 +1,39 @@
+<addons>
+<addon id="plugin.video.palco" name="PALCO TV" version="1.0.0" provider-name="DigiCreAi">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="it">PALCO — Karaoke Studio a tutto schermo sulla TV</summary>
+    <description lang="it">Apre il browser a tutto schermo su PALCO: modalita' TV, regia completa o telecomando. Musica e parole sincronizzate sulla TV, comandi dal telefono.</description>
+    <platform>android</platform>
+    <assets>
+      <icon>icon.png</icon>
+      <fanart>fanart.jpg</fanart>
+    </assets>
+  </extension>
+</addon>
+<addon id="repository.palco" name="Repository PALCO" version="1.0.0" provider-name="DigiCreAi">
+  <requires>
+    <import addon="xbmc.addon" version="17.0.0"/>
+  </requires>
+  <extension point="xbmc.repository" name="PALCO">
+    <dir>
+      <info compressed="false">https://digicreai.github.io/palco-karaoke/kodi/addons.xml</info>
+      <checksum>https://digicreai.github.io/palco-karaoke/kodi/addons.xml.md5</checksum>
+      <datadir zip="true">https://digicreai.github.io/palco-karaoke/kodi/</datadir>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="it">Repository degli addon PALCO</summary>
+    <description lang="it">Repository ufficiale DigiCreAi per PALCO TV su Kodi (Android TV): palco karaoke a tutto schermo, regia e telecomando.</description>
+    <platform>all</platform>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
+</addon>
+</addons>
