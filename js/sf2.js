@@ -1617,7 +1617,7 @@ const SF2 = (() => {
          densi tenevano in volo 300+ voci e il thread audio della TV si
          saturava (tentennamento, poi silenzio). Il tick resta a 120ms con
          recupero a 25ms a lotti, quindi 1s di anticipo basta e avanza. */
-      const finestra = now + (leggera ? 1.0 : 3.0);
+      const finestra = now + (window.PALCO_DEBOLE ? 1.4 : (leggera ? 1.0 : 3.0));   /* v95.25 debole: finestra piu' ampia, lotti piu' piccoli (sotto) */
       /* v95.19 — in TV niente piu' pausa secca a 240 voci (creava buchi di
          silenzio sui brani densi): si schedula a LOTTI di 80 note e si
          torna subito al giro dopo, cosi' il thread principale non resta
@@ -1638,7 +1638,7 @@ const SF2 = (() => {
         this._voices.length = w;
       }
       if (leggera && this._voices.length > 900) return false;
-      let budget = leggera ? 80 : Infinity;
+      let budget = window.PALCO_DEBOLE ? 32 : (leggera ? 80 : Infinity);   /* v95.25: su device deboli mai raffiche da 80 note in un tick */
       while (this._schedIdx < this.notes.length) {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;

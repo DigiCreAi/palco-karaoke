@@ -221,6 +221,15 @@
     const P = window.PALCO;
     if (!P) return;
     const S = P.S;
+    /* v95.25 — visualizzatore ed effetto scelti dalla regia */
+    if (typeof c === 'string' && c.indexOf('viz:') === 0) {
+      if (P.setLiveMode) P.setLiveMode(c.slice(4), true);
+      return;
+    }
+    if (typeof c === 'string' && c.indexOf('fx:') === 0) {
+      if (P.setLiveFx) P.setLiveFx(c.slice(3), true);
+      return;
+    }
     /* v95.5 — sfondo del palco scelto dalla regia */
     if (typeof c === 'string' && c.indexOf('sfondo:') === 0) {
       if (P.impostaSfondo) P.impostaSfondo(c.slice(7), true);
@@ -317,6 +326,16 @@
       if (P && P.caricaMidi) {
         /* sblocca l'audio: senza gesto utente il browser lo tiene sospeso (v75) */
         if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
+        /* v95.25: applica le impostazioni di regia arrivate col brano */
+        if (p.regia) {
+          try {
+            if (P.setLiveMode) P.setLiveMode(p.regia.mode, true);
+            if (P.setLiveFx) P.setLiveFx(p.regia.fx, true);
+            if (P.impostaSfondo) P.impostaSfondo(p.regia.sfondo, true);
+            window.PALCO_DEBOLE = !!p.regia.debole;
+            try { localStorage.setItem('palco-debole', p.regia.debole ? '1' : '0'); } catch (e) { /* noop */ }
+          } catch (e) { /* noop */ }
+        }
         if (window.PRESENTATORE && PRESENTATORE.presenta && p.titolo) PRESENTATORE.presenta({ nome: p.artista || '', titolo: p.titolo || '' });
         P.caricaMidi(file);
         /* conferma alla regia: il brano è arrivato (v77) */

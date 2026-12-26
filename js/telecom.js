@@ -32,6 +32,7 @@ const TELECOM = (() => {
     inviaCanale('hello', {});
     inviaBus({ tipo: 'hello' });
     aggiornaBadge();
+    inviaRegia();   /* v95.25: la TV riceve subito visualizzatore/effetto/sfondo/debole della regia */
     return true;
   }
   let canalePronto = false;
@@ -83,6 +84,28 @@ const TELECOM = (() => {
     if (attesaAck) { clearTimeout(attesaAck); attesaAck = null; }
     if (window.PALCO && PALCO.toast) PALCO.toast('📺 La TV sta riproducendo ✓', 3000);
   }
+  /* v95.25 — fotografia delle impostazioni di palco della regia */
+  function regiaCorrente() {
+    try {
+      const P = window.PALCO;
+      if (!P || !P.S || !P.S.live) return null;
+      return {
+        mode: P.S.live.mode || 'bars',
+        fx: P.S.live.fx || 'none',
+        sfondo: document.documentElement.getAttribute('data-sfondo') || 'classico',
+        debole: !!window.PALCO_DEBOLE,
+      };
+    } catch (e) { return null; }
+  }
+  function inviaRegia() {
+    const r = regiaCorrente();
+    if (!r || !connessa) return;
+    inviaCmd('viz:' + r.mode);
+    inviaCmd('fx:' + r.fx);
+    inviaCmd('sfondo:' + r.sfondo);
+    inviaCmd('debole:' + (r.debole ? '1' : '0'));
+  }
+
   function inviaBrano(file) {
     if (!deveInviare()) return false;
     const r = new FileReader();
@@ -99,6 +122,7 @@ const TELECOM = (() => {
         const lrc = window.PALCO && PALCO.S && PALCO.S.pending && PALCO.S.pending.lyrics;
         if (lrc && lrc.text) payload.testoLrc = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(lrc) : lrc.text());
       } catch (e) { /* noop */ }
+      payload.regia = regiaCorrente();   /* v95.25: la TV applica visualizzatore/effetto/sfondo/debole a ogni brano */
       inviaTutto({ tipo: 'brano', p: payload }, 'brano', { p: payload });   /* wrapper .p anche su Supabase (v78) */
       /* v90: badge fisso per STOPPARE/PAUSARE ciò che gira sulla TV */
       mostraBadgeTV(payload && payload.title);
@@ -292,7 +316,7 @@ const TELECOM = (() => {
   try { const cp = new URLSearchParams(location.search).get('codice'); if (cp && /^\d{4}$/.test(cp)) collega(cp); } catch (e) { /* noop */ }
   setInterval(() => { if (connessa) aggiornaBadge(); }, 4000);
 
-  return { collega, scollega, collegata, inviaBrano, inviaCmd, apriSheet, deveInviare, impostaDove, inviaInvitoTV, eTV };
+  return { collega, scollega, collegata, inviaBrano, inviaCmd, inviaRegia, apriSheet, deveInviare, impostaDove, inviaInvitoTV, eTV };
 })();
 
 window.TELECOM = TELECOM;

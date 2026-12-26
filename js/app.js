@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.24';
+  const VERSIONE = 'v95.25';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -906,7 +906,7 @@
        si ferma del tutto con la pagina nascosta. */
     const now = (ts != null) ? ts : performance.now();
     if (document.hidden) { return; }
-    if (now - (S._lastUi || 0) >= 50) {
+    if (now - (S._lastUi || 0) >= (window.PALCO_DEBOLE ? 100 : 50)) {
       S._lastUi = now;
       const t = S.player.currentTime();
       /* fine brano: report della performance (una volta sola) */
@@ -2970,18 +2970,24 @@
 
   /* ---------------- binding ---------------- */
   /* ---------------- palco live: controlli ---------------- */
-  function setLiveMode(m) {
+  function setLiveMode(m, daRemoto) {
+    if (['bars', 'circle', 'wave', 'lights'].indexOf(m) < 0) return;
     S.live.mode = m;
     updateViz(true);
-    toast('Visualizzatore: ' + (m === 'bars' ? 'spettro a barre' : m === 'circle' ? 'spettro circolare' : m === 'wave' ? 'onde' : 'luci da palco'), 1800);
+    /* v95.25 — il visualizzatore va comandato ANCHE alla TV (prima
+       restava solo sul telefono e la TV ridisegnava sempre le barre) */
+    try { if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('viz:' + m); } catch (e) { /* noop */ }
+    if (!daRemoto) toast('Visualizzatore: ' + (m === 'bars' ? 'spettro a barre' : m === 'circle' ? 'spettro circolare' : m === 'wave' ? 'onde' : 'luci da palco'), 1800);
   }
 
-  function setLiveFx(fx) {
+  function setLiveFx(fx, daRemoto) {
+    if (['none', 'neon', 'vhs', 'bw', 'pop', 'night', 'retro', 'cinema', 'rainbow', 'soft'].indexOf(fx) < 0) return;
     S.live.fx = fx;
     const v = $('viz');
     if (v) v.className = fx === 'none' ? '' : 'fx-' + fx;
     updateViz(true);
-    toast('Effetto video: ' + fx, 1800);
+    try { if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('fx:' + fx); } catch (e) { /* noop */ }
+    if (!daRemoto) toast('Effetto video: ' + fx, 1800);
   }
 
   function toggleApplause(on) {
@@ -3983,7 +3989,7 @@
     toast, fmtTime, scaricaBlob, updateProgressUI, updateLyrics,
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
-    toggleTheme, beep, ensureCtx, audioProfilo, eMobile, impostaSfondo,
+    toggleTheme, beep, ensureCtx, audioProfilo, eMobile, impostaSfondo, setLiveMode, setLiveFx,
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
