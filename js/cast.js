@@ -204,6 +204,20 @@
     else if (m.tipo === 'rate' && typeof m.val === 'number') P.setRate(m.val);
     else if (m.tipo === 'seek' && typeof m.val === 'number') P.seekVideo(m.val);
     else if (m.tipo === 'tema' && m.val) P.setTema(m.val);
+    else if (m.tipo === 'diag') { if (P.diagnosticaAudio) P.diagnosticaAudio(); }
+    /* v95.27 — comandi di regia dal telefono via ponte Cast */
+    else if (m.tipo === 'regia' && typeof m.c === 'string') {
+      if (m.c === 'diag') { if (P.diagnosticaAudio) P.diagnosticaAudio(); }
+      else if (m.c.indexOf('viz:') === 0 && P.setLiveMode) P.setLiveMode(m.c.slice(4), true);
+      else if (m.c.indexOf('fx:') === 0 && P.setLiveFx) P.setLiveFx(m.c.slice(3), true);
+      else if (m.c.indexOf('sfondo:') === 0 && P.impostaSfondo) P.impostaSfondo(m.c.slice(7), true);
+      else if (m.c.indexOf('debole:') === 0) {
+        window.PALCO_DEBOLE = m.c.slice(7) === '1';
+        if (window.PALCO_DEBOLE) window.PALCO_AUDIO_LEGGERO = true;
+        try { localStorage.setItem('palco-debole', m.c.slice(7)); } catch (e) { /* noop */ }
+        if (P.aggiornaLimiter) { try { P.aggiornaLimiter(); } catch (e) { /* noop */ } }
+      }
+    }
   }
   if (/[?&]tv=1/.test(location.search)) {
     /* comandi dal ricevitore Cast (ponte iframe → pagina) */

@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.26';
+  const VERSIONE = 'v95.27';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -365,7 +365,7 @@
     righe.push('UA: ' + (navigator.userAgent || '').slice(0, 110));
     const ov = document.createElement('div');
     ov.id = 'diag-overlay';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(5,8,20,.97);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(5,8,20,.97);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px';
     ov.innerHTML = '<div style="max-width:900px;width:100%"><div style="font:700 15px system-ui;letter-spacing:3px;color:#7dd3fc">PALCO · DIAGNOSTICA AUDIO</div><pre id="diag-testo" style="white-space:pre-wrap;font:600 20px/1.55 system-ui;margin:14px 0">misuro i frame per 2,5 secondi… tra poco senti due bip: tremano anche quelli?</pre><div style="color:#94a3b8;font:600 15px system-ui">tocca per chiudere</div></div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', () => { try { ov.remove(); } catch (e) { /* noop */ } });
@@ -3025,13 +3025,24 @@
 
   /* ---------------- binding ---------------- */
   /* ---------------- palco live: controlli ---------------- */
+  /* v95.27 — i comandi di regia alla TV viaggiano su ENTRAMBI i ponti:
+     telecomando (codice) e Chromecast (PALCO_CAST). Prima dal telefono
+     in cast mancava il ponte telecomando e la diagnostica (come gli
+     altri comandi) non arrivava mai alla TV. */
+  function inviaRegiaTV(c) {
+    let ok = false;
+    try { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) { TELECOM.inviaCmd(c); ok = true; } } catch (e) { /* noop */ }
+    try { if (window.PALCO_CAST && PALCO_CAST.connesso) { PALCO_CAST.invia({ tipo: 'regia', c: c }); ok = true; } } catch (e) { /* noop */ }
+    return ok;
+  }
+
   function setLiveMode(m, daRemoto) {
     if (['bars', 'circle', 'wave', 'lights'].indexOf(m) < 0) return;
     S.live.mode = m;
     updateViz(true);
     /* v95.25 — il visualizzatore va comandato ANCHE alla TV (prima
        restava solo sul telefono e la TV ridisegnava sempre le barre) */
-    try { if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('viz:' + m); } catch (e) { /* noop */ }
+    try { if (!daRemoto) inviaRegiaTV('viz:' + m); } catch (e) { /* noop */ }
     if (!daRemoto) toast('Visualizzatore: ' + (m === 'bars' ? 'spettro a barre' : m === 'circle' ? 'spettro circolare' : m === 'wave' ? 'onde' : 'luci da palco'), 1800);
   }
 
@@ -3041,7 +3052,7 @@
     const v = $('viz');
     if (v) v.className = fx === 'none' ? '' : 'fx-' + fx;
     updateViz(true);
-    try { if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('fx:' + fx); } catch (e) { /* noop */ }
+    try { if (!daRemoto) inviaRegiaTV('fx:' + fx); } catch (e) { /* noop */ }
     if (!daRemoto) toast('Effetto video: ' + fx, 1800);
   }
 
@@ -3333,9 +3344,7 @@
     try { updateViz(true); } catch (e) { /* noop */ }   /* v95.21: ridisegna subito il palco col nuovo sfondo */
     /* la TV collegata segue lo sfondo scelto dalla regia (v95.5) */
     try {
-      if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
-        TELECOM.inviaCmd('sfondo:' + v2);
-      }
+      if (!daRemoto) inviaRegiaTV('sfondo:' + v2);
     } catch (e) { /* noop */ }
   }
 
@@ -3678,7 +3687,7 @@
         try { localStorage.setItem('palco-debole', on ? '1' : '0'); } catch (e) { /* noop */ }
         window.PALCO_DEBOLE = on;
         if (on) window.PALCO_AUDIO_LEGGERO = true;
-        try { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) TELECOM.inviaCmd('debole:' + (on ? '1' : '0')); } catch (e) { /* noop */ }
+        try { inviaRegiaTV('debole:' + (on ? '1' : '0')); } catch (e) { /* noop */ }
         try { aggiornaLimiter(); } catch (e) { /* noop */ }
         toast(on ? 'Modalità device debole attiva (vale anche per la TV)' : 'Modalità device debole spenta', 2600);
         try { updateViz(true); } catch (e) { /* noop */ }
@@ -3692,7 +3701,10 @@
     /* v95.26 — diagnostica audio: la TV mostra i numeri (foto) e fa sentire un bip */
     const btnDiag = $('btn-diag');
     if (btnDiag) btnDiag.onclick = () => {
-      try { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) { TELECOM.inviaCmd('diag'); toast('Diagnostica avviata sulla TV', 2200); return; } } catch (e) { /* noop */ }
+      let ok = false;
+      try { ok = inviaRegiaTV('diag'); } catch (e) { /* noop */ }
+      if (ok) { toast('Diagnostica avviata sulla TV', 2200); return; }
+      toast('TV non collegata: apro la diagnostica su QUESTO telefono', 3000);
       diagnosticaAudio();
     };
     const bt = $('btn-temi');

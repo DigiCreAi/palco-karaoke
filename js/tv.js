@@ -206,6 +206,13 @@
      eseguirli due volte riavviava/riconfigurava il palco a metà brano. */
   let _ultimoCmd = '', _ultimoCmdT = 0;
   function esegui(c) {
+    /* v95.27 — P va dichiarata PRIMA dei gestori debole/diag: prima vi si
+       accedeva nel TDZ ("Cannot access 'P' before initialization") e la
+       diagnostica/dMODE debole esplodevano senza mostrare nulla. */
+    const P = window.PALCO;
+    if (!P) return;
+    const S = P.S;
+    try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
     if (typeof c === 'string' && c) {
       const _adesso = Date.now();
       if (c === _ultimoCmd && _adesso - _ultimoCmdT < 700) return;
@@ -223,10 +230,6 @@
       if (P.diagnosticaAudio) { try { P.diagnosticaAudio(); } catch (e) { /* noop */ } }
       return;
     }
-    try { if (window.__tvChiudiOverlay) window.__tvChiudiOverlay(); } catch (e) { /* noop */ }
-    const P = window.PALCO;
-    if (!P) return;
-    const S = P.S;
     /* v95.25 — visualizzatore ed effetto scelti dalla regia */
     if (typeof c === 'string' && c.indexOf('viz:') === 0) {
       if (P.setLiveMode) P.setLiveMode(c.slice(4), true);
