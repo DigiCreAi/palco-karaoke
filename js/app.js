@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.28';
+  const VERSIONE = 'v95.29';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -1133,6 +1133,34 @@
     slot._nodes = null;
     if (!line) { slot.innerHTML = '<span class="ph">• • •</span>'; return; }
     const chars = (line.chars && line.chars.length) ? line.chars : synthChars(line, nextTime);
+    /* v95.29 device debole: la riga si costruisce con UN innerHTML
+       (prima: uno span DOM per carattere, con layout a ogni append —
+       su WebView lente un blocco da centinaia di ms a ogni verso,
+       misurato fino a 800ms: era il tremolio della musica) */
+    if (window.PALCO_DEBOLE) {
+      let html = '', wi = 0, inWord = false;
+      const esc = c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c;
+      const times = [];
+      for (const c of chars) {
+        for (const ch of c.text) {
+          if (ch === ' ' || ch === '\u00A0') {
+            if (inWord) { html += '</span>'; inWord = false; }
+            html += '<span class="sp"></span>';
+          } else {
+            if (!inWord) { html += '<span class="word' + (wi % 2 ? ' alt' : '') + '">'; wi++; inWord = true; }
+            html += '<span class="ch">' + esc(ch) + '</span>';
+            times.push(c.t);
+          }
+        }
+      }
+      if (inWord) html += '</span>';
+      slot.innerHTML = html;
+      const els = slot.querySelectorAll('.ch');
+      const nodes = [];
+      for (let i = 0; i < els.length && i < times.length; i++) nodes.push({ el: els[i], t: times[i], _s: undefined, _n: undefined });
+      slot._nodes = nodes;
+      return;
+    }
     const nodes = [];
     let word = null;
     let wi = 0;
