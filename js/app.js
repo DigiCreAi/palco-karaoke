@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.20';
+  const VERSIONE = 'v95.21';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -1307,25 +1307,111 @@
     return S.vizData;
   }
 
+  /* v95.21 — sfondo del palco DIPINTO nel canvas.
+     Prima il canvas del visualizzatore copriva tutto con lo stesso
+     viola fisso: lo sfondo scelto da regia (data-sfondo) dietro non si
+     vedeva mai, soprattutto in TV. Ora lo sfondo scelto viene disegnato
+     qui, scuro e leggibile, su palco principale e registrazione. */
+  function paintSfondoPalco(g, w, h, sf) {
+    const R = Math.max(w, h);
+    let seed = 987654321;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const base = g.createLinearGradient(0, 0, 0, h);
+    const glow = (x, y, r, col, a) => {
+      const rg = g.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, 'rgba(' + col + ',' + a + ')');
+      rg.addColorStop(1, 'rgba(' + col + ',0)');
+      g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    if (sf === 'neon') {
+      base.addColorStop(0, '#0d0721'); base.addColorStop(1, '#05030d');
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      glow(w * 0.10, -h * 0.06, R * 0.62, '255,45,149', 0.55);
+      glow(w * 0.96, h * 0.04, R * 0.58, '0,229,255', 0.45);
+      glow(w * 0.5, h * 1.12, R * 0.7, '139,0,255', 0.5);
+      const ly = h * 0.88;
+      const lg = g.createLinearGradient(0, 0, w, 0);
+      lg.addColorStop(0, 'rgba(255,45,149,0)'); lg.addColorStop(0.25, 'rgba(255,45,149,.85)');
+      lg.addColorStop(0.55, 'rgba(139,0,255,.85)'); lg.addColorStop(0.8, 'rgba(0,229,255,.85)');
+      lg.addColorStop(1, 'rgba(0,229,255,0)');
+      g.fillStyle = lg; g.fillRect(0, ly, w, Math.max(2, h * 0.004));
+      g.globalAlpha = 0.35; g.fillRect(0, h * 0.80, w, Math.max(1, h * 0.002)); g.globalAlpha = 1;
+    } else if (sf === 'sipario') {
+      base.addColorStop(0, '#1c040a'); base.addColorStop(1, '#07020a');
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      const step = Math.max(26, w / 22);
+      for (let x = 0; x < w; x += step) {
+        const lg2 = g.createLinearGradient(x, 0, x + step, 0);
+        lg2.addColorStop(0, 'rgba(255,70,70,.20)');
+        lg2.addColorStop(0.5, 'rgba(120,10,24,.28)');
+        lg2.addColorStop(1, 'rgba(0,0,0,.34)');
+        g.fillStyle = lg2; g.fillRect(x, 0, step, h);
+      }
+      glow(w * 0.5, h * 1.15, R * 0.75, '200,30,40', 0.35);
+      const vg = g.createLinearGradient(0, 0, 0, h * 0.3);
+      vg.addColorStop(0, 'rgba(0,0,0,.55)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = vg; g.fillRect(0, 0, w, h * 0.3);
+    } else if (sf === 'fari') {
+      base.addColorStop(0, '#060a18'); base.addColorStop(1, '#03040a');
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      const beam = (x0, x1, xm0, xm1, col) => {
+        const bg2 = g.createLinearGradient(0, 0, 0, h);
+        bg2.addColorStop(0, 'rgba(' + col + ',.34)'); bg2.addColorStop(1, 'rgba(' + col + ',0)');
+        g.fillStyle = bg2; g.beginPath();
+        g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(xm1, h); g.lineTo(xm0, h);
+        g.closePath(); g.fill();
+      };
+      beam(w * 0.06, w * 0.20, w * 0.10, w * 0.52, '255,255,255');
+      beam(w * 0.80, w * 0.94, w * 0.48, w * 0.90, '160,220,255');
+      glow(w * 0.5, -h * 0.1, R * 0.55, '120,180,255', 0.28);
+    } else if (sf === 'disco') {
+      base.addColorStop(0, '#0a0620'); base.addColorStop(1, '#04030c');
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      glow(w * 0.5, -h * 0.12, R * 0.6, '0,229,255', 0.30);
+      glow(w * 0.5, h * 1.15, R * 0.65, '255,45,149', 0.32);
+      const cols = ['255,255,255', '0,229,255', '255,45,149', '255,209,102'];
+      for (let i = 0; i < 90; i++) {
+        g.globalAlpha = 0.25 + rnd() * 0.55;
+        g.fillStyle = cols[(rnd() * cols.length) | 0];
+        g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.85, 1 + rnd() * 2.6, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+    } else if (sf === 'notte') {
+      base.addColorStop(0, '#04061a'); base.addColorStop(1, '#05070f');
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      glow(w * 0.5, -h * 0.15, R * 0.6, '79,142,247', 0.30);
+      for (let i = 0; i < 130; i++) {
+        g.globalAlpha = 0.3 + rnd() * 0.6;
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.arc(rnd() * w, rnd() * h * 0.75, 0.7 + rnd() * 1.7, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+    } else { /* classico */
+      base.addColorStop(0, '#0b1026'); base.addColorStop(1, '#05050f');
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      glow(w / 2, h * 1.12, R * 0.85, '91,33,182', 0.55);
+      glow(w * 0.88, h * 1.05, R * 0.5, '36,91,255', 0.35);
+    }
+  }
+
   function drawStage(c, mode, fx, withText, clear, withVideo) {
     const g = c.getContext('2d');
     const w = c.width, h = c.height;
     if ('filter' in g) { try { g.filter = 'none'; } catch (e) {} }
     g.clearRect(0, 0, w, h);
     if (withVideo && S.video.file) drawVideoLayer(g, w, h);
-    // sfondo palcoscenico (più leggero se c'è un video sotto)
-    const hasVid = withVideo && !!S.video.file;
-    const bg = g.createRadialGradient(w / 2, h * 1.15, 40, w / 2, h * 1.15, Math.max(w, h));
-    if (hasVid) {
+    /* sfondo scelto dipinto nel canvas (v95.21): prima qui c'era un
+       viola fisso che copriva lo sfondo scelto e in TV non cambiava mai.
+       Con un video sotto (registrazione) resta il velo leggero. */
+    if (withVideo && S.video.file) {
+      const bg = g.createRadialGradient(w / 2, h * 1.15, 40, w / 2, h * 1.15, Math.max(w, h));
       bg.addColorStop(0, 'rgba(91,33,182,.10)');
       bg.addColorStop(0.55, 'rgba(20,12,45,.16)');
       bg.addColorStop(1, 'rgba(6,6,18,.42)');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
     } else {
-      bg.addColorStop(0, 'rgba(91,33,182,.45)');
-      bg.addColorStop(0.55, 'rgba(20,12,45,.55)');
-      bg.addColorStop(1, 'rgba(6,6,18,.9)');
+      paintSfondoPalco(g, w, h, document.documentElement.getAttribute('data-sfondo') || 'classico');
     }
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
 
     const playing = S.playing && !clear;
     const data = playing ? vizData() : null;
@@ -3143,6 +3229,7 @@
     try { localStorage.setItem('palco-set-ctl-sfondo', v2); } catch (e) { /* noop */ }
     const sel = $('ctl-sfondo');
     if (sel && sel.value !== v2) sel.value = v2;
+    try { updateViz(true); } catch (e) { /* noop */ }   /* v95.21: ridisegna subito il palco col nuovo sfondo */
     /* la TV collegata segue lo sfondo scelto dalla regia (v95.5) */
     try {
       if (!daRemoto && window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) {
