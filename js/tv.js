@@ -296,7 +296,7 @@
       if (P && P.caricaMidi) {
         /* sblocca l'audio: senza gesto utente il browser lo tiene sospeso (v75) */
         if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
-        if (window.PRESENTATORE && PRESENTATORE.presenta && p.titolo) PRESENTATORE.presenta(p.titolo, p.artista || '');
+        if (window.PRESENTATORE && PRESENTATORE.presenta && p.titolo) PRESENTATORE.presenta({ nome: p.artista || '', titolo: p.titolo || '' });
         P.caricaMidi(file);
         /* conferma alla regia: il brano è arrivato (v77) */
         invia({ tipo: 'brano-ok' });
@@ -305,10 +305,10 @@
         setTimeout(() => {
           try {
             const actx = P.S && P.S.ctx;
-            if (actx && actx.state === 'sospeso') {
+            if (actx && (actx.state === 'suspended' || actx.state === 'interrupted')) {
               const av = document.createElement('div');
               av.style.cssText = 'position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;background:rgba(11,16,32,.86);color:#fff;font:700 26px system-ui;cursor:pointer;text-align:center;padding:20px';
-              av.textContent = '🔊 Premi OK sulla TV per avviare l\'audio';
+              av.textContent = 'Premi OK sulla TV per avviare l\'audio';
               av.addEventListener('click', () => { if (P.ensureCtx) P.ensureCtx(); av.remove(); });
               document.body.appendChild(av);
             }
@@ -367,49 +367,50 @@
         <div style="font:700 13px system-ui;letter-spacing:1px;text-transform:uppercase;color:#9fb3c8;margin-bottom:7px"> Brani da mandare alla TV</div>
         <div style="display:flex;gap:8px">
           <select id="tr-brano" style="flex:1;padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.06);color:inherit;font:600 14px system-ui"></select>
-          <button class="tr-btn" id="tr-manda-brano" style="flex:0 0 auto;padding:10px 14px">▶ TV</button>
+          <button class="tr-btn" id="tr-manda-brano" style="flex:0 0 auto;padding:10px 14px">TV</button>
         </div>
-        <button class="tr-btn" id="tr-manda-file" style="margin-top:8px;width:100%">📁 Manda un file .mid/.kar</button>
-        <button class="tr-btn" id="tr-stacca" style="margin-top:8px;width:100%">🖥 Stacca il palco in una finestra (VanBasco style)</button>
+        <button class="tr-btn" id="tr-manda-file" style="margin-top:8px;width:100%">Manda un file .mid/.kar</button>
+        <button class="tr-btn" id="tr-stacca" style="margin-top:8px;width:100%">Stacca il palco in una finestra (VanBasco style)</button>
         <input type="file" id="tr-file-input" accept=".mid,.kar" hidden>
       </div>
       <div>
         <div style="font:700 13px system-ui;letter-spacing:1px;text-transform:uppercase;color:#9fb3c8;margin-bottom:7px"> Show e sfide</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-          <button class="tr-btn" data-c="gara">🏆 Gioca</button>
+          <button class="tr-btn" data-c="gara">Gioca</button>
           <button class="tr-btn" data-c="serata"> Serata</button>
-          <button class="tr-btn" data-c="canta">🎤 Canta</button>
+          <button class="tr-btn" data-c="canta">Canta</button>
           <button class="tr-btn" data-c="cat"> Catalogo</button>
-          <button class="tr-btn" data-c="duetto">👥 Duetto</button>
-          <button class="tr-btn" data-c="menu">☰ Menu</button>
+          <button class="tr-btn" data-c="duetto">Duetto</button>
+          <button class="tr-btn" data-c="menu">Menu</button>
         </div>
       </div>
       <div>
         <div style="font:700 13px system-ui;letter-spacing:1px;text-transform:uppercase;color:#9fb3c8;margin-bottom:7px"> Registrazioni e palco</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-          <button class="tr-btn" data-c="rec">⏺ Registra</button>
-          <button class="tr-btn" data-c="mic">🎙 Microfono</button>
-          <button class="tr-btn" data-c="foto">📸 Foto</button>
-          <button class="tr-btn" data-c="tema">🎨 Tema</button>
-          <button class="tr-btn" data-c="home">🏠 Home</button>
-          <button class="tr-btn" data-c="ferma">⏹ Ferma tutto</button>
+          <button class="tr-btn" data-c="rec">Registra</button>
+          <button class="tr-btn" data-c="mic">Microfono</button>
+          <button class="tr-btn" data-c="foto">Foto</button>
+          <button class="tr-btn" data-c="tema">Tema</button>
+          <button class="tr-btn" data-c="home">Home</button>
+          <button class="tr-btn" data-c="ferma">Ferma tutto</button>
         </div>
       </div>
       <div>
-        <div style="font:700 13px system-ui;letter-spacing:1px;text-transform:uppercase;color:#9fb3c8;margin-bottom:7px">😊 Reazioni e presentatore</div>
+        <div style="font:700 13px system-ui;letter-spacing:1px;text-transform:uppercase;color:#9fb3c8;margin-bottom:7px">Reazioni e presentatore</div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
-          <button class="tr-btn" data-c="emoji:👏">👏</button>
-          <button class="tr-btn" data-c="emoji:🔥">🔥</button>
-          <button class="tr-btn" data-c="emoji:😂">😂</button>
-          <button class="tr-btn" data-c="emoji:❤️">❤️</button>
+          <button class="tr-btn" data-c="emoji:👏"></button>
+          <button class="tr-btn" data-c="emoji:🔥"></button>
+          <button class="tr-btn" data-c="emoji:😂"></button>
+          <button class="tr-btn" data-c="emoji:❤️"></button>
         </div>
         <div style="display:flex;gap:8px;margin-top:8px">
           <input id="tr-presenta" placeholder="Il presentatore dice…" style="flex:1;padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.06);color:inherit;font:600 14px system-ui">
-          <button class="tr-btn" id="tr-dici" style="flex:0 0 auto;padding:10px 14px">📣</button>
-          <button class="tr-btn" data-c="zitta" style="flex:0 0 auto;padding:10px 14px">🤫</button>
+          <button class="tr-btn" id="tr-dici" style="flex:0 0 auto;padding:10px 14px"></button>
+          <button class="tr-btn" data-c="zitta" style="flex:0 0 auto;padding:10px 14px"></button>
         </div>
       </div>`;
     rem.appendChild(regia);
+    if (window.ICONE) { try { window.ICONE.applica(); } catch (e) { /* noop */ } }
 
     /* elenco brani del dispositivo regia (IndexedDB "palco-basi-mie") */
     const selBrano = document.getElementById('tr-brano');

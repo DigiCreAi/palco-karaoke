@@ -55,6 +55,18 @@
     bersaglio: L('<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2"/>'),
     ingranaggio: L('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
     cast: L('<rect x="2.6" y="5" width="18.8" height="12.5" rx="2"/><path d="M9 19.6h6"/><path d="M6.2 12.8a5.2 5.2 0 0 1 11.6 0"/><path d="M8.8 15a2.4 2.4 0 0 1 6.4 0"/><circle cx="12" cy="17.2" r="1.1"/>'),
+    cuore: F('<path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5.1 5 7.7 5c1.7 0 3.3.9 4.3 2.3C13 5.9 14.6 5 16.3 5 18.9 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z"/>'),
+    fiamma: F('<path d="M12 2s1 4-1.5 6.5C8.6 10.4 7 12 7 14.5A5 5 0 0 0 17 14.5c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5.5-3.5-1-8-1-10z"/>'),
+    polliceGiu: L('<g transform="translate(24 24) scale(-1 -1)"><path d="M7.5 11v8.5H4.6a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1h2.9z"/><path d="M7.5 11l3.8-6.6a2 2 0 0 1 2.3 2.4v2.7h5.2a2 2 0 0 1 2 2.4l-1.1 5.8a2 2 0 0 1-2 1.6H7.5"/></g>'),
+    cartella: L('<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>'),
+    casa: L('<path d="M4 11.5L12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/>'),
+    duo: L('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c2 .3 3.4 1.7 3.9 4.3"/>'),
+    trofeo: L('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4A3.5 3.5 0 0 0 7.5 9M17 5.5h3A3.5 3.5 0 0 1 16.5 9"/><path d="M12 14v3.5M8.5 20.5h7M12 17.5v3"/>'),
+    schermo: L('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>'),
+    megafono: L('<path d="M4 10v4h3l8 4.5v-13L7 10z"/><path d="M18.5 9.2a3.8 3.8 0 0 1 0 5.6"/>'),
+    muto: L('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+    riso: L('<circle cx="12" cy="12" r="8.6"/><path d="M8.5 14.5a4.2 4.2 0 0 0 7 0"/><circle cx="9" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r="1" fill="currentColor" stroke="none"/>'),
+    menu: L('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   };
 
   /* pulsanti che mostrano SOLO l'icona */
@@ -122,6 +134,18 @@
     'sh-theme': 'luna',
     'sh-close': 'close',
     'btn-update-app': 'refresh',
+    'btn-tv': 'cast',
+    'btn-cast-invia': 'cast',
+    'btn-collega-basi': 'cartella',
+    'btn-collega-cartella': 'cartella',
+    'tr-connetti': 'cast',
+    'tr-manda-brano': 'play',
+    'tr-dici': 'megafono',
+    'telecom-invia': 'cast',
+    'telecom-stacca': 'schermo',
+    'telecom-dove-tv': 'cast',
+    'telecom-dove-qui': 'play',
+    'telecom-scollega': 'close',
     'btn-open-sync': 'nota',
     'btn-pick-audio': 'musica',
     'btn-pick-lyrics': 'testo',
@@ -181,7 +205,7 @@
 
   /* ultima passata: toglie ogni emoji rimasta nei pulsanti */
   function pulisciTutti() {
-    const sel = '.btn, .quickbtn, .cbtn, .sheet-item, .panel-close, .theme-toggle';
+    const sel = '.btn, .quickbtn, .cbtn, .sheet-item, .panel-close, .theme-toggle, .tr-btn, .emoji-btn';
     document.querySelectorAll(sel).forEach(el => {
       if (el.querySelector('svg')) return;
       const t = el.textContent || '';
@@ -191,10 +215,60 @@
     });
   }
 
+  /* pulsanti a reazione e pulsanti TV/regia: icona per classe + data-e/data-c (v95.16) */
+  const REAZIONI = { '\u{1F60D}': 'cuore', '\u{1F525}': 'fiamma', '\u{1F44F}': 'mano', '\u{1F4A9}': 'polliceGiu', '\u2B50': 'star', '\u2764\uFE0F': 'cuore', '\u2764': 'cuore', '\u{1F602}': 'riso' };
+  const TR_MAPPA = { gara: 'trofeo', serata: 'nota', canta: 'mic', cat: 'libro', duetto: 'duo', menu: 'menu', rec: 'rec', mic: 'mic', foto: 'foto', tema: 'luna', home: 'casa', ferma: 'stop', zitta: 'muto', 'tone+': 'musica', 'tone-': 'musica', 'tempo+': 'meta', 'tempo-': 'meta', ui: 'full' };
+  function classi() {
+    document.querySelectorAll('.emoji-btn[data-e]').forEach(el => {
+      const nome = REAZIONI[el.dataset.e];
+      if (nome && ICONE[nome]) { el.innerHTML = ICONE[nome]; el.classList.add('ico'); }
+    });
+    document.querySelectorAll('.tr-btn[data-c]').forEach(el => {
+      const c = el.dataset.c || '';
+      let nome = TR_MAPPA[c];
+      if (!nome && c.indexOf('emoji:') === 0) nome = REAZIONI[c.slice(6)];
+      if (nome && ICONE[nome]) {
+        const t = testoPulito(el);
+        el.innerHTML = ICONE[nome] + (t ? '<span class="lbl">' + t.replace(/[<>&]/g, '') + '</span>' : '');
+        el.classList.add('ico');
+      }
+    });
+  }
+
+  /* pulsanti di voto del report: il simbolo emoji diventa un disegno (v95.16) */
+  function vota() {
+    const extra = { '\u{1F44D}': 'vota', '\u{1F44E}': 'polliceGiu' };
+    document.querySelectorAll('.vota-btn').forEach(el => {
+      const sim = el.querySelector('.vota-sim');
+      if (sim) {
+        const k = (sim.textContent || '').trim();
+        const nome = REAZIONI[k] || extra[k];
+        if (nome && ICONE[nome] && !sim.querySelector('svg')) sim.innerHTML = ICONE[nome];
+        return;
+      }
+      if (el.querySelector('svg')) return;
+      const t = el.textContent || '';
+      const chiavi = Object.keys(REAZIONI).concat(Object.keys(extra));
+      for (const k of chiavi) {
+        if (t.startsWith(k)) {
+          const nome = REAZIONI[k] || extra[k];
+          const primo = el.firstChild;
+          if (primo && primo.nodeType === 3) primo.nodeValue = primo.nodeValue.replace(k, '');
+          const wrap = document.createElement('span');
+          wrap.innerHTML = ICONE[nome];
+          el.insertBefore(wrap, el.firstChild);
+          break;
+        }
+      }
+    });
+  }
+
   function applica() {
     for (const id in PURO) puro(id, PURO[id]);
     for (const id in MISTO) misto(id, MISTO[id]);
     for (const id in PREFIX) prefix(id, PREFIX[id]);
+    classi();
+    vota();
     pulisciTutti();
   }
 

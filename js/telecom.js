@@ -118,7 +118,7 @@ const TELECOM = (() => {
     if (!b) {
       b = document.createElement('div');
       b.id = 'tv-playing-badge';
-      b.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:395;display:flex;gap:8px;align-items:center;' +
+      b.style.cssText = 'position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:395;display:flex;gap:8px;align-items:center;' +
         'background:rgba(16,23,49,.94);color:#fff;border-radius:16px;padding:11px 13px;' +
         'font:600 13.5px system-ui;box-shadow:0 12px 40px rgba(0,0,0,.45);max-width:92vw';
       document.body.appendChild(b);
@@ -126,18 +126,18 @@ const TELECOM = (() => {
     b.innerHTML = '';
     const tx = document.createElement('div');
     tx.style.cssText = 'flex:1;min-width:110px';
-    tx.innerHTML = '📺 In riproduzione sulla TV' + (titolo ? '<br><small style="opacity:.8">' + String(titolo).slice(0, 40) + '</small>' : '');
+    tx.innerHTML = (window.ICONE ? window.ICONE.svg('cast') + ' ' : '') + 'In riproduzione sulla TV' + (titolo ? '<br><small style="opacity:.8">' + String(titolo).slice(0, 40) + '</small>' : '');
     const pausa = document.createElement('button');
     pausa.style.cssText = 'padding:8px 11px;border-radius:11px;border:0;background:#4F8EF7;color:#fff;font:700 13px system-ui;cursor:pointer';
-    pausa.textContent = '⏸';
+    pausa.innerHTML = (window.ICONE ? window.ICONE.svg('pause') : '❚❚');
     pausa.onclick = () => {
       inviaCmd('pause');
-      pausa.textContent = '▶';
-      pausa.onclick = () => { inviaCmd('play'); pausa.textContent = '⏸'; };
+      pausa.innerHTML = (window.ICONE ? window.ICONE.svg('play') : '▶');
+      pausa.onclick = () => { inviaCmd('play'); pausa.innerHTML = (window.ICONE ? window.ICONE.svg('pause') : '❚❚'); };
     };
     const stop = document.createElement('button');
     stop.style.cssText = 'padding:8px 11px;border-radius:11px;border:1px solid rgba(239,68,68,.5);background:transparent;color:#fca5a5;font:700 13px system-ui;cursor:pointer';
-    stop.textContent = '⏹';
+    stop.innerHTML = (window.ICONE ? window.ICONE.svg('stop') : '■');
     stop.onclick = () => {
       inviaCmd('stop');
       if (window.PALCO && PALCO.toast) PALCO.toast('⏹ Fermato sulla TV', 2000);
@@ -162,22 +162,22 @@ const TELECOM = (() => {
     el.id = 'telecom-sheet';
     el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);background:#101731;color:#e2e8f0;border:1px solid rgba(148,163,184,.3);border-radius:18px;padding:22px;z-index:400;font:15px/1.6 system-ui;box-shadow:0 30px 80px rgba(0,0,0,.55)';
     el.innerHTML = `
-      <div style="font:700 17px system-ui;margin-bottom:6px">📺 Collega la TV</div>
+      <div style="font:700 17px system-ui;margin-bottom:6px">Collega la TV</div>
       <div style="color:#9fb3c8;font-size:13.5px;margin-bottom:14px">La TV mostra il palco (musica e parole); da qui comandi tutto.</div>
-      <button id="telecom-invia" style="width:100%;margin-bottom:12px;padding:12px;border-radius:12px;border:0;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font:700 15px system-ui;cursor:pointer">📺 Invia alla TV — collegamento automatico</button>
+      <button id="telecom-invia" style="width:100%;margin-bottom:12px;padding:12px;border-radius:12px;border:0;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font:700 15px system-ui;cursor:pointer">Invia alla TV — collegamento automatico</button>
       <div style="color:#9fb3c8;font-size:13px;margin:-4px 0 12px">La TV dev'essere aperta su PALCO (anche solo la home): riceve l'invito e si collega da sola, senza digitare niente.</div>
       <div style="display:flex;gap:8px">
         <input id="telecom-codice" inputmode="numeric" maxlength="4" placeholder="Codice TV"
           style="flex:0 0 120px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.07);color:inherit;font:700 17px system-ui;text-align:center;letter-spacing:4px">
         <button id="telecom-collega" style="flex:1;padding:11px;border-radius:12px;border:0;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font:700 15px system-ui;cursor:pointer">Collega</button>
       </div>
-      <button id="telecom-stacca" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">🖥 Apri la TV in una finestra (secondo monitor)</button>
+      <button id="telecom-stacca" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">Apri la TV in una finestra (secondo monitor)</button>
       <div style="margin-top:14px;font:600 13px system-ui;color:#9fb3c8;margin-bottom:8px">Le canzoni partono da:</div>
       <div style="display:flex;gap:8px">
-        <button id="telecom-dove-tv" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">📺 La TV</button>
-        <button id="telecom-dove-qui" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">▶ Questo dispositivo</button>
+        <button id="telecom-dove-tv" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">La TV</button>
+        <button id="telecom-dove-qui" style="flex:1;padding:11px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:600 14px system-ui;cursor:pointer">Questo dispositivo</button>
       </div>
-      <button id="telecom-scollega" style="width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid rgba(239,68,68,.5);background:transparent;color:#fca5a5;font:600 14px system-ui;cursor:pointer">❌ Scollega la TV</button>
+      <button id="telecom-scollega" style="width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid rgba(239,68,68,.5);background:transparent;color:#fca5a5;font:600 14px system-ui;cursor:pointer">Scollega la TV</button>
       <div id="telecom-stato" style="margin-top:12px;font-size:13.5px;color:#9fb3c8"></div>
       <button id="telecom-chiudi" style="margin-top:14px;width:100%;padding:10px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:inherit;font:600 14px system-ui;cursor:pointer">Chiudi</button>`;
     document.body.appendChild(el);
@@ -211,6 +211,7 @@ const TELECOM = (() => {
       if (window.PALCO && PALCO.toast) PALCO.toast('❌ TV scollegata: le canzoni partono qui.', 3200);
     };
     el.querySelector('#telecom-chiudi').onclick = chiudiSheet;
+    if (window.ICONE) { try { window.ICONE.applica(); } catch (e) { /* noop */ } }
     return el;
   }
   function chiudiSheet() {
@@ -231,11 +232,11 @@ const TELECOM = (() => {
     if (!b) {
       b = document.createElement('button');
       b.id = 'telecom-badge';
-      b.style.cssText = 'position:fixed;right:12px;bottom:64px;z-index:300;padding:9px 14px;border-radius:999px;border:1px solid rgba(99,102,241,.5);background:rgba(16,23,49,.9);color:#c7d2fe;font:700 13px system-ui;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+      b.style.cssText = 'position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:300;padding:9px 14px;border-radius:999px;border:1px solid rgba(99,102,241,.5);background:rgba(16,23,49,.9);color:#c7d2fe;font:700 13px system-ui;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)';
       b.onclick = apriSheet;
       document.body.appendChild(b);
     }
-    b.textContent = '📺 TV collegata' + (codice ? ' · ' + codice : '');
+    b.innerHTML = (window.ICONE ? window.ICONE.svg('cast') + ' ' : '') + 'TV collegata' + (codice ? ' · ' + codice : '');
   }
 
   /* invito alla TV: si collega con un codice e lo ANNUNCIA (BroadcastChannel

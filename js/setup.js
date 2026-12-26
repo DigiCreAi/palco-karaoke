@@ -232,7 +232,7 @@
     const b = badgeTurno();
     const t = TURNO && TURNO.seq[TURNO.idx];
     if (!t) { b.remove(); return; }
-    b.textContent = '🎤 ' + t.nome + ' · ⏭ Prossimo';
+    b.innerHTML = (window.ICONE ? window.ICONE.svg('mic') + ' ' : '') + String(t.nome).replace(/[<>&]/g, '') + ' · ' + (window.ICONE ? window.ICONE.svg('next') + ' ' : '» ') + 'Prossimo';
     b.onclick = () => { avanzaTurno(); };
   }
 

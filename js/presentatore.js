@@ -26,12 +26,17 @@
     try {
       const voci = speechSynthesis.getVoices().filter(v => /^it[-_]/i.test(v.lang));
       if (!voci.length) return null;
-      const priorita = [/google/i, /neural/i, /natural/i, /alice|alice/i, /luca|elsa|giulia|diego/i];
+      const femminili = /alice|elsa|giulia|chiara|federica|sara|martina|serena|anna|francesca/i;
+      const maschili = /luca|diego|marco|andrea|giorgio|fabio|davide|matteo|pietro|enrico/i;
+      let pool = voci;
+      if (genere === 'donna') { const f = voci.filter(x => femminili.test(x.name || '')); if (f.length) pool = f; }
+      else if (genere === 'uomo') { const m = voci.filter(x => maschili.test(x.name || '')); if (m.length) pool = m; }
+      const priorita = [/google/i, /neural/i, /natural/i, /alice|elsa|giulia|luca|diego/i];
       for (const p of priorita) {
-        const v = voci.find(x => p.test(x.name) && (genere === 'auto' || true));
+        const v = pool.find(x => p.test(x.name || ''));
         if (v) return v;
       }
-      return voci[0];
+      return pool[0];
     } catch (e) { return null; }
   }
   if ('speechSynthesis' in window) {
@@ -40,7 +45,10 @@
 
   /* ---------------- parlare ---------------- */
   function parla(testo) {
-    if (!acceso || !('speechSynthesis' in window)) return;
+    if (!acceso) return;
+    /* voce online realistica (audio): funziona anche sulle TV senza voci (v95.16) */
+    if (window.PALCO_VOCE) { try { window.PALCO_VOCE.parla(testo, { pitch: 0.55, rate: 1.03 }); } catch (e) { /* noop */ } return; }
+    if (!('speechSynthesis' in window)) return;
     try {
       const u = new SpeechSynthesisUtterance(testo);
       u.lang = 'it-IT';
@@ -52,65 +60,84 @@
     } catch (e) { /* noop */ }
   }
   function zitta() {
+    try { if (window.PALCO_VOCE) window.PALCO_VOCE.ferma(); } catch (e) { /* noop */ }
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   }
 
   /* ---------------- frasi infinite (combinatorio) ---------------- */
-  const AGG = ['fantastico', 'in grande forma', 'caricatissimo', 'prontissimo', 'leggendario', 'inarrestabile', 'di fama internazionale', 'appena arrivato dagli studi di registrazione', 'con la voce che fa tremare i vetri', 'reduce da un tour mondiale'];
-  const ESA = ['Evviva!', 'Che serata!', 'Si canta!', 'Via con la musica!', 'Battimani!', 'Grande applauso!', 'Finalmente!', 'Che spettacolo!', 'Tutti con noi!'];
-  const INC = ['E adesso', 'Ora tocca a', 'Sul palco', 'Accogliete', 'Non perdete', 'Diamo il benvenuto a', 'In scena'];
+  const AGG = ['fantastico', 'in grande forma', 'caricatissimo', 'prontissimo', 'leggendario', 'inarrivabile', 'di fama internazionale', 'reduce da un tour mondiale', 'con la voce che fa tremare i vetri', 'la stella piu\' luminosa della serata', 'con il sorriso di chi sa gia\' di aver vinto', 'il preferito del pubblico'];
+  const ESA = ['Evviva!', 'Che serata!', 'Si canta!', 'Via con la musica!', 'Battimani!', 'Grande applauso!', 'Finalmente!', 'Che spettacolo!', 'Tutti con noi!', 'Alzate le mani!', 'Questa e\' la nostra serata!', 'Si accendono le luci!', 'Che energia, signori!', 'Preparate i cori!'];
+  const INC = ['E adesso', 'Ora tocca a', 'Sul palco sale', 'Accogliete', 'Diamo il benvenuto a', 'Sotto i riflettori', 'E\' il momento di', 'Con un grande applauso accogliamo', 'Non perdetevelo:', 'Ladies and gentlemen,'];
+  const PUB = ['pubblico', 'ragazzi', 'amici', 'tutti voi', 'fan del karaoke'];
 
   const TPL = {
     presentazione: [
-      '{inc} {nome} con «{titolo}»! {esa}',
-      '{inc} {nome}! Si prepara a cantare «{titolo}». {esa}',
-      'Un applauso per {nome}! Oggi canta «{titolo}» — {agg}!',
-      '{nome} è {agg}: «{titolo}» è in arrivo! {esa}',
-      '{inc} {nome}, {agg}! Con «{titolo}» ci farà sognare tutti.',
-      'Attenzione: sul palco {nome}! «{titolo}» — {esa}'
+      '{inc} {nome} con \xab{titolo}\xbb! {esa}',
+      '{inc} {nome}! Si prepara a cantare \xab{titolo}\xbb. {esa}',
+      'Un applauso per {nome}, {pub}! Oggi canta \xab{titolo}\xbb \u2014 {agg}!',
+      '{nome} \u00e8 {agg}: \xab{titolo}\xbb \u00e8 in arrivo! {esa}',
+      '{inc} {nome}, {agg}! Con \xab{titolo}\xbb ci far\u00e0 sognare, {pub}.',
+      'Attenzione {pub}: sul palco {nome}! \xab{titolo}\xbb \u2014 {esa}',
+      'Signore e signori, {inc} {nome}! \xab{titolo}\xbb: preparate i fazzoletti!',
+      'Dritta dal cuore del palco, {nome} ci regala \xab{titolo}\xbb. {esa}',
+      'Quando si accendono le luci, arriva {nome} con \xab{titolo}\xbb!',
+      '\xab{titolo}\xbb \u00e8 il brano di {nome} stasera. {esa}',
+      'La serata si accende, {pub}: {inc} {nome}! \xab{titolo}\xbb sta per partire.',
+      'Fate largo, {pub}, che arriva {nome}! \xab{titolo}\xbb \u2014 e cantatelo con noi!'
     ],
     fine: [
       'Complimenti a {nome}! {esa}',
-      '{nome}, {agg}! Che performance!',
+      '{nome}, {agg}! Che performance memorabile!',
       'Battimani per {nome}! {esa}',
-      'Grande {nome}! Il pubblico è impazzito!',
-      '{nome} ha fatto faville! {esa}'
+      'Grande {nome}! Il pubblico \u00e8 impazzito, {pub}!',
+      '{nome} ha fatto faville! {esa}',
+      'Non ci sono parole: {nome} ci ha regalato emozioni vere.',
+      'Che voce, {nome}! Da brividi, {pub}!',
+      'Archiviata una perla di serata: grazie {nome}! {esa}'
     ],
     punteggio: [
-      'Intonazione al {punti} per cento — {agg}!',
-      'Il punteggio dice {punti} per cento: complimenti!',
-      '{punti} per cento di intonazione — {esa}',
-      'Con un {punti} per cento siamo al top!'
+      'Intonazione al {punti} per cento \u2014 {agg}!',
+      'Il punteggio dice {punti} per cento: complimenti, {pub}!',
+      '{punti} per cento di intonazione \u2014 {esa}',
+      'Con un {punti} per cento siamo al top: che professionalit\u00e0!',
+      'Il misuratore dice {punti} per cento. {esa}',
+      '{punti} per cento: quasi da studio di registrazione!'
     ],
     stelle: [
       'Il pubblico ha votato {n} stelle! {esa}',
-      '{n} stelle su cinque — un successo!',
-      'Il verdetto: {n} stelle! Che serata!'
+      '{n} stelle su cinque \u2014 un successo, {pub}!',
+      'Il verdetto \u00e8 unanime: {n} stelle! Che serata!',
+      'Pioggia di stelle: {n}! {nome} pu\u00f2 inchinarsi.',
+      'E il pubblico risponde con {n} stelle: standing ovation!'
     ],
     pausa: [
       'Intanto sorseggiate qualcosa, tra poco si ricanta! {esa}',
-      'La musica riparte subito — restate con noi!',
-      'Chi vuole cantare la prossima? La coda è aperta!',
-      'Che bello stare qui con voi stasera. Si continua!',
-      'La serata è appena cominciata — {esa}'
+      'La musica riparte subito \u2014 restate con noi, {pub}!',
+      'Chi vuole cantare la prossima? La coda \u00e8 aperta!',
+      'Che bello stare qui con voi stasera. Si continua, {pub}!',
+      'La serata \u00e8 appena cominciata \u2014 {esa}',
+      'Piccolo respiro, {pub}: la voce si scalda e si ricanta.',
+      'Tra un brindisi e l\'altro, preparate la canzone giusta.',
+      'Il palco riposa un istante\u2026 ma solo un istante, {pub}!'
     ]
   };
 
   function scegli(a) { return a[Math.floor(Math.random() * a.length)]; }
   function frase(tipo, dati) {
-    const tpl = scegli(TPL[tipo] || TPL.pausa);
-    let f = tpl
-      .replace(/{nome}/g, (dati && dati.nome) || 'il nostro campione')
-      .replace(/{titolo}/g, (dati && dati.titolo) || 'la prossima canzone')
-      .replace(/{punti}/g, (dati && dati.punti) || '100')
-      .replace(/{n}/g, (dati && dati.n) || '5')
-      .replace(/{agg}/g, scegli(AGG))
-      .replace(/{esa}/g, scegli(ESA))
-      .replace(/{inc}/g, scegli(INC));
-    /* anti-ripetizione: se uguale all'ultima, rigenera una volta */
-    if (ultime.includes(f)) {
-      f = f.replace(/{?}?/g, '') + ' ' + scegli(ESA);
+    function una() {
+      const tpl = scegli(TPL[tipo] || TPL.pausa);
+      return tpl
+        .replace(/{nome}/g, (dati && dati.nome) || 'il nostro campione')
+        .replace(/{titolo}/g, (dati && dati.titolo) || 'la prossima canzone')
+        .replace(/{punti}/g, (dati && dati.punti) || '100')
+        .replace(/{n}/g, (dati && dati.n) || '5')
+        .replace(/{agg}/g, scegli(AGG))
+        .replace(/{esa}/g, scegli(ESA))
+        .replace(/{inc}/g, scegli(INC))
+        .replace(/{pub}/g, scegli(PUB));
     }
+    let f = una(), guard = 0;
+    while (ultime.includes(f) && guard++ < 3) f = una();
     ultime.push(f);
     if (ultime.length > 8) ultime.shift();
     return f;

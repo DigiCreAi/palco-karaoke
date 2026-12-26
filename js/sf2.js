@@ -1448,7 +1448,7 @@ const SF2 = (() => {
          100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
          uccise prima ancora di sentirsene l'attacco — con la finestra lunga
          il cap le falciava e la musica «spariva» a tratti. */
-      const maxV = window.PALCO_AUDIO_LEGGERO ? 48 : 80;   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
+      const maxV = window.PALCO_AUDIO_LEGGERO ? 72 : 80;   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       const ora = v.born;
       let attive = 0;
       for (const w of this._voices) {
@@ -1543,6 +1543,15 @@ const SF2 = (() => {
 
     _tick() {
       if (!this.playing) return;
+      try { this._tickVero(); } catch (e) { console.warn('scheduler:', e && e.message); }
+      /* la catena di scheduling non deve morire mai (v95.16): anche se un tick
+         esplode, il successivo viene riprogrammato finche' ci sono note */
+      if (this.playing && this.notes && this._schedIdx < this.notes.length) {
+        this._timeout = setTimeout(() => this._tick(), 120);
+      }
+    }
+
+    _tickVero() {
       const now = this.ctx.currentTime;
       /* v95.7 — finestra più larga (3s invece di 1.5s): le note vengono
          schedulate in WebAudio con largo anticipo, quindi anche se il main
@@ -1562,7 +1571,7 @@ const SF2 = (() => {
              50ms; le note lunghe iniziate durante lo stallo partono da ora,
              troncate; le note appena passate (<120ms) restano allineate. */
           const fine = when + dur;
-          if (fine < now - 0.05) { this._schedIdx++; continue; }
+          if (fine < now - (window.PALCO_AUDIO_LEGGERO ? 0.6 : 0.05)) { this._schedIdx++; continue; }
           const w = Math.max(when, now + 0.005);
           const dw = Math.max(0.03, fine - w);
           try {
@@ -1570,9 +1579,6 @@ const SF2 = (() => {
           } catch (e) { console.warn('nota saltata:', e && e.message, n.midi); }
         }
         this._schedIdx++;
-      }
-      if (this._schedIdx < this.notes.length) {
-        this._timeout = setTimeout(() => this._tick(), 120);
       }
     }
 

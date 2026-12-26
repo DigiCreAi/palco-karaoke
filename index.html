@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="logo"><span class="logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></g></svg></span> PALCO <span class="logo-sub">Karaoke Studio</span></div>
     <div class="top-actions">
       <div class="dc-brand">un prodotto di <b>DigiCreAi</b></div>
-      <button id="btn-tv" class="btn ghost" title="Collega la TV">📺 TV</button>
+      <button id="btn-tv" class="btn ghost" title="Collega la TV">TV</button>
       <button id="btn-temi" class="btn ghost">Temi</button>
       <button id="btn-menu" class="btn ghost ico" title="Menù" aria-label="Menù"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g></svg></button>
     </div>
@@ -88,8 +88,8 @@ document.addEventListener("DOMContentLoaded",function(){
         <div class="collega-basi">
           <input type="text" id="nome-cartella" placeholder="Nome cartella (es. Festa anni 80)" maxlength="40" style="margin-top:10px">
           <div class="dz-buttons" style="margin-top:8px">
-            <button id="btn-collega-basi" class="btn ghost">📁 Collega file (.mid .kar)</button>
-            <button id="btn-collega-cartella" class="btn ghost">📂 Collega una cartella</button>
+            <button id="btn-collega-basi" class="btn ghost">Collega file (.mid .kar)</button>
+            <button id="btn-collega-cartella" class="btn ghost">Collega una cartella</button>
           </div>
         </div>
         <input type="file" id="input-basi-mie" multiple accept=".mid,.kar,.mp3,.wav,.m4a,.ogg,.flac,.lrc" hidden>
@@ -516,17 +516,17 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <div id="emoji-bar" hidden>
-  <button class="emoji-btn" data-e="😍">😍</button>
-  <button class="emoji-btn" data-e="🔥">🔥</button>
-  <button class="emoji-btn" data-e="👏">👏</button>
-  <button class="emoji-btn" data-e="⭐">⭐</button>
-  <button class="emoji-btn neg" data-e="💩" title="Voto negativo">💩</button>
+  <button class="emoji-btn" data-e="😍"></button>
+  <button class="emoji-btn" data-e="🔥"></button>
+  <button class="emoji-btn" data-e="👏"></button>
+  <button class="emoji-btn" data-e="⭐"></button>
+  <button class="emoji-btn neg" data-e="💩" title="Voto negativo"></button>
   <span id="emoji-cont"></span>
 </div>
 
 <div id="modal-report" class="modal">
   <div class="modal-card">
-    <h3>🎤 La tua performance</h3>
+    <h3>La tua performance</h3>
     <div class="rep-griglia">
       <div><span>Intonazione</span><b id="rep-inton">—</b></div>
       <div><span>Note coperte</span><b id="rep-copertura">—</b></div>
@@ -564,7 +564,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <p class="hint" id="cast-stato">Preparo il Chromecast…</p>
     <div class="row-flex">
       <button id="btn-cast-prova" class="btn primary" hidden>Trasmetti alla TV</button>
-      <button id="btn-cast-invia" class="btn primary">📺 Invia alla TV (automatico)</button>
+      <button id="btn-cast-invia" class="btn primary">Invia alla TV (automatico)</button>
       <button id="btn-cast-link" class="btn">Copia il link della TV</button>
     </div>
     <p class="hint" style="border-left:3px solid #f59e0b;padding-left:10px"><b>★ Senza digitare niente:</b> apri PALCO nel browser della TV (anche solo la home; salvalo nei preferiti la prima volta), poi tocca <b>«Invia alla TV»</b>: la TV riceve l'invito e diventa schermo TV da sola, già collegata. E se sulla TV compare il <b>QR</b>, inquadralo col telefono: il telecomando si collega da solo.</p>
@@ -1257,6 +1257,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/config.js?v=72"></script>
 <script src="js/licenza.js?v=72"></script>
 <script src="js/report.js?v=92"></script>
+<script src="js/voce.js?v=95"></script>
 <script src="js/djfx.js?v=91"></script>
 <script src="js/presentatore.js?v=91"></script>
 <script src="js/gara.js?v=72"></script>

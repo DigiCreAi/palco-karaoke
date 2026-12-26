@@ -88,7 +88,7 @@
     for (let i = 1; i <= 5; i++) {
       const b = document.createElement('button');
       b.className = 'stella-btn';
-      b.textContent = '★';
+      b.innerHTML = (window.ICONE ? window.ICONE.svg('star') : '★');
       b.style.cssText = 'font-size:1.8rem;background:none;border:none;cursor:pointer;color:#E8A33D;padding:2px 6px';
       b.addEventListener('click', () => {
         votiPubblico.push(i);

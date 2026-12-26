@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-gh-89';
+const CACHE = 'palco-gh-90';
 
 const PICCOLI = [
   'index.html',
@@ -32,6 +32,7 @@ const PICCOLI = [
   'js/app.js',
   'js/extra.js',
   'js/presentatore.js',
+  'js/voce.js',
   'js/djfx.js',
   'css/djfx.css',
   'audio/djfx/frase1.mp3',

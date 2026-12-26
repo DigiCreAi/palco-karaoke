@@ -506,6 +506,14 @@ function creaLumo(canvas) {
   }
   function tts(testo, onEnd) {
     let dur = 2600 + Math.min(5200, String(testo || '').length * 62);
+    /* voce online realistica via audio (v95.16): fondamentale sulle TV */
+    if (window.PALCO_VOCE && testo) {
+      let finita = false;
+      const fin = () => { if (finita) return; finita = true; if (onEnd) onEnd(); };
+      try { window.PALCO_VOCE.parla(testo, { pitch: 0.55, rate: 1.03, onend: fin }); } catch (e) { /* noop */ }
+      setTimeout(fin, dur + 4000);
+      return dur;
+    }
     try {
       if ('speechSynthesis' in window && testo) {
         const t = String(testo).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ').replace(/\b\d{3}\b/g, m => m.split('').join(' ')).replace(/\s+/g, ' ').trim();   // v93 — "883" si legge "otto otto tre"
@@ -528,6 +536,7 @@ function creaLumo(canvas) {
     return dur;
   }
   function zittaVoce() {
+    try { if (window.PALCO_VOCE) window.PALCO_VOCE.ferma(); } catch (e) { /* noop */ }
     try { if (audioCorr) { audioCorr.pause(); audioCorr = null; } } catch (e) { /* noop */ }
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* noop */ }
   }
@@ -545,8 +554,11 @@ function creaLumo(canvas) {
     bubbleEl = wrap.querySelector('#djfx-bubble');
     textEl = wrap.querySelector('#djfx-text');
     engine = creaLumo(canvas);
+    let frameDj = 0;
     (function loop(now) {
       requestAnimationFrame(loop);
+      if (wrap.hidden) return;   /* palco chiuso: niente disegno, CPU libera per la musica */
+      if (window.PALCO_AUDIO_LEGGERO && modalita === 'overlay' && ((frameDj++) % 3)) return;   /* TV debole: overlay a 1/3 dei frame */
       const bf = now / 1000 * 124 / 60;
       const bp = bf - Math.floor(bf);
       const kick = Math.exp(-bp * 4.2);

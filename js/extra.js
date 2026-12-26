@@ -34,16 +34,22 @@
         'Ciao a tutti, benvenuti al karaoke! Io sono {N}.',
         'Una serata, una canzone: preparate la voce!',
         'Chi canta, vive due volte. Si parte!',
+        'Buonasera a tutti! Io sono {N}: che serata ci aspetta.',
+        'Luci, microfono, azione: si comincia!',
       ],
       brano: [
         'E adesso: {T}. Che spettacolo!',
         'Parole loro, musica nostra: {T}. Forza!',
         'Tra luci e applausi arriva {T}. Si canta!',
+        'In arrivo una canzone che conoscete tutti: {T}!',
+        'Preparate le mani e la voce: {T}!',
       ],
       fine: [
         'Bravissimi! Grazie per questa canzone.',
         'Che voce! Mi raccomodo, si riparte presto.',
         'Grazie di cuore, a presto con un’altra canzone!',
+        'Che emozione, signori! Grazie davvero.',
+        'Applausi, applausi, applausi: che serata!',
       ],
     },
   };
@@ -76,12 +82,13 @@
 
   /* parla la frase; restituisce la durata stimata in ms (0 se nessuna voce) */
   function presParla(testo) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return 0;
+    if (typeof window === 'undefined' || (!('speechSynthesis' in window) && !window.PALCO_VOCE)) return 0;
     try {
       const t = String(testo)
         .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
         .replace(/\s+/g, ' ').trim();
       if (!t) return 0;
+      if (window.PALCO_VOCE) { window.PALCO_VOCE.parla(t, (VOCE[PRES.name] || { pitch: 1, rate: 1 })); return Math.max(1600, t.length * 62); }
       const u = new SpeechSynthesisUtterance(t);
       const cfg = VOCE[PRES.name] || { pitch: 1, rate: 1 };
       u.lang = PRES.voice || 'it-IT';

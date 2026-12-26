@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.15';
+  const VERSIONE = 'v95.16';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -84,7 +84,8 @@
       try {
         const touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
         const piccolo = Math.min(window.innerWidth || 1280, window.innerHeight || 800) < 820;
-        return (touch && piccolo) ? 'soundfont/TimGM6mb.sf2' : 'soundfont/GeneralUser-GS.sf2';
+        const tv = /[?&](tv|TV)=1/.test(location.search) || !!window.PALCO_AUDIO_LEGGERO;
+        return (tv || (touch && piccolo)) ? 'soundfont/TimGM6mb.sf2' : 'soundfont/GeneralUser-GS.sf2';
       } catch (e) { return 'soundfont/GeneralUser-GS.sf2'; }
     })(),
     lyrIdx: -2,            // indice riga corrente mostrata
@@ -919,7 +920,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= 100) {
+    if (now - (S._lastViz || 0) >= (window.PALCO_AUDIO_LEGGERO ? 220 : 100)) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -1174,9 +1175,13 @@
     let nowDone = false;
     for (const n of nodes) {
       const sung = n.t <= et;
-      n.el.classList.toggle('sung', sung);
-      if (!sung && !nowDone) { n.el.classList.add('now'); nowDone = true; }
-      else n.el.classList.remove('now');
+      /* v95.16 — si toccano le classi solo quando cambiano davvero:
+         prima ogni tick (20 Hz) riscriveva 100+ nodi e su TV sluggish
+         il main thread restava saturo, con la musica a scatti */
+      if (n._s !== sung) { n._s = sung; n.el.classList.toggle('sung', sung); }
+      const isNow = !sung && !nowDone;
+      if (isNow) nowDone = true;
+      if (n._n !== isNow) { n._n = isNow; if (isNow) n.el.classList.add('now'); else n.el.classList.remove('now'); }
     }
   }
 
@@ -1238,8 +1243,9 @@
     /* ricerca binaria: la dimensione più grande che sta in 3 righe dentro il palco */
     const cerca = controllaLarghezza => {
       let lo = MIN, hi = MAX, best = MIN;
-      /* V41 — 4 iterazioni (prima 11): precisione ~6 px, un quarto dei blocchi */
-      for (let k = 0; k < 4; k++) {
+      /* V41 — 4 iterazioni (prima 11); in modalita' leggera 3 (v95.16: meno layout sul palco TV) */
+      const iterFit = window.PALCO_AUDIO_LEGGERO ? 3 : 4;
+      for (let k = 0; k < iterFit; k++) {
         const mid = (lo + hi) / 2;
         if (fitAt(mid, controllaLarghezza).ok) { best = mid; lo = mid; } else hi = mid;
       }
@@ -2422,7 +2428,7 @@
         const del = document.createElement('button');
         del.className = 'btn small ghost';
         del.type = 'button';
-        del.textContent = '🗑';
+        del.innerHTML = (window.ICONE ? window.ICONE.svg('cestino') : '✕');
         del.title = 'Cancella questa base';
         del.onclick = (e) => {
           e.stopPropagation();
