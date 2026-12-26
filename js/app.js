@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.27';
+  const VERSIONE = 'v95.28';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -341,11 +341,11 @@
     const tel = eMobile();
     const t = S.ctx.currentTime;
     const imp = (pp, v) => { try { pp.setTargetAtTime(v, t, 0.05); } catch (e) { pp.value = v; } };
-    imp(S.limiter.threshold, leg ? -6 : (tel ? -3 : -0.5));
-    imp(S.limiter.knee, leg ? 12 : (tel ? 8 : 1));
-    imp(S.limiter.ratio, leg ? 4 : (tel ? 6 : 20));
-    imp(S.limiter.attack, leg ? 0.012 : 0.003);
-    imp(S.limiter.release, leg ? 0.30 : 0.12);
+    imp(S.limiter.threshold, leg ? -2 : (tel ? -3 : -0.5));
+    imp(S.limiter.knee, leg ? 18 : (tel ? 8 : 1));
+    imp(S.limiter.ratio, leg ? 2 : (tel ? 6 : 20));
+    imp(S.limiter.attack, leg ? 0.02 : 0.003);
+    imp(S.limiter.release, leg ? 0.35 : 0.12);   /* v95.28: quasi trasparente — a -6dB/ratio4 pompava il volume (tremolio) */
   }
 
   /* v95.26 — diagnostica audio a schermo (leggibile in una foto):
@@ -366,21 +366,39 @@
     const ov = document.createElement('div');
     ov.id = 'diag-overlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(5,8,20,.97);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px';
-    ov.innerHTML = '<div style="max-width:900px;width:100%"><div style="font:700 15px system-ui;letter-spacing:3px;color:#7dd3fc">PALCO · DIAGNOSTICA AUDIO</div><pre id="diag-testo" style="white-space:pre-wrap;font:600 20px/1.55 system-ui;margin:14px 0">misuro i frame per 2,5 secondi… tra poco senti due bip: tremano anche quelli?</pre><div style="color:#94a3b8;font:600 15px system-ui">tocca per chiudere</div></div>';
+    ov.innerHTML = '<div style="max-width:900px;width:100%"><div style="font:700 15px system-ui;letter-spacing:3px;color:#7dd3fc">PALCO · DIAGNOSTICA AUDIO</div><pre id="diag-testo" style="white-space:pre-wrap;font:600 20px/1.55 system-ui;margin:14px 0">misuro per 3 secondi: lascia partire una canzone e ascolta i due bip…</pre><div style="color:#94a3b8;font:600 15px system-ui">tocca per chiudere</div></div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', () => { try { ov.remove(); } catch (e) { /* noop */ } });
     setTimeout(() => { try { ov.remove(); } catch (e) { /* noop */ } }, 25000);
     try { beep(880); setTimeout(() => { try { beep(880); } catch (e) { /* noop */ } }, 400); } catch (e) { /* noop */ }
+    /* misura SOTTO CARICO (3s): frame, voci del synth, riduzione del
+       limitatore e deriva dell'orologio audio rispetto al tempo reale */
     let frames = 0, maxGap = 0, last = performance.now();
     const t0 = last;
+    const ct0 = ctx ? ctx.currentTime : 0;
+    let maxVoci = 0, minRed = 0;
+    const campiona = () => {
+      try {
+        const sn = (S.player && S.player._voices) ? S.player : (S.synth || S.player);
+        if (sn && sn._voices && sn._voices.length > maxVoci) maxVoci = sn._voices.length;
+        if (S.limiter && S.limiter.reduction != null && S.limiter.reduction < minRed) minRed = S.limiter.reduction;
+      } catch (e) { /* noop */ }
+    };
+    const ivCamp = setInterval(campiona, 150);
     const passo = now => {
       const gap = now - last; last = now;
       if (gap > maxGap) maxGap = gap;
       frames++;
-      if (now - t0 < 2500) { requestAnimationFrame(passo); return; }
+      if (now - t0 < 3000) { requestAnimationFrame(passo); return; }
+      clearInterval(ivCamp); campiona();
       const fps = Math.round(frames / ((now - t0) / 1000));
-      righe.push('frame in 2,5s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms');
-      righe.push(maxGap > 100 ? 'ATTENZIONE: blocchi >100ms = il processore si ferma e l’audio tremola.' : 'blocchi contenuti: il thread non si ferma.');
+      const deriva = ctx ? Math.round((now - t0) - (ctx.currentTime - ct0) * 1000) : 0;
+      righe.push('frame in 3s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms');
+      righe.push('sotto carico: voci max ' + maxVoci + ' · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
+      if (!maxVoci) righe.push('Nessuna voce misurata: avvia una canzone e premi di nuovo Diagnostica mentre suona.');
+      else if (deriva > 120 || maxGap > 120) righe.push('ATTENZIONE: con la musica il processore/audio si ferma (tremolio da carico).');
+      else if (minRed < -3) righe.push('Il limitatore sta pompando parecchio: possibile tremolio di volume.');
+      else righe.push('sotto carico tutto regolare nei numeri.');
       const el = document.getElementById('diag-testo');
       if (el) el.textContent = righe.join('\n');
     };
@@ -407,11 +425,11 @@
         S.limiter = S.ctx.createDynamicsCompressor();
         /* sul telefono il diffusore è piccolo: si lascia più margine
            (soglia −3 dBFS) così i fortissimo non storpiano il cono */
-        S.limiter.threshold.value = leg ? -6 : (tel ? -3 : -0.5);
-        S.limiter.knee.value = leg ? 12 : (tel ? 8 : 1);
-        S.limiter.ratio.value = leg ? 4 : (tel ? 6 : 20);
-        S.limiter.attack.value = leg ? 0.012 : 0.003;
-        S.limiter.release.value = leg ? 0.30 : 0.12;   /* v95.23 TV: limite dolce — prima ratio 20 attacca in 3ms e «grattava» le punte (audio gracchiante) */
+        S.limiter.threshold.value = leg ? -2 : (tel ? -3 : -0.5);
+        S.limiter.knee.value = leg ? 18 : (tel ? 8 : 1);
+        S.limiter.ratio.value = leg ? 2 : (tel ? 6 : 20);
+        S.limiter.attack.value = leg ? 0.02 : 0.003;
+        S.limiter.release.value = leg ? 0.35 : 0.12;   /* v95.23 TV dolce; v95.28 quasi trasparente anti-pompaggio */
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
