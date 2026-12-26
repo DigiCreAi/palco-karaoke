@@ -107,6 +107,11 @@ function creaLumo(canvas) {
 
     ctx.clearRect(0, 0, W, H);
     // ============ LUCI STROBOSCOPICHE (sfondo): fari + flash ============
+    /* v95.23 TV: niente fasci animati propri del presentatore — si
+       sommavano a quelli dello sfondo (doppio sfondo) e sparivano di
+       colpo a fine presentazione. Sul palco restano solo quelli
+       continui dello sfondo scelto. */
+    if (!window.PALCO_AUDIO_LEGGERO) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 3; k++) {
@@ -126,6 +131,7 @@ function creaLumo(canvas) {
       ctx.fill();
     }
     ctx.restore();
+    }
     for (let i = bursts.length - 1; i >= 0; i--) {
       const p = bursts[i];
       p.life += .016;
@@ -566,7 +572,7 @@ function creaLumo(canvas) {
     (function loop(now) {
       requestAnimationFrame(loop);
       if (wrap.hidden) return;   /* palco chiuso: niente disegno, CPU libera per la musica */
-      if (window.PALCO_AUDIO_LEGGERO && ((frameDj++) % (modalita === 'splash' ? 5 : 6))) return;   /* v95.19 TV: splash ~12fps, overlay ~10fps — il disegno non ruba il thread allo scheduler audio */
+      if (window.PALCO_AUDIO_LEGGERO && ((frameDj++) % (modalita === 'splash' ? 7 : 6))) return;   /* v95.19 TV: splash ~12fps, overlay ~10fps — il disegno non ruba il thread allo scheduler audio */
       const bf = now / 1000 * 124 / 60;
       const bp = bf - Math.floor(bf);
       const kick = Math.exp(-bp * 4.2);

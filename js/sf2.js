@@ -219,7 +219,7 @@ const SF2 = (() => {
     constructor(ctx) {
       this.ctx = ctx;
       this.out = ctx.createGain();
-      this.out.gain.value = 0.85;   // v43 — margine anti-clipping (guida GeneralUser: gain ridotto)
+      this.out.gain.value = window.PALCO_AUDIO_LEGGERO ? 0.7 : 0.85;   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
 
       /* catena: bus → EQ a due bande (pulsanti del pannello Suono) →
          filtro «pulisci audio» → uscita del player. Il limiter/master

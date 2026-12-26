@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.22';
+  const VERSIONE = 'v95.23';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -336,7 +336,7 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC({ latencyHint: window.PALCO_AUDIO_LEGGERO ? 0.6 : 0.3 });   // v82 — TV deboli: buffer più ampio = zero scatti
+      S.ctx = new AC({ latencyHint: window.PALCO_AUDIO_LEGGERO ? 0.9 : 0.3 });   // v82 — TV deboli: buffer più ampio = zero scatti
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -348,15 +348,16 @@
          segnale passa identico, sopra si abbassa quel tanto che basta a
          non superare lo zero. La dinamica del brano resta intatta. */
       const tel = eMobile();
+      const leg = !!window.PALCO_AUDIO_LEGGERO;
       try {
         S.limiter = S.ctx.createDynamicsCompressor();
         /* sul telefono il diffusore è piccolo: si lascia più margine
            (soglia −3 dBFS) così i fortissimo non storpiano il cono */
-        S.limiter.threshold.value = tel ? -3 : -0.5;
-        S.limiter.knee.value = tel ? 8 : 1;
-        S.limiter.ratio.value = tel ? 6 : 20;
-        S.limiter.attack.value = 0.003;
-        S.limiter.release.value = 0.12;
+        S.limiter.threshold.value = leg ? -6 : (tel ? -3 : -0.5);
+        S.limiter.knee.value = leg ? 12 : (tel ? 8 : 1);
+        S.limiter.ratio.value = leg ? 4 : (tel ? 6 : 20);
+        S.limiter.attack.value = leg ? 0.012 : 0.003;
+        S.limiter.release.value = leg ? 0.30 : 0.12;   /* v95.23 TV: limite dolce — prima ratio 20 attacca in 3ms e «grattava» le punte (audio gracchiante) */
         S.master.connect(S.limiter);
       } catch (e) { S.limiter = null; }
       const masterOut = S.limiter || S.master;
@@ -921,7 +922,7 @@
       // la guida melodica segue il brano anche quando è attiva dal pannello
       if (window.EXTRA && window.EXTRA.guidaTick) window.EXTRA.guidaTick();
     }
-    if (now - (S._lastViz || 0) >= (window.PALCO_AUDIO_LEGGERO ? 600 : 100)) {
+    if (now - (S._lastViz || 0) >= (window.PALCO_AUDIO_LEGGERO ? 800 : 100)) {
       S._lastViz = now;
       updateViz(false);
     }
@@ -1361,8 +1362,7 @@
         g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(xm1, h); g.lineTo(xm0, h);
         g.closePath(); g.fill();
       };
-      beam(w * 0.06, w * 0.20, w * 0.10, w * 0.52, '255,255,255');
-      beam(w * 0.80, w * 0.94, w * 0.48, w * 0.90, '160,220,255');
+      /* fasci: disegnati animati da paintSfondoPalco (v95.23) */
       glow(w * 0.5, -h * 0.1, R * 0.55, '120,180,255', 0.18);
     } else if (sf === 'disco') {
       base.addColorStop(0, '#0a0620'); base.addColorStop(1, '#04030c');
@@ -1402,12 +1402,31 @@
   let _sfCache = null;
   function paintSfondoPalco(g, w, h, sf) {
     const key = sf + '|' + w + 'x' + h;
-    if (_sfCache && _sfCache.key === key && _sfCache.cvs) { g.drawImage(_sfCache.cvs, 0, 0); return; }
-    const off = document.createElement('canvas');
-    off.width = w; off.height = h;
-    paintSfondoPalcoDisegna(off.getContext('2d'), w, h, sf);
-    _sfCache = { key: key, cvs: off };
-    g.drawImage(off, 0, 0);
+    if (!(_sfCache && _sfCache.key === key && _sfCache.cvs)) {
+      const off = document.createElement('canvas');
+      off.width = w; off.height = h;
+      paintSfondoPalcoDisegna(off.getContext('2d'), w, h, sf);
+      _sfCache = { key: key, cvs: off };
+    }
+    g.drawImage(_sfCache.cvs, 0, 0);
+    /* v95.23 — fari ANIMATI anche durante il brano (prima si muovevano
+       solo dietro il presentatore, poi restavano fermi).webkit Solo due
+       poligoni con gradiente: costo minimo a ogni disegno. */
+    if (sf === 'fari') {
+      const t = performance.now() / 1000;
+      const sway = Math.sin(t * 0.6) * w * 0.09;
+      const pulse = 0.75 + 0.25 * Math.sin(t * 1.4);
+      const beamA = (x0, x1, xm0, xm1, col) => {
+        const bg2 = g.createLinearGradient(0, 0, 0, h);
+        bg2.addColorStop(0, 'rgba(' + col + ',' + (0.26 * pulse) + ')');
+        bg2.addColorStop(1, 'rgba(' + col + ',0)');
+        g.fillStyle = bg2; g.beginPath();
+        g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(xm1 + sway, h); g.lineTo(xm0 + sway, h);
+        g.closePath(); g.fill();
+      };
+      beamA(w * 0.06, w * 0.20, w * 0.08, w * 0.48, '255,255,255');
+      beamA(w * 0.80, w * 0.94, w * 0.52, w * 0.92, '160,220,255');
+    }
   }
 
   function drawStage(c, mode, fx, withText, clear, withVideo) {
@@ -1438,7 +1457,7 @@
     // lo sfondo, che sembrava ridisegnarsi «classico»)
     const sfNow = document.documentElement.getAttribute('data-sfondo') || 'classico';
     if (data) {
-      const dim = sfNow === 'classico' ? 1 : 0.35;
+      const dim = window.PALCO_AUDIO_LEGGERO ? (sfNow === 'classico' ? 0.5 : 0) : (sfNow === 'classico' ? 1 : 0.35);
       let bass = 0; for (let i = 0; i < 12; i++) bass += data[i] || 0; bass /= 12 * 255;
       const cols = ['255,61,138', '34,211,238', '180,91,224', '255,209,102'];
       for (let i = 0; i < 4; i++) {
@@ -1452,7 +1471,7 @@
     }
 
     if (data && mode === 'bars') {
-      const bars = 56, step = Math.max(1, Math.floor(data.length * 0.72 / bars));
+      const bars = window.PALCO_AUDIO_LEGGERO ? 40 : 56, step = Math.max(1, Math.floor(data.length * 0.72 / bars));
       const bw = w / bars;
       const grad = g.createLinearGradient(0, h, 0, 0);
       const pal = { neon: ['#ff2d95', '#8b00ff', '#00e5ff'], sipario: ['#ff5a3c', '#c22e3c', '#ffb35c'], fari: ['#38bdf8', '#bae6fd', '#ffffff'], notte: ['#245bff', '#66c8ff', '#ffffff'], disco: ['#ffd166', '#ff2d95', '#00e5ff'] }[sfNow] || ['#ff3d8a', '#b45be0', '#22d3ee'];
@@ -1461,8 +1480,8 @@
       for (let i = 0; i < bars; i++) {
         let v = 0;
         for (let j = 0; j < step; j++) v = Math.max(v, data[i * step + j] || 0);
-        const bh = Math.max(2, (v / 255) * h * 0.92);
-        g.globalAlpha = 0.30 + 0.25 * (v / 255);
+        const bh = Math.max(2, (v / 255) * h * (sfNow === 'classico' ? 0.92 : 0.42));
+        g.globalAlpha = (sfNow === 'classico' ? 0.30 : 0.16) + (sfNow === 'classico' ? 0.25 : 0.20) * (v / 255);
         g.fillRect(i * bw + bw * 0.22, h - bh, bw * 0.56, bh);
       }
       g.globalAlpha = 1;
