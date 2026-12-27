@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.32';
+  const VERSIONE = 'v95.33';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -376,6 +376,16 @@
     let frames = 0, maxGap = 0, last = performance.now(), blocchi = 0;
     const t0 = last;
     const ct0 = ctx ? ctx.currentTime : 0;
+    /* v95.33 — contesto-orologio di controllo a 48000 Hz: stessa finestra
+       di misura, nessun nodo. Se lui resta indietro e il principale no,
+       il sink del dispositivo va a 44100 e il principale deve restarci. */
+    let ctxCtl = null, ctCtl0 = 0;
+    try {
+      const AC2 = window.AudioContext || window.webkitAudioContext;
+      ctxCtl = new AC2({ sampleRate: 48000 });
+      if (ctxCtl.state === 'suspended') ctxCtl.resume();
+      ctCtl0 = ctxCtl.currentTime;
+    } catch (e) { ctxCtl = null; }
     let maxVoci = 0, maxVociOra = 0, minRed = 0;
     const campiona = () => {
       try {
@@ -406,6 +416,15 @@
       const deriva = ctx ? Math.round((now - t0) - (ctx.currentTime - ct0) * 1000) : 0;
       righe.push('frame in 3s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms  blocchi>100ms: ' + blocchi);
       righe.push('sotto carico: voci max ' + maxVoci + ' (che suonano ORA max ' + maxVociOra + ') · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
+      try {
+        if (ctxCtl && ctxCtl.state === 'running') {
+          const derivaCtl = Math.round((now - t0) - (ctxCtl.currentTime - ctCtl0) * 1000);
+          righe.push('controllo a 48000Hz (secondo contesto): ritardo di ' + derivaCtl + 'ms');
+        } else {
+          righe.push('controllo a 48000Hz: non partito (' + (ctxCtl ? ctxCtl.state : 'n.d.') + ')');
+        }
+        if (ctxCtl) ctxCtl.close();
+      } catch (e) { /* noop */ }
       if (!maxVoci) righe.push('Nessuna voce misurata: avvia una canzone e premi di nuovo Diagnostica mentre suona.');
       else if (deriva > 120 || maxGap > 120) righe.push('ATTENZIONE: con la musica il processore/audio si ferma (tremolio da carico).');
       else if (minRed < -3) righe.push('Il limitatore sta pompando parecchio: possibile tremolio di volume.');
@@ -419,7 +438,7 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 0.9 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 0.9, sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.32: in debole frequenza NATIVA del sink (forzare 48000 su sink diversi = ricampionamento software e orologio audio indietro del 4-6%)
+      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 0.9, sampleRate: 44100 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 0.9, sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.33: in debole contesto a 44100 — su Chromecast l'orologio a 48000 restava indietro del ~7% anche con 25 voci (sospetto sink HAL a 44100 senza ricampionamento); la diagnostica misura insieme un contesto di controllo a 48000
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
