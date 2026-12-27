@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.33';
+  const VERSIONE = 'v95.34';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -379,12 +379,13 @@
     /* v95.33 — contesto-orologio di controllo a 48000 Hz: stessa finestra
        di misura, nessun nodo. Se lui resta indietro e il principale no,
        il sink del dispositivo va a 44100 e il principale deve restarci. */
-    let ctxCtl = null, ctCtl0 = 0;
+    let ctxCtl = null, ctCtl0 = 0, tCtl0 = 0;
     try {
       const AC2 = window.AudioContext || window.webkitAudioContext;
       ctxCtl = new AC2({ sampleRate: 48000 });
       if (ctxCtl.state === 'suspended') ctxCtl.resume();
       ctCtl0 = ctxCtl.currentTime;
+      tCtl0 = performance.now();   /* istante del controllo: prima si includeva il tempo di creazione */
     } catch (e) { ctxCtl = null; }
     let maxVoci = 0, maxVociOra = 0, minRed = 0;
     const campiona = () => {
@@ -418,7 +419,7 @@
       righe.push('sotto carico: voci max ' + maxVoci + ' (che suonano ORA max ' + maxVociOra + ') · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
       try {
         if (ctxCtl && ctxCtl.state === 'running') {
-          const derivaCtl = Math.round((now - t0) - (ctxCtl.currentTime - ctCtl0) * 1000);
+          const derivaCtl = Math.round((now - tCtl0) - (ctxCtl.currentTime - ctCtl0) * 1000);
           righe.push('controllo a 48000Hz (secondo contesto): ritardo di ' + derivaCtl + 'ms');
         } else {
           righe.push('controllo a 48000Hz: non partito (' + (ctxCtl ? ctxCtl.state : 'n.d.') + ')');
@@ -460,8 +461,9 @@
         S.limiter.ratio.value = leg ? 2 : (tel ? 6 : 20);
         S.limiter.attack.value = leg ? 0.02 : 0.003;
         S.limiter.release.value = leg ? 0.35 : 0.12;   /* v95.23 TV dolce; v95.28 quasi trasparente anti-pompaggio */
-        S.master.connect(S.limiter);
+        if (!window.PALCO_DEBOLE) S.master.connect(S.limiter);   /* v95.34 */
       } catch (e) { S.limiter = null; }
+      if (window.PALCO_DEBOLE) S.limiter = null;   /* v95.34: in debole niente compressore nel percorso audio */
       const masterOut = S.limiter || S.master;
       /* Niente saturazione in uscita: qualunque curva (anche morbida)
          applicata a un segnale già pieno colora e «sporca» il suono, e il
@@ -471,14 +473,21 @@
       try {
         S.clip = S.ctx.createWaveShaper();
         S.clip.curve = null;
-        masterOut.connect(S.clip);
+        if (!window.PALCO_DEBOLE) masterOut.connect(S.clip);   /* v95.34 */
       } catch (e) { S.clip = null; }
-      const masterFinal = S.clip || masterOut;
-      S.vizAnalyser = S.ctx.createAnalyser();
-      S.vizAnalyser.fftSize = 256;
-      S.vizAnalyser.smoothingTimeConstant = 0.82;
-      masterFinal.connect(S.vizAnalyser);
-      S.vizAnalyser.connect(S.ctx.destination);
+      const masterFinal = window.PALCO_DEBOLE ? S.master : (S.clip || masterOut);   /* v95.34 */
+      if (window.PALCO_DEBOLE) {
+        /* v95.34: device debole, percorso diretto master -> uscita
+           (niente analizzatore: il visualizzatore e' fermo in questa modalita') */
+        S.master.connect(S.ctx.destination);
+        S.vizAnalyser = null;
+      } else {
+        S.vizAnalyser = S.ctx.createAnalyser();
+        S.vizAnalyser.fftSize = 256;
+        S.vizAnalyser.smoothingTimeConstant = 0.82;
+        masterFinal.connect(S.vizAnalyser);
+        S.vizAnalyser.connect(S.ctx.destination);
+      }
       // uscita per la registrazione video (audio del karaoke)
       S.masterFinal = masterFinal;
       try {

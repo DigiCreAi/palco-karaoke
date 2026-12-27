@@ -266,13 +266,20 @@ const SF2 = (() => {
       this.sub.gain.value = 0;
       this._subOn = false;
 
-      this.bus.connect(this.hp);
-      this.hp.connect(this.lp);
-      this.lp.connect(this.low);
-      this.low.connect(this.high);
-      this.high.connect(this.hs);
-      this.hs.connect(this.sub);
-      this.sub.connect(this.eqGain);
+      if (window.PALCO_DEBOLE) {
+        /* v95.34: device debole, bus diretto all'uscita — i filtri EQ
+           restano creati per i metodi del pannello Suono ma non sono
+           nel percorso e non vengono renderizzati */
+        this.bus.connect(this.eqGain);
+      } else {
+        this.bus.connect(this.hp);
+        this.hp.connect(this.lp);
+        this.lp.connect(this.low);
+        this.low.connect(this.high);
+        this.high.connect(this.hs);
+        this.hs.connect(this.sub);
+        this.sub.connect(this.eqGain);
+      }
       this.eqGain.connect(this.out);
 
       /* Riverbero: un convolutore con una risposta sintetica (2 s, coda
