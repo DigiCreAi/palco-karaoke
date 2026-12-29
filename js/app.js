@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.34';
+  const VERSIONE = 'v95.35';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -338,14 +338,15 @@
   function aggiornaLimiter() {
     if (!S.limiter || !S.ctx) return;
     const leg = !!window.PALCO_AUDIO_LEGGERO;
+    const deb = !!window.PALCO_DEBOLE;
     const tel = eMobile();
     const t = S.ctx.currentTime;
     const imp = (pp, v) => { try { pp.setTargetAtTime(v, t, 0.05); } catch (e) { pp.value = v; } };
-    imp(S.limiter.threshold, leg ? -2 : (tel ? -3 : -0.5));
-    imp(S.limiter.knee, leg ? 18 : (tel ? 8 : 1));
-    imp(S.limiter.ratio, leg ? 2 : (tel ? 6 : 20));
-    imp(S.limiter.attack, leg ? 0.02 : 0.003);
-    imp(S.limiter.release, leg ? 0.35 : 0.12);   /* v95.28: quasi trasparente — a -6dB/ratio4 pompava il volume (tremolio) */
+    imp(S.limiter.threshold, deb ? -3 : (leg ? -2 : (tel ? -3 : -0.5)));
+    imp(S.limiter.knee, deb ? 6 : (leg ? 18 : (tel ? 8 : 1)));
+    imp(S.limiter.ratio, deb ? 12 : (leg ? 2 : (tel ? 6 : 20)));
+    imp(S.limiter.attack, deb ? 0.003 : (leg ? 0.02 : 0.003));
+    imp(S.limiter.release, deb ? 0.18 : (leg ? 0.35 : 0.12));   /* v95.28: quasi trasparente — a -6dB/ratio4 pompava il volume (tremolio) */
   }
 
   /* v95.26 — diagnostica audio a schermo (leggibile in una foto):
@@ -382,9 +383,9 @@
     let ctxCtl = null, ctCtl0 = 0, tCtl0 = 0;
     try {
       const AC2 = window.AudioContext || window.webkitAudioContext;
-      ctxCtl = new AC2({ sampleRate: 48000 });
-      if (ctxCtl.state === 'suspended') ctxCtl.resume();
-      ctCtl0 = ctxCtl.currentTime;
+      ctxCtl = window.PALCO_DEBOLE ? null : new AC2({ sampleRate: 48000 }); /* v95.35 */
+      if (ctxCtl && ctxCtl.state === 'suspended') ctxCtl.resume();
+      ctCtl0 = ctxCtl ? ctxCtl.currentTime : 0;
       tCtl0 = performance.now();   /* istante del controllo: prima si includeva il tempo di creazione */
     } catch (e) { ctxCtl = null; }
     let maxVoci = 0, maxVociOra = 0, minRed = 0;
@@ -439,7 +440,7 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 0.9, sampleRate: 44100 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 0.9, sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.33: in debole contesto a 44100 — su Chromecast l'orologio a 48000 restava indietro del ~7% anche con 25 voci (sospetto sink HAL a 44100 senza ricampionamento); la diagnostica misura insieme un contesto di controllo a 48000
+      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 'playback', sampleRate: 44100 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 'playback', sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.33: in debole contesto a 44100 — su Chromecast l'orologio a 48000 restava indietro del ~7% anche con 25 voci (sospetto sink HAL a 44100 senza ricampionamento); la diagnostica misura insieme un contesto di controllo a 48000
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -456,14 +457,14 @@
         S.limiter = S.ctx.createDynamicsCompressor();
         /* sul telefono il diffusore è piccolo: si lascia più margine
            (soglia −3 dBFS) così i fortissimo non storpiano il cono */
-        S.limiter.threshold.value = leg ? -2 : (tel ? -3 : -0.5);
-        S.limiter.knee.value = leg ? 18 : (tel ? 8 : 1);
-        S.limiter.ratio.value = leg ? 2 : (tel ? 6 : 20);
-        S.limiter.attack.value = leg ? 0.02 : 0.003;
-        S.limiter.release.value = leg ? 0.35 : 0.12;   /* v95.23 TV dolce; v95.28 quasi trasparente anti-pompaggio */
-        if (!window.PALCO_DEBOLE) S.master.connect(S.limiter);   /* v95.34 */
+        S.limiter.threshold.value = window.PALCO_DEBOLE ? -3 : (leg ? -2 : (tel ? -3 : -0.5));
+        S.limiter.knee.value = window.PALCO_DEBOLE ? 6 : (leg ? 18 : (tel ? 8 : 1));
+        S.limiter.ratio.value = window.PALCO_DEBOLE ? 12 : (leg ? 2 : (tel ? 6 : 20));
+        S.limiter.attack.value = window.PALCO_DEBOLE ? 0.003 : (leg ? 0.02 : 0.003);
+        S.limiter.release.value = window.PALCO_DEBOLE ? 0.18 : (leg ? 0.35 : 0.12);   /* v95.23 TV dolce; v95.28 quasi trasparente anti-pompaggio */
+        S.master.connect(S.limiter);   /* v95.35: limitatore anche in debole, anti-clipping */
       } catch (e) { S.limiter = null; }
-      if (window.PALCO_DEBOLE) S.limiter = null;   /* v95.34: in debole niente compressore nel percorso audio */
+      /* v95.35: in debole il limitatore RESTA (soglia -3dB sotto): toglierlo faceva clippare la somma delle voci */
       const masterOut = S.limiter || S.master;
       /* Niente saturazione in uscita: qualunque curva (anche morbida)
          applicata a un segnale già pieno colora e «sporca» il suono, e il
@@ -477,9 +478,9 @@
       } catch (e) { S.clip = null; }
       const masterFinal = window.PALCO_DEBOLE ? S.master : (S.clip || masterOut);   /* v95.34 */
       if (window.PALCO_DEBOLE) {
-        /* v95.34: device debole, percorso diretto master -> uscita
-           (niente analizzatore: il visualizzatore e' fermo in questa modalita') */
-        S.master.connect(S.ctx.destination);
+        /* v95.35: device debole, master -> limitatore -> uscita
+           (niente analizzatore/clip/recDest: solo il limitatore anti-clipping) */
+        (S.limiter || S.master).connect(S.ctx.destination);
         S.vizAnalyser = null;
       } else {
         S.vizAnalyser = S.ctx.createAnalyser();

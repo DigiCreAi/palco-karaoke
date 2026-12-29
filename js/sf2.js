@@ -219,7 +219,7 @@ const SF2 = (() => {
     constructor(ctx) {
       this.ctx = ctx;
       this.out = ctx.createGain();
-      this.out.gain.value = window.PALCO_DEBOLE ? 0.65 : (window.PALCO_AUDIO_LEGGERO ? 0.7 : 0.85);   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
+      this.out.gain.value = window.PALCO_DEBOLE ? 0.38 : (window.PALCO_AUDIO_LEGGERO ? 0.55 : 0.85);   /* v95.35: headroom anti-clipping su TV/Chromecast */   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
 
       /* catena: bus → EQ a due bande (pulsanti del pannello Suono) →
          filtro «pulisci audio» → uscita del player. Il limiter/master
@@ -948,7 +948,7 @@ const SF2 = (() => {
         const b = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
         const c = -0.5 * y0 + 0.5 * y2;
         const v = ((a * f + b) * f + c) * f + y1;
-        d[i] = v * inv;
+        d[i] = Math.max(-1, Math.min(1, v * inv));   /* v95.35 anti-overshoot */
       }
       return out;
     }
@@ -1391,10 +1391,17 @@ const SF2 = (() => {
            audio e meno allocazioni. Il decay dei campioni registrati
            (pianoforte ecc.) resta nel suono stesso. */
         const picco = Math.max(0.0002, valAt(dbAmp));
+        const tAtt = t0 + Math.max(0.004, Math.min(atk, 0.03));
+        /* v95.35: decay verso il sustain SF2 (con tetto 35% del picco per
+           gli strumenti a sustain pieno): prima il picco restava fino al
+           note-off e decine di note sommate clippavano in uscita */
+        const sustain = Math.max(0.0001, Math.min(picco * 0.35, valAt(dbAmp + Math.min(0, dbSus))));
+        const tDec = Math.min(Math.max(tAtt + 0.01, t3 + Math.min(decLen || 0.25, 1.2)), Math.max(tAtt + 0.01, tRel));
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(picco, t0 + Math.max(0.004, Math.min(atk, 0.03)));
-        g.gain.setValueAtTime(picco, Math.max(tRel, t0 + 0.005));
-        g.gain.exponentialRampToValueAtTime(0.0001, tRel + Math.max(0.05, Math.min(relT, 0.4)));
+        g.gain.exponentialRampToValueAtTime(picco, tAtt);
+        if (tRel > tAtt + 0.01) g.gain.exponentialRampToValueAtTime(sustain, tDec);
+        g.gain.setValueAtTime(tRel > tAtt + 0.01 ? sustain : picco, Math.max(tRel, tAtt));
+        g.gain.exponentialRampToValueAtTime(0.0001, Math.max(tRel, tAtt) + Math.max(0.05, Math.min(relT, 0.4)));
       } else if (tRel <= t2) {
         /* nota più corta dell'attacco */
         if (tRel > t1 + 0.0005) g.gain.linearRampToValueAtTime(valAt(dbAmp + dbAtRel), tRel);
@@ -1521,7 +1528,7 @@ const SF2 = (() => {
             const stw = (w.startsAt != null) ? w.startsAt : (w.born || 0);
             if (stw < oldest) { oldest = stw; idx = i; }
           }
-          if (cAtt < 40 || idx < 0) break;
+          if (cAtt < 28 || idx < 0) break;   /* v95.35 */
           const vecchia = this._voices.splice(idx, 1)[0];
           try {
             vecchia.src.onended = null;
@@ -1542,7 +1549,7 @@ const SF2 = (() => {
          100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
          uccise prima ancora di sentirsene l'attacco — con la finestra lunga
          il cap le falciava e la musica «spariva» a tratti. */
-      const maxV = window.PALCO_DEBOLE ? 40 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.30: device debole, tetto voci 40 (misurate 91-105 registrate) */   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
+      const maxV = window.PALCO_DEBOLE ? 28 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.30: device debole, tetto voci 40 (misurate 91-105 registrate) */   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       const ora = v.born;
       let attive = 0;
       for (const w of this._voices) {
@@ -1657,7 +1664,7 @@ const SF2 = (() => {
          v95.19 — in TV, se un lotto e' rimasto indietro, il giro dopo
          arriva dopo 25 ms invece di 120: recuperiamo senza bloccare. */
       if (this.playing && this.notes && this._schedIdx < this.notes.length) {
-        this._timeout = setTimeout(() => this._tick(), subito ? 25 : 120);
+        this._timeout = setTimeout(() => this._tick(), subito ? 25 : (window.PALCO_DEBOLE ? 60 : 120));   /* v95.35 */
       }
     }
 
@@ -1694,7 +1701,7 @@ const SF2 = (() => {
         this._voices.length = w;
       }
       if (leggera && this._voices.length > 900) return false;
-      let budget = window.PALCO_DEBOLE ? 10 : (leggera ? 80 : Infinity);   /* v95.30: device debole, lotti da 10 note per tick */
+      let budget = window.PALCO_DEBOLE ? 24 : (leggera ? 80 : Infinity);   /* v95.30: device debole, lotti da 10 note per tick */
       while (this._schedIdx < this.notes.length) {
         const n = this.notes[this._schedIdx];
         const when = this._t0 + (n.t - this.offset) / this.rate;

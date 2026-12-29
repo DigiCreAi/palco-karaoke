@@ -333,9 +333,9 @@
         }
       } catch (e) { /* noop */ }
       if (P && P.caricaMidi) {
-        /* sblocca l'audio: senza gesto utente il browser lo tiene sospeso (v75) */
-        if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
-        /* v95.25: applica le impostazioni di regia arrivate col brano */
+        /* v95.35: regia PRIMA di ensureCtx, altrimenti il contesto nasce
+           con sampleRate/limiter della modalita' precedente e debole
+           arriva a grafo gia' costruito (non si applica davvero) */
         if (p.regia) {
           try {
             if (P.setLiveMode) P.setLiveMode(p.regia.mode, true);
@@ -345,6 +345,7 @@
             try { localStorage.setItem('palco-debole', p.regia.debole ? '1' : '0'); } catch (e) { /* noop */ }
           } catch (e) { /* noop */ }
         }
+        if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }
         if (window.PRESENTATORE && PRESENTATORE.presenta && p.titolo) PRESENTATORE.presenta({ nome: p.artista || '', titolo: p.titolo || '' });
         P.caricaMidi(file);
         /* conferma alla regia: il brano è arrivato (v77) */
