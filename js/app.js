@@ -86,8 +86,8 @@
         const piccolo = Math.min(window.innerWidth || 1280, window.innerHeight || 800) < 820;
         const uaTV = /TV|SmartTV|Android TV|CrKey|Bravia|Viera|Tizen|webOS|NetCast|HbbTV/i.test(navigator.userAgent || '');
         const tv = uaTV || /[?&](tv|TV)=1/.test(location.search) || !!window.PALCO_AUDIO_LEGGERO;   /* v95.19: anche la TV «senza ?tv=1» prende il banco leggero */
-        return (tv || (touch && piccolo)) ? 'soundfont/TimGM6mb.sf2' : 'soundfont/GeneralUser-GS.sf2';
-      } catch (e) { return 'soundfont/GeneralUser-GS.sf2'; }
+        return (tv || (touch && piccolo)) ? 'soundfont/TimGM6mb.sf2' : 'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2';
+      } catch (e) { return 'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2'; }
     })(),
     lyrIdx: -2,            // indice riga corrente mostrata
     loading: false,        // banco GM in decodifica (pulsante play disabilitato)
@@ -695,7 +695,7 @@
     let banco = Promise.resolve(true);
     if (isMidi) {
       const nomi = {
-        'soundfont/GeneralUser-GS.sf2': 'GeneralUser GS (32 MB, solo la prima volta)',
+        'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2': 'GeneralUser GS (32 MB, solo la prima volta)',
         'soundfont/TimGM6mb.sf2': 'TimGM6mb (5,7 MB)',
       };
       const etichetta = nomi[S.sfUrl] || S.sfUrl;
@@ -708,7 +708,7 @@
         } catch (e) {
           /* se il banco scelto non arriva (rete lenta, file mancante), ripiega
              sul leggero: meglio un suono meno ricco che il silenzio */
-          const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
+          const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
           try {
             toast('Attenzione: ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
             await S.player.ensureReady(alternativo, opts.midi);
@@ -3822,7 +3822,7 @@
     /* banco strumenti (la scelta resta salvata) */
     let sfSalvato = null;
     try { sfSalvato = localStorage.getItem('palco-sf'); } catch (e) {}
-    if (sfSalvato && /^(soundfont\/)?[\w.-]+\.sf2$/.test(sfSalvato) && !window.PALCO_AUDIO_LEGGERO && !/[?&](tv|TV)=1/.test(location.search) && !/TV|SmartTV|Android TV|CrKey|Bravia|Viera|Tizen|webOS|NetCast|HbbTV/i.test(navigator.userAgent || '')) S.sfUrl = sfSalvato;   /* v95.19: in TV il banco leggero vince sulla scelta salvata */
+    if (sfSalvato && /^((soundfont\/)?[\w.-]+|https:\/\/raw\.githubusercontent\.com\/[\w.\/-]+)\.sf2$/.test(sfSalvato) && !window.PALCO_AUDIO_LEGGERO && !/[?&](tv|TV)=1/.test(location.search) && !/TV|SmartTV|Android TV|CrKey|Bravia|Viera|Tizen|webOS|NetCast|HbbTV/i.test(navigator.userAgent || '')) S.sfUrl = sfSalvato;   /* v95.19: in TV il banco leggero vince sulla scelta salvata */
     const sf = $('ctl-sf');
     if (sf) sf.value = S.sfUrl;
     if (sf) sf.addEventListener('change', e => {
