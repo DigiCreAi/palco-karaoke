@@ -533,6 +533,7 @@ const SF2 = (() => {
       this._bendRange = new Array(16).fill(2);   // semitoni (RPN 0), default ±2
       this._chMelodia = -1;
       this._soloOn = false;
+      this.melodiaLivello = 1.15; /* v95.38: controllo Melodia 0..1.5 */
       this._decodeGen = 0;
       this._pedalByCh = Array.from({ length: 16 }, () => []);   // CC64 (pedale sustain)
       this._fxNodes = [];
@@ -580,37 +581,85 @@ const SF2 = (() => {
       return (a[i].val / 8192) * (this._bendRange[ch] || 2);
     }
 
-    setMix(nome, melodiaCh) {
-      this.mix = nome;
-      const m = new Array(16).fill(1);
-      /* v95.7 — bilancio batteria: con il kit a pieno (ch9, 12 suoni in
-         polifonia + velocity 100-127) la batteria sovrastava la melodia
-         (misurato su bella vera: ~7dB sopra la linea cantata). Il mix
-         'banda' porta la batteria appena SOTTO la melodia, come sui player
-         di riferimento; 'leggero' resta ancora più morbido. */
-      m[9] = 0.25;
-      if (nome === 'leggero') {
-        m[9] = 0.18;
-        for (let c = 0; c < 16; c++) {
-          const p = this._progAt(c, 0).prog;
-          if (p >= 32 && p <= 39) m[c] = 0.85;
-        }
-      } else if (nome === 'senzaBatt') {
-        m[9] = 0;
-      } else if (nome === 'soloMelodia') {
-        const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
-        if (ch >= 0) for (let c = 0; c < 16; c++) m[c] = (c === ch) ? 1 : 0;
-        /* _soloOn: c'è davvero una sola voce isolata (serve al guadagno ×3) */
-        this._soloOn = ch >= 0;
-      } else if (nome === 'senzaMelodia') {
-        /* v95.4 — base senza linea melodica (per brani con melodia segnaposto
-           o per cantare senza guida): zera solo il canale della melodia */
-        const ch = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
-        if (ch >= 0) m[ch] = 0;
+    setMix(nome, melodiaCh, melodiaLivello) {
+      this.mix = nome || 'banda';
+      if (typeof melodiaLivello === 'number' && isFinite(melodiaLivello)) {
+        this.melodiaLivello = Math.max(0, Math.min(1.5, melodiaLivello));
       }
-      if (nome !== 'soloMelodia') this._soloOn = false;
+      const chMel = (melodiaCh != null && melodiaCh >= 0) ? melodiaCh : this._chMelodia;
+      const m = new Array(16).fill(1);
+      /* v95.38 — «Banda» = melodia chiara di default. Prima solo la
+         batteria era contenuta: tappeti/chitarre/archi a pieno volume
+         coprivano la linea cantata, specie col tetto voci debole.
+         Ora accompagnamento in ducking, basso e batteria definiti ma
+         sotto, melodia in primo piano. «bandaPiena» conserva il vecchio
+         bilancio per confronto A/B. */
+      if (this.mix === 'bandaPiena') {
+        m[9] = 0.25;
+      } else if (this.mix === 'leggero') {
+        m[9] = 0.20;
+        for (let c = 0; c < 16; c++) {
+          if (c === chMel) { m[c] = 1.30 * this.melodiaLivello; continue; }
+          const pr = this._progAt(c, 0).prog;
+          m[c] = (pr >= 32 && pr <= 39) ? 0.70 : ((pr >= 88 && pr <= 95) || (pr >= 48 && pr <= 51) ? 0.42 : 0.58);
+        }
+      } else if (this.mix === 'senzaBatt') {
+        m[9] = 0;
+        for (let c = 0; c < 16; c++) if (c !== 9) m[c] = (c === chMel) ? 1.30 * this.melodiaLivello : 0.66;
+      } else if (this.mix === 'soloMelodia') {
+        if (chMel >= 0) for (let c = 0; c < 16; c++) m[c] = (c === chMel) ? this.melodiaLivello : 0;
+        this._soloOn = chMel >= 0;
+      } else if (this.mix === 'senzaMelodia') {
+        m[9] = 0.30;
+        for (let c = 0; c < 16; c++) {
+          const pr = this._progAt(c, 0).prog;
+          m[c] = (pr >= 32 && pr <= 39) ? 0.82 : 0.78;
+        }
+        if (chMel >= 0) m[chMel] = 0;
+      } else { /* banda: melodia chiara */
+        this.mix = 'banda';
+        m[9] = 0.32; /* ritmo presente, non sopra la voce */
+        for (let c = 0; c < 16; c++) {
+          if (c === 9) continue;
+          if (c === chMel) { m[c] = 1.35 * this.melodiaLivello; continue; }
+          const pr = this._progAt(c, 0).prog;
+          if (pr >= 32 && pr <= 39) m[c] = 0.78;        /* basso definito */
+          else if ((pr >= 88 && pr <= 95) || (pr >= 48 && pr <= 51) || (pr >= 16 && pr <= 23)) m[c] = 0.46; /* pad/archi/organo */
+          else if (pr >= 0 && pr <= 15) m[c] = 0.62;    /* piano/cromatici */
+          else m[c] = 0.64;
+        }
+      }
+      if (this.mix !== 'soloMelodia') this._soloOn = false;
       this._chMul = m;
-      return nome;
+      return this.mix;
+    }
+
+    /* v95.38 — priorità voci: la melodia non viene mai rubata se esiste
+       un'alternativa; poi basso/batteria (ritmo), poi accompagnamento,
+       per primi pad/tappeti e code vecchie. */
+    _prioritaVoce(v) {
+      if (!v) return 0;
+      if (v.isMelodia) return 100;
+      if (v.ch === 9 || (v.prog >= 32 && v.prog <= 39)) return 60;
+      const pr = v.prog || 0;
+      if ((pr >= 88 && pr <= 95) || (pr >= 48 && pr <= 51) || (pr >= 16 && pr <= 23)) return 10;
+      return 40;
+    }
+    _scegliVittima(candidati, ora, proteggiAttacchi) {
+      let idx = -1, bestScore = Infinity, oldest = Infinity;
+      for (let i = 0; i < candidati.length; i++) {
+        const w = candidati[i];
+        if (!w) continue;
+        const st = (w.startsAt != null) ? w.startsAt : (w.born || 0);
+        if (proteggiAttacchi && ora != null && (ora - Math.max(w.born || 0, st)) <= 0.12 && !w.isMelodia) {
+          /* attacchi accompagnamento protetti solo se non serve alla melodia */
+        }
+        const score = this._prioritaVoce(w);
+        if (score < bestScore || (score === bestScore && st < oldest)) {
+          bestScore = score; oldest = st; idx = i;
+        }
+      }
+      return idx;
     }
 
     /* Trova il canale che porta la MELODIA (la voce da cantare).
@@ -1481,7 +1530,7 @@ const SF2 = (() => {
       src.start(t0);
       const stopAt = tEnd2 + 0.06;
       src.stop(stopAt);
-      this._addVoice(src, nodes, g, grp, presetKey, when, stopAt);
+      this._addVoice(src, nodes, g, grp, presetKey, when, stopAt, { ch, prog: (prog && prog.prog) || 0, midi: n.midi, vel, isMelodia: ch === this._chMelodia && ch !== 9 });
     }
 
     /* TSF «endquick»: la voce esce subito, con una micro-dissolvenza per
@@ -1505,8 +1554,8 @@ const SF2 = (() => {
       } catch (e) { /* noop */ }
     }
 
-    _addVoice(src, nodes, gain, group, presetKey, when, stopAt) {
-      const v = { src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0, born: (this.ctx && this.ctx.currentTime) || 0 };
+    _addVoice(src, nodes, gain, group, presetKey, when, stopAt, meta) {
+      const v = Object.assign({ src, nodes, gain: gain || null, group: group || 0, presetKey: presetKey || 0, born: (this.ctx && this.ctx.currentTime) || 0 }, meta || {});
       v.startsAt = (when != null) ? when : v.born;
       v.endsAt = (stopAt != null) ? stopAt : Infinity;   /* v95.20: serve alla pulizia anti-perdita in _tickVero */
       /* v95.32 device debole — tetto di polifonia VERO: il conteggio sotto
@@ -1525,13 +1574,16 @@ const SF2 = (() => {
         };
         let guard = 0;
         while (guard++ < 10) {
-          let cAtt = 0, idx = -1, oldest = Infinity;
+          let cAtt = 0; const attive = [];
           for (let i = 0; i < this._voices.length; i++) {
             const w = this._voices[i];
             if (!attivaA(w, tN)) continue;
-            cAtt++;
-            const stw = (w.startsAt != null) ? w.startsAt : (w.born || 0);
-            if (stw < oldest) { oldest = stw; idx = i; }
+            cAtt++; attive.push(w);
+          }
+          let idx = -1;
+          if (cAtt >= 22) {
+            const vi = this._scegliVittima(attive, tN, !v.isMelodia);
+            if (vi >= 0) idx = this._voices.indexOf(attive[vi]);
           }
           if (cAtt < 22 || idx < 0) break;   /* v95.36: 28->22 voci anti-underrun */
           const vecchia = this._voices.splice(idx, 1)[0];
@@ -1573,13 +1625,16 @@ const SF2 = (() => {
       while (attive >= maxV) {
         /* v93 — si spegne la voce più vecchia, MA non una appena partita
            (<120 ms): i tagli sugli attacchi facevano "saltare" la melodia */
-        let idx = -1;
-        for (let i = 0; i < this._voices.length; i++) {
-          const w = this._voices[i];
+        const cand = this._voices.filter(w => {
           const st = (w.startsAt != null) ? w.startsAt : (w.born || 0);
-          if (st > ora + 0.1) continue;                 // futura: fuori dal cap
-          if ((ora - Math.max(w.born || 0, st)) > 0.12) { idx = i; break; }
-        }
+          if (st > ora + 0.1) return false;
+          /* attacchi protetti, salvo che a entrare sia la melodia e la
+             vittima non sia melodia: la linea cantata vince sempre */
+          if ((ora - Math.max(w.born || 0, st)) <= 0.12 && !(v.isMelodia && !w.isMelodia)) return false;
+          return true;
+        });
+        const vi = this._scegliVittima(cand, ora, !v.isMelodia);
+        let idx = vi >= 0 ? this._voices.indexOf(cand[vi]) : -1;
         if (idx < 0) break;                             // tutte appena nate: non tagliare gli attacchi
         const vecchia = this._voices.splice(idx, 1)[0];
         attive--;

@@ -1625,23 +1625,34 @@ html[data-theme="capodanno"] .lyrics-stage { border-radius: 10px; box-shadow: in
 .menu-head .panel-close { margin-left: auto; }
 .menu-body { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1 1 auto; }
 
-/* --- tendina Gioca --- */
+/* --- tendina Gioca v95.38: neutra, poche scelte, telecomando/touch --- */
 .gioca { position: fixed; inset: 0; z-index: 96000; }
 .gioca[hidden] { display: none !important; }
-.gioca-backdrop { position: absolute; inset: 0; background: rgba(3, 6, 14, .5); }
-.gioca-panel {
-  position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
-  width: min(360px, 92vw); background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 18px; padding: 12px;
-  display: flex; flex-direction: column; gap: 5px;
-  box-shadow: 0 26px 70px rgba(0, 0, 0, .5);
-  animation: sheetup .2s ease-out;; max-height: 84vh; overflow-y: auto; }
-.gioca-title { font-weight: 800; font-size: 1.05rem; padding: 2px 6px 6px; }
-.gioca-sec { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 6px 2px; }
-.gioca-item { text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; padding: 9px 12px; font: 600 .92rem/1.2 system-ui; }
-.gioca-item:hover { border-color: var(--primary); color: var(--primary); }
-.gioca-entra { display: flex; gap: 6px; margin-top: 5px; }
-.gioca-entra .text-input { flex: 1; min-width: 0; }
+.gioca-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.55); }
+.gioca-panel { position:absolute; top:max(18px,4vh); left:50%; transform:translateX(-50%); width:min(560px,94vw); max-height:92vh; overflow-y:auto; background:#fff; color:#0f172a; border:1px solid #e2e8f0; border-radius:20px; padding:18px; box-shadow:0 24px 70px rgba(15,23,42,.35); animation:sheetup .2s ease-out; }
+.gioca-head { display:flex; align-items:flex-start; gap:12px; margin-bottom:6px; }
+.gioca-title { font-weight:800; font-size:1.35rem; letter-spacing:-.02em; }
+.gioca-sub { color:#64748b; font-size:.92rem; margin-top:2px; }
+.gioca-x { margin-left:auto; width:44px; height:44px; border:1px solid #e2e8f0; background:#f8fafc; border-radius:12px; color:#334155; display:grid; place-items:center; cursor:pointer; }
+.gioca-x svg { width:20px; height:20px; }
+.gioca-sec { font-size:.72rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:#64748b; margin:16px 2px 8px; }
+.gioca-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.gioca-item,.gioca-opt { display:flex; align-items:center; gap:12px; text-align:left; border:1px solid #e2e8f0; background:#fff; color:#0f172a; border-radius:14px; padding:13px; font:600 .95rem/1.25 system-ui; cursor:pointer; min-height:64px; }
+.gioca-item:hover,.gioca-opt:hover { border-color:#93c5fd; background:#eff6ff; }
+.gioca-item:focus-visible,.gioca-opt:focus-within,.gioca-x:focus-visible { outline:3px solid #2563eb; outline-offset:2px; }
+.gioca-ico { flex:0 0 40px; width:40px; height:40px; border-radius:11px; background:#eff6ff; color:#1d4ed8; display:grid; place-items:center; }
+.gioca-ico svg { width:22px; height:22px; }
+.gioca-txt { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.gioca-txt b { font-size:.98rem; }
+.gioca-txt small { color:#64748b; font-weight:500; font-size:.82rem; }
+.gioca-opts { display:flex; flex-direction:column; gap:8px; }
+.gioca-opt-sub { margin-left:22px; min-height:54px; }
+.gioca-switch { margin-left:auto; width:24px; height:24px; accent-color:#1d4ed8; flex:0 0 auto; }
+.gioca-entra { display:flex; gap:8px; margin-top:10px; }
+.gioca-entra .text-input { flex:1; min-width:0; min-height:48px; }
+.gioca-entra .btn { min-height:48px; padding:0 20px; }
+@media (max-width:560px){ .gioca-grid{grid-template-columns:1fr;} .gioca-panel{top:auto;bottom:0;width:100vw;max-height:92dvh;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));} }
+@media (prefers-color-scheme:dark){ .gioca-panel{background:#111827;color:#f8fafc;border-color:#334155;} .gioca-item,.gioca-opt{background:#1f2937;color:#f8fafc;border-color:#374151;} .gioca-txt small,.gioca-sub{color:#cbd5e1;} .gioca-x{background:#1f2937;color:#e5e7eb;border-color:#374151;} }
 
 /* --- premiazione --- */
 .premio { position: fixed; inset: 0; z-index: 98000; background: radial-gradient(ellipse at center, rgba(22,10,44,.92), rgba(3,5,12,.97)); display: flex; align-items: center; justify-content: center; }

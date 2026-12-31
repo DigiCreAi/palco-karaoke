@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.36';
+  const VERSIONE = 'v95.38';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -74,7 +74,7 @@
     keySemi: 0,
     volume: 0.9,
     eq: { preset: 'piatto', clean: 1, low: 0, high: 0, hp: 34, lp: 13000, hs: -2 },   /* v95.36 */
-    mix: 'banda',   /* v95.36 */
+    mix: 'banda', melodia: 1.15,   /* v95.38: banda=melodia chiara, controllo Melodia */
     /* banco strumenti GM predefinito (v35): GeneralUser GS (32 MB) su
        computer/TV perché è più pieno e più fedele; sul telefono resta il
        leggero TimGM6mb (5,7 MB) per non far aspettare il palco.
@@ -375,7 +375,7 @@
       const eqd = S.eq || {};
       righe.push('EQ: preset ' + (eqd.preset || 'piatto') + ' clean ' + (typeof eqd.clean === 'number' ? eqd.clean : '-') +
         ' low ' + (eqd.low || 0) + 'dB high ' + (eqd.high || 0) + 'dB mix ' + (S.mix || 'banda') +
-        ' tempo ' + Math.round((S.rate || 1) * 100) + '% tono ' + (S.keySemi > 0 ? '+' : '') + (S.keySemi || 0));
+        ' melodia ch' + ((S.player && S.player._chMelodia >= 0) ? S.player._chMelodia : '?') + ' ' + Math.round((S.melodia || 1.15) * 100) + '% tempo ' + Math.round((S.rate || 1) * 100) + '% tono ' + (S.keySemi > 0 ? '+' : '') + (S.keySemi || 0));
       righe.push('grafo: ' + (S._grafo || 'n.d.') + (S.ceilingGain ? ' · ceilingGain ' + S.ceilingGain.gain.value.toFixed(2) : ''));
     } catch (e) { /* noop */ }
     righe.push('UA: ' + (navigator.userAgent || '').slice(0, 110));
@@ -976,7 +976,7 @@
       S.player.onblocked = () => toast('Audio bloccato dal browser: tocca lo schermo e riproduci.', 3800);
       // riporta il mix degli strumenti scelto nel menù
       try {
-        if (S.mix && S.player.setMix) S.player.setMix(S.mix, S.player._chMelodia);
+        if (S.mix && S.player.setMix) S.player.setMix(S.mix, S.player._chMelodia, S.melodia);
       } catch (e) { /* noop */ }
       // riporta l'EQ scelto nel pannello Suono sul nuovo player
       try {
@@ -3211,7 +3211,7 @@
       clean: (typeof eqd.clean === 'number') ? eqd.clean : 1,
       low: (typeof eqd.low === 'number') ? eqd.low : 0,
       high: (typeof eqd.high === 'number') ? eqd.high : 0,
-      mix: S.mix || 'banda',
+      mix: S.mix || 'banda', melodia: (typeof S.melodia === 'number') ? S.melodia : 1.15,
       tempo: S.rate || 1,
       key: S.keySemi || 0,
     };
@@ -3236,8 +3236,11 @@
       S.eq.clean = Math.round(num(st.clean, (typeof S.eq.clean === 'number' ? S.eq.clean : 1), 0, 3));
       const HP = [22, 34, 46, 58], LP = [14000, 13000, 12000, 11000], HS = [0, -2, -4, -6];
       S.eq.hp = HP[S.eq.clean]; S.eq.lp = LP[S.eq.clean]; S.eq.hs = HS[S.eq.clean];
-      S.eq.low = num(st.low, S.eq.low || 0, -12, 12);
-      S.eq.high = num(st.high, S.eq.high || 0, -12, 12);
+      /* v95.38: in debole EQ estrema (-12/-11) scavava la melodia: tetto ±6 in TV */
+      const eqLim = window.PALCO_DEBOLE ? 6 : 12;
+      S.eq.low = num(st.low, S.eq.low || 0, -eqLim, eqLim);
+      S.eq.high = num(st.high, S.eq.high || 0, -eqLim, eqLim);
+      S.melodia = num(st.melodia, (typeof S.melodia === 'number' ? S.melodia : 1.15), 0, 1.5);
       if (typeof st.mix === 'string') S.mix = st.mix;
       S.rate = num(st.tempo, S.rate || 1, 0.5, 1.5);
       S.keySemi = Math.round(num(st.key, S.keySemi || 0, -12, 12));
@@ -3250,7 +3253,7 @@
           if (p.low) p.low.gain.setTargetAtTime(S.eq.low, tEq, 0.05);
           if (p.high) p.high.gain.setTargetAtTime(S.eq.high, tEq, 0.05);
         } catch (e) { /* noop */ }
-        try { if (p.setMix) p.setMix(S.mix, p._chMelodia); } catch (e) { /* noop */ }
+        try { if (p.setMix) p.setMix(S.mix, p._chMelodia, S.melodia); } catch (e) { /* noop */ }
         try { if (p.setRate) p.setRate(S.rate); } catch (e) { /* noop */ }
         try { if (p.setKey) p.setKey(S.keySemi); } catch (e) { /* noop */ }
       }
@@ -3263,6 +3266,8 @@
       setVal('ctl-low', S.eq.low);
       setVal('ctl-high', S.eq.high);
       setVal('ctl-mix', S.mix);
+      setVal('ctl-melodia', Math.round((S.melodia || 1.15) * 100));
+      { const vm = document.getElementById('val-melodia'); if (vm) vm.textContent = Math.round((S.melodia || 1.15) * 100) + '%'; }
       try {
         document.querySelectorAll('#eq-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.eq === S.eq.preset));
         document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.clean === String(S.eq.clean)));
@@ -3983,7 +3988,8 @@
 
     /* mix degli strumenti: si applica subito, anche a un brano in corso */
     const MIX_NOMI = {
-      banda: 'Banda intera',
+      banda: 'Banda · melodia chiara',
+      bandaPiena: 'Banda piena (vecchio mix)',
       leggero: 'Leggero',
       senzaBatt: 'Senza batteria',
       soloMelodia: 'Solo melodia',
@@ -3993,7 +3999,7 @@
       const p = S.player;
       S.mix = nome;
       if (!p || !p.setMix) return;
-      try { p.setMix(nome, p._chMelodia); } catch (e) { /* noop */ }
+      try { p.setMix(nome, p._chMelodia, S.melodia); } catch (e) { /* noop */ }
       try { localStorage.setItem('palco-mix', nome); } catch (e) {}
       inviaAudioTV();   /* v95.36 */
       toast('Strumenti: ' + (MIX_NOMI[nome] || nome), 2000);
@@ -4003,6 +4009,23 @@
     const mx = $('ctl-mix');
     if (mx && mixSalvato && MIX_NOMI[mixSalvato]) { mx.value = mixSalvato; S.mix = mixSalvato; }
     if (mx) mx.addEventListener('change', e => applicaMix(e.target.value));
+    /* v95.38 controllo Melodia separato, vivo anche verso TV */
+    const cmel = $('ctl-melodia');
+    let melSalvata = null;
+    try { melSalvata = parseFloat(localStorage.getItem('palco-melodia')); } catch (e) {}
+    if (isFinite(melSalvata)) S.melodia = Math.max(0, Math.min(1.5, melSalvata));
+    if (cmel) {
+      cmel.value = Math.round((S.melodia || 1.15) * 100);
+      const vm0 = $('val-melodia'); if (vm0) vm0.textContent = cmel.value + '%';
+      cmel.addEventListener('input', () => {
+        S.melodia = Math.max(0, Math.min(1.5, (parseInt(cmel.value, 10) || 0) / 100));
+        const vm = $('val-melodia'); if (vm) vm.textContent = cmel.value + '%';
+        try { localStorage.setItem('palco-melodia', String(S.melodia)); } catch (e) {}
+        const pp = S.player;
+        if (pp && pp.setMix) { try { pp.setMix(S.mix, pp._chMelodia, S.melodia); } catch (e) {} }
+        inviaAudioTV();
+      });
+    }
 
     /* aggiornamento PWA: il tasto vive nel menù (nav.js) */
     const btnUpd = $('btn-update-app');

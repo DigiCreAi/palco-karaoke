@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=9537">
+<link rel="stylesheet" href="css/style.css?v=9538">
 <link rel="stylesheet" href="css/djfx.css?v=91">
 </head>
 <body>
@@ -961,12 +961,16 @@ document.addEventListener("DOMContentLoaded",function(){
         </select>
         <label class="slider-label" for="ctl-mix">Strumenti in play</label>
         <select id="ctl-mix" class="text-input">
-          <option value="banda">Banda intera</option>
+          <option value="banda">Banda · melodia chiara (consigliata)</option>
+          <option value="bandaPiena">Banda piena (vecchio mix)</option>
           <option value="leggero">Leggero (batteria contenuta)</option>
           <option value="senzaBatt">Senza batteria</option>
           <option value="soloMelodia">Solo melodia</option>
           <option value="senzaMelodia">Senza melodia</option>
         </select>
+        <label class="slider-label" for="ctl-melodia">Melodia <span class="val" id="val-melodia">115%</span></label>
+        <input type="range" id="ctl-melodia" min="0" max="150" step="5" value="115">
+        <p class="hint">Alza la linea cantata sopra l'accompagnamento. 115% è il punto di partenza per seguire bene la canzone; abbassala se vuoi cantare più scoperto.</p>
         <p class="hint">Il banco strumenti suona le basi MIDI. <b>GeneralUser GS</b> è più ricco e pulito, <b>TimGM6mb</b> è più veloce da caricare. Il cambio vale dal prossimo brano. Con <b>Solo melodia</b> restano solo le note della canzone, senza accompagnamento.</p>
       </div>
 <div class="panel-card">
@@ -1064,40 +1068,46 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 </div>
 
-<!-- ============ TENDINA GIOCA ============ -->
+<!-- ============ TENDINA GIOCA v95.38 ============ -->
 <div id="gioca" class="gioca" hidden>
   <div class="gioca-backdrop" id="gioca-backdrop"></div>
-  <div class="gioca-panel">
-    <div class="gioca-title">Gioca</div>
-    <div class="gioca-sec">Modalità di gioco</div>
-    <div class="gioca-modi">
-      <label class="check"><input type="checkbox" id="ctl-serata"> Modalità serata (coda dei brani)</label>
-        <label class="check"><input type="checkbox" id="ctl-duetto"> Duetto / squadre (due cantanti)</label>
-        <label class="check"><input type="checkbox" id="ctl-insieme-auto" checked> Insieme automatico (ritornello cantato da entrambi)</label>
-        <button class="btn small" id="btn-insieme" hidden>Insieme</button>
-        <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme: le parole si colorano blu e rosa.</p>
-        <label class="check"><input type="checkbox" id="ctl-gara"> Modalità gara (tutti giudici)</label>
-        <div id="gara-box" hidden>
-          <div class="row-flex" style="gap:6px;flex-wrap:wrap">
-            <span id="giudici-box" class="row-flex" style="gap:6px;flex-wrap:wrap"></span>
-            <button class="btn small" id="btn-premiazione">Premiazione</button>
-          </div>
-      <p class="hint">In <b>serata</b> i brani finiscono in coda e partono in sequenza. In <b>duetto</b> le righe si alternano tra il cantante <b style="color:#1D4ED8">A</b> e il cantante <b style="color:#B91C1C">B</b> e i punteggi sono separati.</p>
+  <div class="gioca-panel" role="dialog" aria-modal="true" aria-labelledby="gioca-titolo">
+    <div class="gioca-head">
+      <div><div class="gioca-title" id="gioca-titolo">Gioca</div>
+      <div class="gioca-sub">Scegli come cantare. Una scelta e si parte.</div></div>
+      <button id="gioca-chiudi" class="gioca-x" aria-label="Chiudi Gioca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <div class="gioca-sec">Qui insieme</div>
+    <div class="gioca-grid">
+      <button class="gioca-item" data-locale="normale"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg></span><span class="gioca-txt"><b>Normale</b><small>Un cantante, senza gara</small></span></button>
+      <button class="gioca-item" data-locale="tutti"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2c2.8.2 4.8 1.7 5.5 4.8"/></svg></span><span class="gioca-txt"><b>Tutti contro tutti</b><small>Ognuno per sé, punti a tutti</small></span></button>
+      <button class="gioca-item" data-locale="duello"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M19 4v16"/><circle cx="5" cy="8" r="2.4"/><circle cx="19" cy="8" r="2.4"/><path d="M7.5 12h9"/></svg></span><span class="gioca-txt"><b>1 contro 1</b><small>Due cantanti, sfida diretta</small></span></button>
+      <button class="gioca-item" data-locale="squadre"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg></span><span class="gioca-txt"><b>A squadre</b><small>Due squadre, punti sommati</small></span></button>
     </div>
-    <div class="gioca-sec">Nella stessa stanza</div>
-    <button class="gioca-item" data-locale="normale">Normale</button>
-    <button class="gioca-item" data-locale="tutti">Tutti contro tutti</button>
-    <button class="gioca-item" data-locale="duello">1 contro 1</button>
-    <button class="gioca-item" data-locale="squadre">A squadre</button>
+    <div class="gioca-sec">Opzioni serata</div>
+    <div class="gioca-opts">
+      <label class="gioca-opt"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 15l4 3-4 3z"/></svg></span><span class="gioca-txt"><b>Coda serata</b><small>I brani partono in sequenza</small></span><input type="checkbox" id="ctl-serata" class="gioca-switch"></label>
+      <label class="gioca-opt"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="gioca-txt"><b>Duetto</b><small>Righe alternate A / B</small></span><input type="checkbox" id="ctl-duetto" class="gioca-switch"></label>
+      <label class="gioca-opt gioca-opt-sub"><span class="gioca-txt"><b>Ritornello insieme</b><small>Automatico in duetto</small></span><input type="checkbox" id="ctl-insieme-auto" checked class="gioca-switch"></label>
+      <button class="btn small" id="btn-insieme" hidden>Insieme</button>
+      <p class="hint" id="insieme-hint" hidden>In duetto, segna la riga corrente come cantata insieme.</p>
+      <label class="gioca-opt"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 21h8M12 17l-2 4h4z"/></svg></span><span class="gioca-txt"><b>Gara</b><small>Tutti giudici, classifica finale</small></span><input type="checkbox" id="ctl-gara" class="gioca-switch"></label>
+      <div id="gara-box" hidden>
+        <div class="row-flex" style="gap:6px;flex-wrap:wrap">
+          <span id="giudici-box" class="row-flex" style="gap:6px;flex-wrap:wrap"></span>
+          <button class="btn small" id="btn-premiazione">Premiazione</button>
+        </div>
+      </div>
+    </div>
     <div class="gioca-sec">Online</div>
-    <button class="gioca-item" data-online="pubblica">Stanza pubblica</button>
-    <button class="gioca-item" data-online="privata">Stanza privata</button>
-    <div class="gioca-entra">
-      <input id="gioca-codice" class="text-input" placeholder="Codice stanza" maxlength="12" autocomplete="off">
-      <button id="gioca-entra" class="btn small">Entra</button>
+    <div class="gioca-grid gioca-grid-2">
+      <button class="gioca-item" data-online="pubblica"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg></span><span class="gioca-txt"><b>Stanza pubblica</b><small>Aperta a chi ha il link</small></span></button>
+      <button class="gioca-item" data-online="privata"><span class="gioca-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="gioca-txt"><b>Stanza privata</b><small>Solo con codice</small></span></button>
     </div>
-    <button id="gioca-chiudi" class="btn ghost">Chiudi</button>
+    <div class="gioca-entra">
+      <input id="gioca-codice" class="text-input" placeholder="Hai un codice? Scrivilo qui" maxlength="12" autocomplete="off" aria-label="Codice stanza">
+      <button id="gioca-entra" class="btn primary">Entra</button>
+    </div>
   </div>
 </div>
 
@@ -1269,15 +1279,15 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/demo.js?v=72"></script>
 <script src="js/sync.js?v=72"></script>
 <script src="js/midi.js?v=72"></script>
-<script src="js/sf2.js?v=9536"></script>
+<script src="js/sf2.js?v=9538"></script>
 <script src="js/subs.js?v=72"></script>
 <script src="js/cdg.js?v=72"></script>
 <script src="js/icone.js?v=72"></script>
 <script src="js/micfx.js?v=72"></script>
-<script src="js/nav.js?v=72"></script>
+<script src="js/nav.js?v=9538"></script>
 <script src="js/setup.js?v=72"></script>
-<script src="js/app.js?v=9537"></script>
-<script src="js/extra.js?v=9536"></script>
+<script src="js/app.js?v=9538"></script>
+<script src="js/extra.js?v=9538"></script>
 <script src="js/qr.js?v=72"></script>
 <script src="js/vendor/supabase.js?v=72"></script>
 <script src="js/config.js?v=72"></script>

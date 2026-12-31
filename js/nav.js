@@ -32,6 +32,8 @@
   function apriGioca() {
     const g = $('gioca');
     if (g) { g.hidden = false; g.classList.add('show'); }
+    /* v95.38 telecomando/tastiera: focus sulla prima scelta */
+    setTimeout(() => { const f = document.querySelector('#gioca .gioca-item'); if (f) f.focus(); }, 30);
     const m = $('menu');
     if (m) { m.hidden = true; m.classList.remove('show'); }
     const c = $('gioca-codice');
@@ -285,6 +287,20 @@
           if (mc) mc.classList.add('show');
         }, 260);
       });
+    });
+    /* v95.38: frecce + Esc nel menu Gioca */
+    const gp = document.querySelector('#gioca .gioca-panel');
+    if (gp) gp.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { chiudiGioca(); return; }
+      if (!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(e.key)) return;
+      const els = Array.from(gp.querySelectorAll('button:not([hidden]), input:not([type="checkbox"]), .gioca-opt')).filter(el => el.offsetParent !== null);
+      const i = els.indexOf(document.activeElement.closest ? document.activeElement.closest('button,input,.gioca-opt') : document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const d = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
+      const nx = els[(i + d + els.length) % els.length];
+      const target = nx.matches('input,button') ? nx : (nx.querySelector('input') || nx);
+      target.focus();
     });
     const ge = $('gioca-entra');
     if (ge) ge.addEventListener('click', entraCodice);

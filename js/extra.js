@@ -582,7 +582,7 @@
       preset: (S && S.eq && S.eq.preset) || 'piatto',
       clean: (S && S.eq && typeof S.eq.clean === 'number') ? S.eq.clean : 1,
       low: num('ctl-low', 0), high: num('ctl-high', 0),
-      mix: (S && S.mix) || 'banda',
+      mix: (S && S.mix) || 'banda', melodia: (S && typeof S.melodia === 'number') ? S.melodia : 1.15,
       volume: (S && typeof S.volume === 'number') ? S.volume : 1,
       riverbero: num('ctl-riverbero', 0), eco: num('ctl-eco', 0),
       voce: num('ctl-voce', 70), gate: num('ctl-gate', 12),
@@ -603,6 +603,11 @@
       if (low) { low.value = st.low || 0; low.dispatchEvent(new Event('input', { bubbles: true })); }
       const high = $('ctl-high');
       if (high) { high.value = st.high || 0; high.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (typeof st.melodia === 'number') {
+        S.melodia = Math.max(0, Math.min(1.5, st.melodia));
+        const cm = $('ctl-melodia');
+        if (cm) { cm.value = Math.round(S.melodia * 100); cm.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
       if (st.mix) {
         S.mix = st.mix;
         const mx = $('ctl-mix');
@@ -770,7 +775,7 @@
     /* ultimo uso: ogni cambiamento resta memorizzato */
     const salvaSeAudio = (e) => {
       const t = e && e.target;
-      if (t && t.id && /^ctl-(low|high|riverbero|eco|voce|gate|volume|cuffie|mix|metronomo)/.test(t.id)) salvaUltimoUso();
+      if (t && t.id && /^ctl-(low|high|riverbero|eco|voce|gate|volume|cuffie|mix|melodia|metronomo)/.test(t.id)) salvaUltimoUso();
     };
     document.addEventListener('input', salvaSeAudio);
     document.addEventListener('change', salvaSeAudio);
