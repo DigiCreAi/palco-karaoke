@@ -230,6 +230,11 @@
       if (P.diagnosticaAudio) { try { P.diagnosticaAudio(); } catch (e) { /* noop */ } }
       return;
     }
+    /* v95.36 — regolazioni audio dalla regia (valori assoluti) */
+    if (typeof c === 'string' && c.indexOf('audio:') === 0) {
+      try { if (P.applicaAudioRemoto) P.applicaAudioRemoto(JSON.parse(c.slice(6))); } catch (e) { /* noop */ }
+      return;
+    }
     /* v95.25 — visualizzatore ed effetto scelti dalla regia */
     if (typeof c === 'string' && c.indexOf('viz:') === 0) {
       if (P.setLiveMode) P.setLiveMode(c.slice(4), true);
@@ -343,6 +348,9 @@
             if (P.impostaSfondo) P.impostaSfondo(p.regia.sfondo, true);
             window.PALCO_DEBOLE = !!p.regia.debole;
             try { localStorage.setItem('palco-debole', p.regia.debole ? '1' : '0'); } catch (e) { /* noop */ }
+            /* v95.36: audio della regia PRIMA di ensureCtx (volume/EQ
+               nascono giusti col contesto e col player) */
+            if (p.regia.audio && P.applicaAudioRemoto) P.applicaAudioRemoto(p.regia.audio);
           } catch (e) { /* noop */ }
         }
         if (P.ensureCtx) { try { P.ensureCtx(); } catch (e) { /* noop */ } }

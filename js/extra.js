@@ -545,6 +545,7 @@
     if (!S.eq) S.eq = {};
     S.eq.preset = nome;
     document.querySelectorAll('#eq-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.eq === nome));
+    try { if (api.inviaAudioTV) api.inviaAudioTV(); } catch (e) {}   /* v95.36 */
     if (!silenzioso) TX('Suono: ' + nome, 1600);
   }
 
@@ -563,6 +564,7 @@
     document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.clean === String(v)));
     const val = $('val-clean');
     if (val) val.textContent = v > 0 ? '+' + v : 'spento';
+    try { if (api.inviaAudioTV) api.inviaAudioTV(); } catch (e) {}   /* v95.36 */
     if (!silenzioso) TX(v > 0 ? ' Pulizia audio: +' + v : ' Pulizia audio: spenta', 1800);
   }
 
@@ -620,6 +622,7 @@
       if (st.fx && api.impostaFx) api.impostaFx(st.fx);
       if (st.sf && !window.PALCO_AUDIO_LEGGERO && !/[?&](tv|TV)=1/.test(location.search)) { S.sfUrl = st.sf; try { localStorage.setItem('palco-sf', st.sf); } catch (e) { } }   /* v95.19: in TV resta il banco leggero */
     } catch (e) { /* noop */ }
+    try { if (api.inviaAudioTV) api.inviaAudioTV(); } catch (e) {}   /* v95.36: profili anche in TV */
     if (!silenzioso) TX('Impostazioni ripristinate', 1800);
   }
 
@@ -778,13 +781,17 @@
     const low = $('ctl-low'), high = $('ctl-high');
     if (low) low.addEventListener('input', () => {
       const api2 = A(); const p = api2 && api2.S && api2.S.player;
+      if (api2 && api2.S) { if (!api2.S.eq) api2.S.eq = {}; api2.S.eq.low = +low.value; }   /* v95.36: salvato, riapplicato a ogni nuovo player */
       if (p && p.low) p.low.gain.setTargetAtTime((+low.value), api2.S.ctx.currentTime, 0.05);
       const v = $('val-low'); if (v) v.textContent = (+low.value > 0 ? '+' : '') + low.value + ' dB';
+      try { if (api2.inviaAudioTV) api2.inviaAudioTV(); } catch (e) {}   /* v95.36 */
     });
     if (high) high.addEventListener('input', () => {
       const api2 = A(); const p = api2 && api2.S && api2.S.player;
+      if (api2 && api2.S) { if (!api2.S.eq) api2.S.eq = {}; api2.S.eq.high = +high.value; }   /* v95.36 */
       if (p && p.high) p.high.gain.setTargetAtTime((+high.value), api2.S.ctx.currentTime, 0.05);
       const v = $('val-high'); if (v) v.textContent = (+high.value > 0 ? '+' : '') + high.value + ' dB';
+      try { if (api2.inviaAudioTV) api2.inviaAudioTV(); } catch (e) {}   /* v95.36 */
     });
 
     /* microfono pulito (porting da sci-fi_karaoke) */
@@ -1014,7 +1021,7 @@
     versoPrev, versoNext, toggleRepeat, guidaTick,
     metronomoStart, metronomoStop, toggleGuida, setBpm,
     toggleRecAudio, stopRecAudio, shareVideo,
-    apriSheet, chiudiSheet, setEqPreset, setClean,
+    apriSheet, chiudiSheet, setEqPreset, setClean, statoAudio, applicaStatoAudio,   /* v95.36 */
     _internals: { presFrase },
   };
 

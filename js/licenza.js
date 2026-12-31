@@ -51,13 +51,19 @@
     };
   }
 
-  /* Etichette dei piani (v89): pro1 = Pro privata 1 dispositivo (29 €),
-     pro3 = Pro privata 3 dispositivi (49 €), eventi = Pro commerciale
-     3 dispositivi (59 € = 49 + 10 uso commerciale, dichiarato all'acquisto). */
+  /* Etichette dei piani (v95.37, prezzi confermati 30/12/2026):
+     Casa 59 € una tantum (fondatori 39 €), Locale/DJ 149 € una tantum,
+     Locale Pro 299 €/anno. pro1/pro3/eventi sono i nomi storici dei
+     codici già generati in prova: restano riconosciuti, con etichetta
+     aggiornata, per non invalidare nulla. */
   const PIANI = {
-    pro1: 'Pro privata · 1 dispositivo',
-    pro3: 'Pro privata · 3 dispositivi',
-    eventi: 'Pro commerciale · 3 dispositivi (eventi a pagamento)'
+    casa: 'Licenza Casa · uso privato, fino a 3 dispositivi',
+    'casa-fondatori': 'Licenza Casa fondatori · uso privato, fino a 3 dispositivi',
+    locale: 'Licenza Locale / DJ · 1 sede',
+    'locale-pro': 'Licenza Locale Pro · 1 sede, annuale',
+    pro1: 'Licenza Casa · uso privato',
+    pro3: 'Licenza Casa · uso privato, fino a 3 dispositivi',
+    eventi: 'Licenza Locale / DJ · uso commerciale'
   };
 
   /* ---- checksum dei codici (validazione offline) ---- */
@@ -76,18 +82,16 @@
     const h = await sha(base + '|' + SEGRETO);
     return h.slice(0, 4).toUpperCase() === check;
   }
-  /* genera un codice valido (per chi vende: chiave privata non serve,
-     basta questa funzione sul sito del venditore) */
-  async function generaCodice() {
-    const rnd = crypto.getRandomValues(new Uint8Array(8));
-    const base = 'PALCO' + [...rnd].map(b => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[b % 32]).join('');
-    const h = await sha(base + '|' + SEGRETO);
-    return base + h.slice(0, 4).toUpperCase();
-  }
+  /* v95.37 — NESSUN generatore di codici nel client: i codici si
+     emettono solo lato server dopo un pagamento verificato.
+     Qui resta solo la validazione offline del codice ricevuto. */
 
   async function attivaPro(codice, piano) {
+    const pulito = normCodice(codice);
+    if (!pulito) return { ok: false, msg: 'Incolla prima il codice ricevuto via email.' };
+    if (pulito.length < 12) return { ok: false, msg: 'Codice troppo corto: copialo per intero, trattini inclusi o esclusi non importa.' };
     if (!(await codiceValido(codice))) {
-      return { ok: false, msg: 'Codice non valido. Controlla di averlo copiato per intero.' };
+      return { ok: false, msg: 'Codice non riconosciuto. Controlla di averlo copiato per intero; se il problema resta, scrivi a info@digicreai.com.' };
     }
     const d = leggi();
     d.proAttiva = true;
@@ -97,10 +101,10 @@
        o dal parametro attuale. Default: Pro privata 1 dispositivo. */
     try {
       const inAttesa = localStorage.getItem('palco_piano_in_attesa') || '';
-      const p = piano || inAttesa || d.piano || 'pro1';
-      d.piano = PIANI[p] ? p : 'pro1';
+      const p = piano || inAttesa || d.piano || 'casa';
+      d.piano = PIANI[p] ? p : 'casa';
       if (inAttesa) localStorage.removeItem('palco_piano_in_attesa');
-    } catch (e) { d.piano = d.piano || 'pro1'; }
+    } catch (e) { d.piano = d.piano || 'casa'; }
     scrivi(d);
     return { ok: true, msg: 'Pro attivata! ' + (PIANI[d.piano] || '') + ' — tutto sbloccato.' };
   }
@@ -179,7 +183,7 @@
         const inp = document.getElementById(ids[1]);
         const r = await attivaPro(inp && inp.value);
         const out = document.getElementById(ids[2]);
-        if (out) out.textContent = r.msg;
+        if (out) { out.setAttribute('role', 'status'); out.setAttribute('aria-live', 'polite'); out.textContent = r.msg; }
         if (r.ok && inp) { inp.value = ''; const m = document.getElementById('modal-licenza'); if (m) m.classList.remove('show'); }
       });
     });
@@ -218,7 +222,7 @@
   }
 
   window.PALCO_LICENZA = {
-    stato, attivaPro, tornaFree, generaCodice, codiceValido,
+    stato, attivaPro, tornaFree, codiceValido,
     accountInviaLink, accountStato, accountEsci, richiediPro, aggiornaUI
   };
 

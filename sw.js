@@ -1,7 +1,7 @@
 /* PALCO — service worker: cache offline per l'installazione PWA.
    Regole:
    - all'installazione mettiamo in cache SOLO i file piccoli (interfaccia,
-     script, dati, basi extra). I due SoundFont (32 MB e 5,7 MB) no: se
+     script, dati). I due SoundFont (32 MB e 5,7 MB) no: se
      l'installazione fallisce, il service worker non si attiva e l'utente
      resta con la versione vecchia per sempre. I SoundFont si mettono in
      cache al primo uso (sotto, cache-first).
@@ -10,7 +10,7 @@
    - il resto (SoundFont, basi MIDI, video): prima la CACHE, poi la rete. */
 'use strict';
 
-const CACHE = 'palco-gh-109b';
+const CACHE = 'palco-gh-111';   /* v95.37 */
 
 const PICCOLI = [
   'index.html',
@@ -32,6 +32,16 @@ const PICCOLI = [
   'js/app.js',
   'js/tv.js',
   'js/extra.js',
+  'js/config.js',
+  'js/licenza.js',
+  'js/onboarding.js',
+  'js/report.js',
+  'js/gara.js',
+  'js/online.js',
+  'js/telecom.js',
+  'js/convertitore.js',
+  'js/qr.js',
+  'js/vendor/supabase.js',
   'js/presentatore.js',
   'js/voce.js',
   'js/djfx.js',
@@ -43,11 +53,7 @@ const PICCOLI = [
   'audio/djfx/frase5.mp3',
   'audio/djfx/frase6.mp3',
   'data/catalogo.json',
-  'data/basi-reali.json',
-  'data/basi-extra.json',
   'data/catalogo-extra.json',
-  'data/catalogo-drive.json',
-  'data/basi-drive.json',
   'data/dizionario.txt',
   'manifest.webmanifest',
   'icon.svg',
@@ -67,35 +73,6 @@ const PICCOLI = [
   'fonts/stage/archivo-latin-ext.woff2',
   'fonts/stage/lilita-latin.woff2',
   'fonts/stage/lilita-latin-ext.woff2',
-  'basi-extra/balalaika-magica.mid',
-  'basi-extra/bambu-balla.mid',
-  'basi-extra/benediro-il-signore.mid',
-  'basi-extra/bobo.mid',
-  'basi-extra/bravissimissima.mid',
-  'basi-extra/canzone-indigena.mid',
-  'basi-extra/che-fai-tu-qui.mid',
-  'basi-extra/clementina.mid',
-  'basi-extra/ecco-quel-che-abbiamo.mid',
-  'basi-extra/gesu-bambino-e-nato.mid',
-  'basi-extra/grande-diventero.mid',
-  'basi-extra/il-cielo-di-beirut.mid',
-  'basi-extra/il-mio-fratellino-a-distanza.mid',
-  'basi-extra/il-tip-tap-del-millepiedi.mid',
-  'basi-extra/la-guerra-dei-mutandoni.mid',
-  'basi-extra/la-vera-gioia.mid',
-  'basi-extra/lo-stelliere.mid',
-  'basi-extra/magico.mid',
-  'basi-extra/marcobaleno.mid',
-  'basi-extra/maria-la-prescelta.mid',
-  'basi-extra/mio-fratello.mid',
-  'basi-extra/nonni-nonni.mid',
-  'basi-extra/olga-la-tata-del-volga.mid',
-  'basi-extra/osanna-eh.mid',
-  'basi-extra/pane-della-vita.mid',
-  'basi-extra/personaggi-del-presepio.mid',
-  'basi-extra/questo-piccolo-grande-amore.mid',
-  'basi-extra/se-ci-credi-anche-tu.mid',
-  'basi-extra/vorrei-un-mondo-che.mid',
 ];
 
 self.addEventListener('install', e => {
@@ -103,7 +80,7 @@ self.addEventListener('install', e => {
      indispensabili; il resto (dizionario, font, basi extra) entra in cache
      da solo al primo uso dai gestori fetch. Cosi' il worker e' attivo in
      un attimo e Chrome puo' dichiarare l'app installabile. */
-  const critici = PICCOLI.filter(u => !u.startsWith('fonts/') && !u.startsWith('basi-extra/') && u !== 'data/dizionario.txt');
+  const critici = PICCOLI.filter(u => !u.startsWith('fonts/') && u !== 'data/dizionario.txt');
   e.waitUntil(
     caches.open(CACHE)
       .then(c => c.addAll(critici))

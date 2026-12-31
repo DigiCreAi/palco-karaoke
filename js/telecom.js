@@ -94,6 +94,7 @@ const TELECOM = (() => {
         fx: P.S.live.fx || 'none',
         sfondo: document.documentElement.getAttribute('data-sfondo') || 'classico',
         debole: !!window.PALCO_DEBOLE,
+        audio: (P.statoAudioRegia ? P.statoAudioRegia() : null),   /* v95.36: regolazioni audio col brano */
       };
     } catch (e) { return null; }
   }
@@ -104,6 +105,7 @@ const TELECOM = (() => {
     inviaCmd('fx:' + r.fx);
     inviaCmd('sfondo:' + r.sfondo);
     inviaCmd('debole:' + (r.debole ? '1' : '0'));
+    if (r.audio) inviaCmd('audio:' + JSON.stringify(r.audio));   /* v95.36 */
   }
 
   function inviaBrano(file) {

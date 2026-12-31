@@ -211,6 +211,9 @@
       else if (m.c.indexOf('viz:') === 0 && P.setLiveMode) P.setLiveMode(m.c.slice(4), true);
       else if (m.c.indexOf('fx:') === 0 && P.setLiveFx) P.setLiveFx(m.c.slice(3), true);
       else if (m.c.indexOf('sfondo:') === 0 && P.impostaSfondo) P.impostaSfondo(m.c.slice(7), true);
+      else if (m.c.indexOf('audio:') === 0) {   /* v95.36 */
+        try { if (P.applicaAudioRemoto) P.applicaAudioRemoto(JSON.parse(m.c.slice(6))); } catch (e) { /* noop */ }
+      }
       else if (m.c.indexOf('debole:') === 0) {
         window.PALCO_DEBOLE = m.c.slice(7) === '1';
         if (window.PALCO_DEBOLE) window.PALCO_AUDIO_LEGGERO = true;
@@ -232,7 +235,7 @@
       } catch (e) { /* noop */ }
     }
   }
-  window.PALCO_CAST = { azione, urlTV, urlRicevitore, invia, get connesso() { return !!(conn && conn.state === 'connected'); } };
+  window.PALCO_CAST = { azione, urlTV, urlRicevitore, invia, get connesso() { return !!session || !!(conn && conn.state === 'connected'); } };   /* v95.36: anche la sessione Cast conta (prima solo Presentation: i comandi regia non partivano) */
 
   if (document.body) bind();
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);

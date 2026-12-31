@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.35';
+  const VERSIONE = 'v95.36';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -73,6 +73,8 @@
     rate: 1,
     keySemi: 0,
     volume: 0.9,
+    eq: { preset: 'piatto', clean: 1, low: 0, high: 0, hp: 34, lp: 13000, hs: -2 },   /* v95.36 */
+    mix: 'banda',   /* v95.36 */
     /* banco strumenti GM predefinito (v35): GeneralUser GS (32 MB) su
        computer/TV perché è più pieno e più fedele; sul telefono resta il
        leggero TimGM6mb (5,7 MB) per non far aspettare il palco.
@@ -86,8 +88,8 @@
         const piccolo = Math.min(window.innerWidth || 1280, window.innerHeight || 800) < 820;
         const uaTV = /TV|SmartTV|Android TV|CrKey|Bravia|Viera|Tizen|webOS|NetCast|HbbTV/i.test(navigator.userAgent || '');
         const tv = uaTV || /[?&](tv|TV)=1/.test(location.search) || !!window.PALCO_AUDIO_LEGGERO;   /* v95.19: anche la TV «senza ?tv=1» prende il banco leggero */
-        return (tv || (touch && piccolo)) ? 'soundfont/TimGM6mb.sf2' : 'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2';
-      } catch (e) { return 'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2'; }
+        return (tv || (touch && piccolo)) ? 'soundfont/TimGM6mb.sf2' : 'https://raw.githubusercontent.com/DigiCreAi/palco-karaoke/main/soundfont/GeneralUser-GS.sf2';
+      } catch (e) { return 'https://raw.githubusercontent.com/DigiCreAi/palco-karaoke/main/soundfont/GeneralUser-GS.sf2'; }
     })(),
     lyrIdx: -2,            // indice riga corrente mostrata
     loading: false,        // banco GM in decodifica (pulsante play disabilitato)
@@ -342,11 +344,16 @@
     const tel = eMobile();
     const t = S.ctx.currentTime;
     const imp = (pp, v) => { try { pp.setTargetAtTime(v, t, 0.05); } catch (e) { pp.value = v; } };
-    imp(S.limiter.threshold, deb ? -3 : (leg ? -2 : (tel ? -3 : -0.5)));
-    imp(S.limiter.knee, deb ? 6 : (leg ? 18 : (tel ? 8 : 1)));
-    imp(S.limiter.ratio, deb ? 12 : (leg ? 2 : (tel ? 6 : 20)));
+    /* v95.36: in debole limitatore GENTILE (-6dB, ratio 5, knee 12,
+       release 0,25): il vecchio -3/12/6 pompava e il makeup gain
+       automatico del DynamicsCompressor (~+2,7dB) annullava
+       l'headroom. Il tetto vero lo fa la catena ceiling dopo. */
+    imp(S.limiter.threshold, deb ? -6 : (leg ? -2 : (tel ? -3 : -0.5)));
+    imp(S.limiter.knee, deb ? 12 : (leg ? 18 : (tel ? 8 : 1)));
+    imp(S.limiter.ratio, deb ? 5 : (leg ? 2 : (tel ? 6 : 20)));
     imp(S.limiter.attack, deb ? 0.003 : (leg ? 0.02 : 0.003));
-    imp(S.limiter.release, deb ? 0.18 : (leg ? 0.35 : 0.12));   /* v95.28: quasi trasparente — a -6dB/ratio4 pompava il volume (tremolio) */
+    imp(S.limiter.release, deb ? 0.25 : (leg ? 0.35 : 0.12));   /* v95.28: quasi trasparente — a -6dB/ratio4 pompava il volume (tremolio) */
+    if (S.ceilingGain) imp(S.ceilingGain.gain, deb ? 0.7 : 1);   /* v95.36: -3dB fissi dopo il limiter, cancella il makeup */
   }
 
   /* v95.26 — diagnostica audio a schermo (leggibile in una foto):
@@ -363,6 +370,14 @@
     righe.push('leggera: ' + !!window.PALCO_AUDIO_LEGGERO + '   debole: ' + !!window.PALCO_DEBOLE);
     righe.push('limitatore: ' + (S.limiter ? ('soglia ' + S.limiter.threshold.value.toFixed(1) + 'dB ratio ' + S.limiter.ratio.value.toFixed(0) + ' attack ' + (S.limiter.attack.value * 1000).toFixed(0) + 'ms') : 'assente'));
     righe.push('volume: ' + S.volume + '   voci in volo: ' + (S.player && S.player._voices ? S.player._voices.length : '-'));
+    /* v95.36: stato audio vero di QUESTO dispositivo + grafo reale */
+    try {
+      const eqd = S.eq || {};
+      righe.push('EQ: preset ' + (eqd.preset || 'piatto') + ' clean ' + (typeof eqd.clean === 'number' ? eqd.clean : '-') +
+        ' low ' + (eqd.low || 0) + 'dB high ' + (eqd.high || 0) + 'dB mix ' + (S.mix || 'banda') +
+        ' tempo ' + Math.round((S.rate || 1) * 100) + '% tono ' + (S.keySemi > 0 ? '+' : '') + (S.keySemi || 0));
+      righe.push('grafo: ' + (S._grafo || 'n.d.') + (S.ceilingGain ? ' · ceilingGain ' + S.ceilingGain.gain.value.toFixed(2) : ''));
+    } catch (e) { /* noop */ }
     righe.push('UA: ' + (navigator.userAgent || '').slice(0, 110));
     const ov = document.createElement('div');
     ov.id = 'diag-overlay';
@@ -388,7 +403,8 @@
       ctCtl0 = ctxCtl ? ctxCtl.currentTime : 0;
       tCtl0 = performance.now();   /* istante del controllo: prima si includeva il tempo di creazione */
     } catch (e) { ctxCtl = null; }
-    let maxVoci = 0, maxVociOra = 0, minRed = 0;
+    let maxVoci = 0, maxVociOra = 0, minRed = 0, piccoPost = 0;   /* v95.36 */
+    const _bufPicco = (S.vizAnalyser && S.vizAnalyser.getFloatTimeDomainData) ? new Float32Array(S.vizAnalyser.fftSize) : null;
     const campiona = () => {
       try {
         const sn = (S.player && S.player._voices) ? S.player : (S.synth || S.player);
@@ -404,6 +420,10 @@
           if (cOra > maxVociOra) maxVociOra = cOra;
         }
         if (S.limiter && S.limiter.reduction != null && S.limiter.reduction < minRed) minRed = S.limiter.reduction;
+        if (_bufPicco) {   /* v95.36: picco DOPO limiter/ceiling (analizzatore in serie all'uscita) */
+          S.vizAnalyser.getFloatTimeDomainData(_bufPicco);
+          for (let i = 0; i < _bufPicco.length; i++) { const a = Math.abs(_bufPicco[i]); if (a > piccoPost) piccoPost = a; }
+        }
       } catch (e) { /* noop */ }
     };
     const ivCamp = setInterval(campiona, 150);
@@ -418,6 +438,7 @@
       const deriva = ctx ? Math.round((now - t0) - (ctx.currentTime - ct0) * 1000) : 0;
       righe.push('frame in 3s: ' + frames + ' (~' + fps + ' fps)  blocco massimo: ' + Math.round(maxGap) + 'ms  blocchi>100ms: ' + blocchi);
       righe.push('sotto carico: voci max ' + maxVoci + ' (che suonano ORA max ' + maxVociOra + ') · limitatore max ' + minRed.toFixed(1) + 'dB · orologio audio in ritardo di ' + deriva + 'ms');
+      righe.push('picco post-limiter: ' + piccoPost.toFixed(3) + ' (' + (piccoPost > 0 ? (20 * Math.log10(piccoPost)).toFixed(1) : '-inf') + ' dBFS)');   /* v95.36 */
       try {
         if (ctxCtl && ctxCtl.state === 'running') {
           const derivaCtl = Math.round((now - tCtl0) - (ctxCtl.currentTime - ctCtl0) * 1000);
@@ -440,7 +461,11 @@
   function ensureCtx() {
     if (!S.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 'playback', sampleRate: 44100 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 'playback', sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.33: in debole contesto a 44100 — su Chromecast l'orologio a 48000 restava indietro del ~7% anche con 25 voci (sospetto sink HAL a 44100 senza ricampionamento); la diagnostica misura insieme un contesto di controllo a 48000
+      /* v95.36: flag A/B ?sr=48000 (o ?sr=44100) per provare il contesto
+         debole all'altro sampleRate senza ricompilare */
+      let srForzato = 0;
+      try { const q = new URLSearchParams(location.search).get('sr'); if (q === '48000' || q === '44100') srForzato = parseInt(q, 10); } catch (e) { /* noop */ }
+      S.ctx = new AC(window.PALCO_DEBOLE ? { latencyHint: 'playback', sampleRate: srForzato || 44100 } : (window.PALCO_AUDIO_LEGGERO ? { latencyHint: 'playback', sampleRate: 48000 } : { latencyHint: 0.3 }));   // v95.33: in debole contesto a 44100 — su Chromecast l'orologio a 48000 restava indietro del ~7% anche con 25 voci (sospetto sink HAL a 44100 senza ricampionamento); la diagnostica misura insieme un contesto di controllo a 48000
       S.master = S.ctx.createGain();
       S.master.gain.value = S.volume;
       /* Guardia anti-clipping: NON è un compressore. Il limitatore di prima
@@ -457,11 +482,11 @@
         S.limiter = S.ctx.createDynamicsCompressor();
         /* sul telefono il diffusore è piccolo: si lascia più margine
            (soglia −3 dBFS) così i fortissimo non storpiano il cono */
-        S.limiter.threshold.value = window.PALCO_DEBOLE ? -3 : (leg ? -2 : (tel ? -3 : -0.5));
-        S.limiter.knee.value = window.PALCO_DEBOLE ? 6 : (leg ? 18 : (tel ? 8 : 1));
-        S.limiter.ratio.value = window.PALCO_DEBOLE ? 12 : (leg ? 2 : (tel ? 6 : 20));
+        S.limiter.threshold.value = window.PALCO_DEBOLE ? -6 : (leg ? -2 : (tel ? -3 : -0.5));   /* v95.36 gentile in debole */
+        S.limiter.knee.value = window.PALCO_DEBOLE ? 12 : (leg ? 18 : (tel ? 8 : 1));
+        S.limiter.ratio.value = window.PALCO_DEBOLE ? 5 : (leg ? 2 : (tel ? 6 : 20));
         S.limiter.attack.value = window.PALCO_DEBOLE ? 0.003 : (leg ? 0.02 : 0.003);
-        S.limiter.release.value = window.PALCO_DEBOLE ? 0.18 : (leg ? 0.35 : 0.12);   /* v95.23 TV dolce; v95.28 quasi trasparente anti-pompaggio */
+        S.limiter.release.value = window.PALCO_DEBOLE ? 0.25 : (leg ? 0.35 : 0.12);   /* v95.23 TV dolce; v95.28 quasi trasparente anti-pompaggio */
         S.master.connect(S.limiter);   /* v95.35: limitatore anche in debole, anti-clipping */
       } catch (e) { S.limiter = null; }
       /* v95.35: in debole il limitatore RESTA (soglia -3dB sotto): toglierlo faceva clippare la somma delle voci */
@@ -471,17 +496,37 @@
          limitatore a monte basta a evitare il clipping. Il nodo resta (senza
          curva = passaggio identico) per non rompere i riferimenti
          all'elemento. */
+      /* v95.36 — CEILING VERO in debole: limiter -> gain fisso 0,7
+         (-3 dB, cancella il makeup gain automatico del compressore)
+         -> WaveShaper curvaSaturazione(0,85) (sotto 0,85 passa
+         identico, sopra si avvicina a 1 senza superarlo MAI) ->
+         analizzatore piccolo (picco post-limiter in diagnostica) ->
+         uscita. oversample 2x: compromesso CPU/aliasing su device
+         debole (4x costava troppo, none generava armoniche). */
       try {
+        S.ceilingGain = S.ctx.createGain();
+        S.ceilingGain.gain.value = window.PALCO_DEBOLE ? 0.7 : 1;
         S.clip = S.ctx.createWaveShaper();
-        S.clip.curve = null;
-        if (!window.PALCO_DEBOLE) masterOut.connect(S.clip);   /* v95.34 */
-      } catch (e) { S.clip = null; }
-      const masterFinal = window.PALCO_DEBOLE ? S.master : (S.clip || masterOut);   /* v95.34 */
+        if (window.PALCO_DEBOLE) {
+          S.clip.curve = curvaSaturazione(0.85);
+          S.clip.oversample = '2x';
+          masterOut.connect(S.ceilingGain);
+          S.ceilingGain.connect(S.clip);
+        } else {
+          S.clip.curve = null;
+          masterOut.connect(S.clip);
+        }
+      } catch (e) { S.clip = null; S.ceilingGain = null; }
+      const masterFinal = S.clip || masterOut;   /* v95.36 */
+      S._grafo = window.PALCO_DEBOLE
+        ? 'master>limiter(-6/5)>gain0.7>shaper0.85>analyser>out'
+        : 'master>limiter>shaper(null)>analyser>out';
       if (window.PALCO_DEBOLE) {
-        /* v95.35: device debole, master -> limitatore -> uscita
-           (niente analizzatore/clip/recDest: solo il limitatore anti-clipping) */
-        (S.limiter || S.master).connect(S.ctx.destination);
-        S.vizAnalyser = null;
+        S.vizAnalyser = S.ctx.createAnalyser();
+        S.vizAnalyser.fftSize = 256;
+        S.vizAnalyser.smoothingTimeConstant = 0.82;
+        masterFinal.connect(S.vizAnalyser);
+        S.vizAnalyser.connect(S.ctx.destination);
       } else {
         S.vizAnalyser = S.ctx.createAnalyser();
         S.vizAnalyser.fftSize = 256;
@@ -622,7 +667,10 @@
     const nomeAudio = S.pending.audioName;
     S.pending = { audio: null, lyrics: null, pitch: null, audioName: '' };
     renderPending();
-    const lrcText = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(lyricsFile) : lyricsFile.text());
+    let lrcText;
+    try {
+      lrcText = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(lyricsFile) : lyricsFile.text());
+    } catch (e) { toast('Non riesco a leggere il file di testo: riprova con un .lrc valido.', 4600); return; }
     try { if (window.MIDI && MIDI.caricaDizionario) await MIDI.caricaDizionario(); } catch (e) { /* noop */ }
     const parsed = Subs.parse(lrcText, Subs.estensione(lyricsFile.name));
     if (!parsed.lines.length) { toast('Il file di testo non contiene righe valide (LRC/SRT/VTT).'); return; }
@@ -631,6 +679,7 @@
       try { pitch = parsePitchText(await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(pitchFile) : pitchFile.text())); } catch (e) { toast('Track note non valida.'); }
     }
     toast('Caricamento brano…');
+    try {
     await startSong({
       title: parsed.meta.title || nomeAudio.replace(/\.[^.]+$/, ''),
       artist: parsed.meta.artist || '',
@@ -639,6 +688,7 @@
       pitch,
       lrcText: Subs.toLrc(parsed, parsed.meta),
     });
+    } catch (e) { toast('Brano non avviabile: il file audio potrebbe essere danneggiato o in un formato non supportato.', 5200); }
   }
 
   function parsePitchText(text) {
@@ -665,8 +715,13 @@
     const isMidi = !!opts.midi;
     let buffer = opts.buffer || null;
     if (!buffer && opts.audioFile) {
-      const ab = await opts.audioFile.arrayBuffer();
-      buffer = await S.ctx.decodeAudioData(ab);
+      try {
+        const ab = await opts.audioFile.arrayBuffer();
+        buffer = await S.ctx.decodeAudioData(ab);
+      } catch (e) {
+        toast('File audio non leggibile: prova con MP3, WAV, OGG, M4A o FLAC non danneggiato.', 5200);
+        return;
+      }
     }
     if (!buffer && !isMidi) { toast('Nessun audio disponibile.'); return; }
 
@@ -695,7 +750,7 @@
     let banco = Promise.resolve(true);
     if (isMidi) {
       const nomi = {
-        'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2': 'GeneralUser GS (32 MB, solo la prima volta)',
+        'https://raw.githubusercontent.com/DigiCreAi/palco-karaoke/main/soundfont/GeneralUser-GS.sf2': 'GeneralUser GS (32 MB, solo la prima volta)',
         'soundfont/TimGM6mb.sf2': 'TimGM6mb (5,7 MB)',
       };
       const etichetta = nomi[S.sfUrl] || S.sfUrl;
@@ -708,7 +763,7 @@
         } catch (e) {
           /* se il banco scelto non arriva (rete lenta, file mancante), ripiega
              sul leggero: meglio un suono meno ricco che il silenzio */
-          const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
+          const alternativo = S.sfUrl.indexOf('TimGM6mb') >= 0 ? 'https://raw.githubusercontent.com/DigiCreAi/palco-karaoke/main/soundfont/GeneralUser-GS.sf2' : 'soundfont/TimGM6mb.sf2';
           try {
             toast('Attenzione: ' + etichetta + ' non caricato, provo il banco di riserva…', 4200);
             await S.player.ensureReady(alternativo, opts.midi);
@@ -939,6 +994,13 @@
         const lp = (typeof eqd.lp === 'number') ? eqd.lp : 20000;
         const hs = (typeof eqd.hs === 'number') ? eqd.hs : 0;
         S.player.cleanNoise(hp, lp, hs);
+        /* v95.36: calore/chiarezza manuali riapplicati al nuovo player
+           (prima si perdevano a ogni cambio player e all'avvio) */
+        try {
+          const tEq = S.ctx.currentTime;
+          if (S.player.low && typeof eqd.low === 'number') S.player.low.gain.setTargetAtTime(eqd.low, tEq, 0.05);
+          if (S.player.high && typeof eqd.high === 'number') S.player.high.gain.setTargetAtTime(eqd.high, tEq, 0.05);
+        } catch (e) { /* noop */ }
         /* profilo telefono: taglio dei sub-bassi che il diffusore non regge */
         if (S.player.setMobileOut) S.player.setMobileOut(eMobile());
       } catch (e) { /* noop */ }
@@ -952,9 +1014,13 @@
   }
 
   async function caricaMidi(file) {
+    /* v95.37 — validazione chiara prima di tutto: file vuoto o enorme
+       deve dare un messaggio, non una schermata ferma. */
+    if (!file || !file.size) { toast('File vuoto: scegli un file .kar o .mid valido.', 4200); return; }
+    if (file.size > 20 * 1024 * 1024) { toast('File troppo grande per una base MIDI (max 20 MB): controlla di aver scelto il file giusto.', 5200); return; }
     /* se la TV è collegata, il brano parte LÀ (la app resta la regia) — v76 */
     try {
-      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare() && file && /\.(mid|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name || '')) {
+      if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare() && file && /\.(mid|midi|kar|mp3|wav|m4a|ogg|flac|aac|opus)$/i.test(file.name || '')) {
         TELECOM.inviaBrano(file);
         toast('📺 In riproduzione sulla TV: ' + (file.name || 'brano'), 3400);
         return;
@@ -3130,6 +3196,82 @@
     return ok;
   }
 
+  /* ===== v95.36 — REGOLAZIONI AUDIO REGIA -> TV =====
+     Prima volume/EQ/clean/low/high/mix/tempo/key da telefono erano
+     MORTI verso la TV: nessun comando li portava. Ora viaggia uno
+     stato assoluto JSON 'audio:{...}' (throttle 100 ms dagli slider),
+     incluso anche nella fotografia regia che accompagna il brano.
+     Microfono/FX voce restano locali al telefono (la voce non passa
+     dalla TV). */
+  function statoAudioRegia() {
+    const eqd = S.eq || {};
+    return {
+      volume: (typeof S.volume === 'number') ? S.volume : 0.9,
+      preset: eqd.preset || 'piatto',
+      clean: (typeof eqd.clean === 'number') ? eqd.clean : 1,
+      low: (typeof eqd.low === 'number') ? eqd.low : 0,
+      high: (typeof eqd.high === 'number') ? eqd.high : 0,
+      mix: S.mix || 'banda',
+      tempo: S.rate || 1,
+      key: S.keySemi || 0,
+    };
+  }
+  let _audioTimer = 0;
+  function inviaAudioTV() {
+    if (window.__palcoAudioRemoto) return;   /* anti-eco: non rinviare ciò che arriva dalla regia */
+    clearTimeout(_audioTimer);
+    _audioTimer = setTimeout(() => {
+      try { inviaRegiaTV('audio:' + JSON.stringify(statoAudioRegia())); } catch (e) { /* noop */ }
+    }, 100);
+  }
+  function applicaAudioRemoto(st) {
+    if (!st || typeof st !== 'object') return;
+    const num = (v, d, lo, hi) => (typeof v === 'number' && isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : d;
+    window.__palcoAudioRemoto = true;
+    try {
+      if (!S.eq) S.eq = {};
+      S.volume = num(st.volume, S.volume, 0, 1.5);
+      if (S.master) { try { S.master.gain.setTargetAtTime(S.volume, S.ctx.currentTime, 0.03); } catch (e) { S.master.gain.value = S.volume; } }
+      if (typeof st.preset === 'string') S.eq.preset = st.preset;
+      S.eq.clean = Math.round(num(st.clean, (typeof S.eq.clean === 'number' ? S.eq.clean : 1), 0, 3));
+      const HP = [22, 34, 46, 58], LP = [14000, 13000, 12000, 11000], HS = [0, -2, -4, -6];
+      S.eq.hp = HP[S.eq.clean]; S.eq.lp = LP[S.eq.clean]; S.eq.hs = HS[S.eq.clean];
+      S.eq.low = num(st.low, S.eq.low || 0, -12, 12);
+      S.eq.high = num(st.high, S.eq.high || 0, -12, 12);
+      if (typeof st.mix === 'string') S.mix = st.mix;
+      S.rate = num(st.tempo, S.rate || 1, 0.5, 1.5);
+      S.keySemi = Math.round(num(st.key, S.keySemi || 0, -12, 12));
+      const p = S.player;
+      if (p) {
+        try { if (p.applyEq) p.applyEq(S.eq.preset); } catch (e) { /* noop */ }
+        try { if (p.cleanNoise) p.cleanNoise(S.eq.hp, S.eq.lp, S.eq.hs); } catch (e) { /* noop */ }
+        try {
+          const tEq = S.ctx ? S.ctx.currentTime : 0;
+          if (p.low) p.low.gain.setTargetAtTime(S.eq.low, tEq, 0.05);
+          if (p.high) p.high.gain.setTargetAtTime(S.eq.high, tEq, 0.05);
+        } catch (e) { /* noop */ }
+        try { if (p.setMix) p.setMix(S.mix, p._chMelodia); } catch (e) { /* noop */ }
+        try { if (p.setRate) p.setRate(S.rate); } catch (e) { /* noop */ }
+        try { if (p.setKey) p.setKey(S.keySemi); } catch (e) { /* noop */ }
+      }
+      /* allinea i controlli a schermo SENZA eventi (niente eco) e
+         soprattutto gli slider tempo/key che startSong rilegge */
+      const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
+      setVal('ctl-volume', Math.round(S.volume * 100));
+      setVal('ctl-tempo', Math.round(S.rate * 100));
+      setVal('ctl-key', S.keySemi);
+      setVal('ctl-low', S.eq.low);
+      setVal('ctl-high', S.eq.high);
+      setVal('ctl-mix', S.mix);
+      try {
+        document.querySelectorAll('#eq-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.eq === S.eq.preset));
+        document.querySelectorAll('#clean-presets .btn').forEach(b => b.classList.toggle('on', b.dataset.clean === String(S.eq.clean)));
+        const stEq = document.getElementById('eq-stato'); if (stEq) stEq.textContent = 'Preset attivo: ' + S.eq.preset;
+      } catch (e) { /* noop */ }
+    } catch (e) { /* noop */ }
+    window.__palcoAudioRemoto = false;
+  }
+
   function setLiveMode(m, daRemoto) {
     if (['bars', 'circle', 'wave', 'lights'].indexOf(m) < 0) return;
     S.live.mode = m;
@@ -3576,6 +3718,11 @@
       if (!f) return;
       const ext = (f.name.split('.').pop() || '').toLowerCase();
       if (['kar', 'mid', 'midi'].includes(ext)) { caricaMidi(f); return; }
+      if (!['mp3', 'wav', 'ogg', 'oga', 'm4a', 'flac', 'aac', 'opus', 'webm'].includes(ext)) {
+        toast('Formato non supportato: carica una base .kar/.mid oppure audio MP3/WAV/OGG/M4A/FLAC con testo .lrc.', 5600);
+        return;
+      }
+      if (!f.size) { toast('File vuoto: scegli un file valido.', 4200); return; }
       if (S.pendingRecent) {
         const it = S.pendingRecent;
         S.pendingRecent = null;
@@ -3636,13 +3783,14 @@
           setPendingAudio(f);
         } else if (['lrc', 'srt', 'vtt'].includes(ext)) {
           setPendingLyrics(f);
-        } else if (['txt', 'json', 'pitch', 'notes', 'mid', 'csv', 'text'].includes(ext)) {
+        } else if (['txt', 'json', 'pitch', 'notes', 'csv', 'text'].includes(ext)) {
           // euristica: se il contenuto sembra un testo sincronizzato, è un testo
           const text = await (window.Subs && Subs.leggiTesto ? Subs.leggiTesto(f) : f.text());
           if (/\[\d{1,3}:\d{2}/.test(text) || /-->/.test(text) || /WEBVTT/i.test(text)) setPendingLyrics(f);
           else setPendingPitch(f);
         }
       }
+      if (!files.length) toast('Nessun file ricevuto: trascina una base .kar/.mid o audio + testo .lrc.', 4600);
       // video/CD+G associato dopo l'avvio del brano (MP3+G: il .mp3 è l'audio)
       if (videoFile) setTimeout(() => setVideoFile(videoFile), 400);
     });
@@ -3725,17 +3873,18 @@
       S.volume = e.target.value / 100;
       if (S.master) S.master.gain.value = S.volume;
       $('val-volume').textContent = e.target.value + '%';
+      inviaAudioTV();   /* v95.36 */
     });
     let tempoTimer = 0, keyTimer = 0;
     $('ctl-tempo').addEventListener('input', e => {
       $('val-tempo').textContent = e.target.value + '%';
       clearTimeout(tempoTimer);
-      tempoTimer = setTimeout(() => { S.rate = e.target.value / 100; S.player && S.player.setRate(S.rate); }, 60);
+      tempoTimer = setTimeout(() => { S.rate = e.target.value / 100; S.player && S.player.setRate(S.rate); inviaAudioTV(); }, 60);   /* v95.36 */
     });
     $('ctl-key').addEventListener('input', e => {
       $('val-key').textContent = (e.target.value > 0 ? '+' : '') + e.target.value;
       clearTimeout(keyTimer);
-      keyTimer = setTimeout(() => { S.keySemi = parseInt(e.target.value, 10); S.player && S.player.setKey(S.keySemi); }, 60);
+      keyTimer = setTimeout(() => { S.keySemi = parseInt(e.target.value, 10); S.player && S.player.setKey(S.keySemi); inviaAudioTV(); }, 60);   /* v95.36 */
     });
     $('ctl-offset').addEventListener('input', e => {
       S.offsetMs = parseInt(e.target.value, 10);
@@ -3846,6 +3995,7 @@
       if (!p || !p.setMix) return;
       try { p.setMix(nome, p._chMelodia); } catch (e) { /* noop */ }
       try { localStorage.setItem('palco-mix', nome); } catch (e) {}
+      inviaAudioTV();   /* v95.36 */
       toast('Strumenti: ' + (MIX_NOMI[nome] || nome), 2000);
     };
     let mixSalvato = null;
@@ -4161,6 +4311,7 @@
     seekVideo, avviaDaCoda, startSong, toggleMic, toggleRec, scattaFoto,
     toggleCamera, stopCamera,
     toggleTheme, beep, ensureCtx, audioProfilo, eMobile, impostaSfondo, setLiveMode, setLiveFx, aggiornaLimiter, diagnosticaAudio,
+    statoAudioRegia, applicaAudioRemoto, inviaAudioTV,   /* v95.36 */
     showScreen, apriCanta, openCatalog, avviaDalCatalogo, loadCatalog,
     MicFX: window.MicFX, calibraRumore, impostaFx, setCuffie,
     renderLyrics, toggleInsieme, duettoAttivo, assegnaDuetti, insiemeAutomatico,
@@ -4170,8 +4321,10 @@
     /* telecomando TV: quando la TV è collegata i comandi vanno LÀ (v76) */
     togglePlay: (...a) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd('toggle'); return togglePlay(...a); },
     seekVideo: (t2) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) { const S2 = S; const d = (t2 > ((S2.player && S2.player.currentTime()) || 0)) ? 'seek+' : 'seek-'; return TELECOM.inviaCmd(d); } return seekVideo(t2); },
-    setKey: (k) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd(k > (S.keySemi || 0) ? 'tone+' : 'tone-'); return setKey(k); },
-    setRate: (r) => { if (window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) return TELECOM.inviaCmd(r > (S.rate || 1) ? 'tempo+' : 'tempo-'); return setRate(r); },
+    /* v95.36: valori ASSOLUTI via comando audio (prima tone+/tempo+
+       incrementali e stato locale mai aggiornato) */
+    setKey: (k) => { if ((window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) || (window.PALCO_CAST && PALCO_CAST.connesso)) { S.keySemi = k; const el = $('ctl-key'); if (el) el.value = String(k); inviaAudioTV(); return; } return setKey(k); },
+    setRate: (r) => { if ((window.TELECOM && TELECOM.deveInviare && TELECOM.deveInviare()) || (window.PALCO_CAST && PALCO_CAST.connesso)) { S.rate = Math.max(0.5, Math.min(1.5, r)); const el = $('ctl-tempo'); if (el) el.value = String(Math.round(S.rate * 100)); inviaAudioTV(); return; } return setRate(r); },
     playerState,
     setTema, temaCorrente, TEMI,
   };

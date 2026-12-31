@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html lang="it"><!-- v39 refresh cache -->
+<html lang="it"><!-- v95.37 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FA">
-<meta name="description" content="PALCO — Karaoke Studio: cantare con testi sincronizzati, punteggio in tempo reale e tonalità/tempo regolabili. Un prodotto DigiCreAi.">
-<title>PALCO — Karaoke Studio · DigiCreAi</title>
+<meta name="description" content="effetto-palco di DigiCreAi: karaoke nel browser con le tue basi MIDI/.kar, testi sincronizzati, regia dal telefono e palco sulla TV. Prova gratuita di 7 giorni.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DigiCreAi">
+<meta property="og:title" content="effetto-palco — il karaoke che trasforma la TV nel tuo palco">
+<meta property="og:description" content="Canta con le tue basi MIDI/.kar: testi sincronizzati, tonalità e tempo regolabili, regia dal telefono. Un prodotto DigiCreAi.">
+<meta property="og:url" content="https://effetto-palco.pages.dev/">
+<meta name="twitter:card" content="summary">
+<title>effetto-palco — Karaoke Studio · DigiCreAi</title>
 <script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
 (function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
 try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
@@ -21,7 +27,7 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=9537">
 <link rel="stylesheet" href="css/djfx.css?v=91">
 </head>
 <body>
@@ -60,9 +66,23 @@ document.addEventListener("DOMContentLoaded",function(){
   </header>
 
   <div class="hero">
-    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">v55</span></b></div>
+    <div class="hero-badge"><span class="dot"></span> Karaoke Studio <b>· <span id="hero-vers">…</span></b></div>
     <h1>Canta come un professionista.</h1>
     <p>Il tuo palco karaoke: testo sincronizzato, punteggio dell'intonazione, tono e velocità a tuo piacimento.</p>
+  </div>
+
+  <!-- v95.37 — primo avvio: tre passi, chiudibile, non blocca nulla -->
+  <div class="card onboarding" id="onboarding" hidden>
+    <div class="onb-head">
+      <h2>Primo avvio? Tre passi e canti</h2>
+      <button id="onb-chiudi" class="btn ghost small" aria-label="Chiudi la guida di primo avvio">Ho capito</button>
+    </div>
+    <ol class="onb-steps">
+      <li><b>Porta una base.</b> effetto-palco è il lettore: le basi le porti tu, file <b>.kar/.mid</b> con testo sincronizzato, oppure audio + testo <b>.lrc</b>. Non hai file? Prova la <b>demo inclusa</b> qui sotto.</li>
+      <li><b>Metti il palco sulla TV.</b> Apri questa pagina nel browser della TV (o usa Chromecast) e comanda tutto dal telefono con la regia: volume, tonalità, tempo ed effetti.</li>
+      <li><b>Prova Pro gratuita.</b> Al primo avvio partono <b>7 giorni di prova Pro</b>, senza dati né carta. Le licenze a pagamento non sono ancora in vendita: stiamo completando la verifica audio su Chromecast/TV.</li>
+    </ol>
+    <p class="hint">Le tue basi restano sul tuo dispositivo. Account e stanze online sono facoltativi.</p>
   </div>
 
   <div class="card sync-banner">
@@ -75,7 +95,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 
   <div class="home-grid">
-    <div class="card dropzone" id="dropzone" tabindex="0">
+    <div class="card dropzone" id="dropzone" tabindex="0" role="region" aria-label="Carica le tue basi karaoke">
       <div class="dz-inner">
         <div class="dz-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="15" r="2.5" /></g></svg></div>
         <h2>Carica i tuoi file</h2>
@@ -86,13 +106,14 @@ document.addEventListener("DOMContentLoaded",function(){
           <button id="btn-pick-pitch" class="btn">Track note</button>
         </div>
         <div class="collega-basi">
-          <input type="text" id="nome-cartella" placeholder="Nome cartella (es. Festa anni 80)" maxlength="40" style="margin-top:10px">
+          <label class="sr-only" for="nome-cartella">Nome della cartella di basi</label>
+          <input type="text" id="nome-cartella" placeholder="Nome cartella (es. Festa anni 80)" maxlength="40" autocomplete="off" style="margin-top:10px">
           <div class="dz-buttons" style="margin-top:8px">
             <button id="btn-collega-basi" class="btn ghost">Collega file (.mid .kar)</button>
             <button id="btn-collega-cartella" class="btn ghost">Collega una cartella</button>
           </div>
         </div>
-        <input type="file" id="input-basi-mie" multiple accept=".mid,.kar,.mp3,.wav,.m4a,.ogg,.flac,.lrc" hidden>
+        <input type="file" id="input-basi-mie" multiple accept=".mid,.midi,.kar,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus,.lrc,.srt,.vtt" hidden>
         <input type="file" id="input-cartella-mie" webkitdirectory directory multiple hidden>
         <details class="info-formats">
           <summary>i</summary>
@@ -155,7 +176,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 
-  <footer class="foot">PALCO è un prodotto di <b>DigiCreAi</b> · gira interamente nel browser: nessun upload, nessun server.</footer>
+  <footer class="foot">effetto-palco è un prodotto di <b>DigiCreAi</b> · le tue basi restano sul tuo dispositivo; account, stanze e regia TV usano il servizio online solo quando li attivi tu.</footer>
 </section>
 
 <!-- ============ SCHERMATA PLAYER ============ -->
@@ -206,18 +227,18 @@ document.addEventListener("DOMContentLoaded",function(){
   
 
   <footer class="player-bar">
-    <div class="progress" id="progress">
+    <div class="progress" id="progress" role="progressbar" aria-label="Avanzamento del brano">
       <div class="progress-fill" id="progress-fill"></div>
       <div class="progress-knob" id="progress-knob"></div>
     </div>
     <div class="player-row">
       <div class="time-row"><span id="time-cur">0:00</span><span class="sep">/</span><span id="time-tot">0:00</span><span id="loading-sf" class="loading-sf"></span></div>
       <div class="controls">
-        <button id="btn-rew" class="cbtn" title="Ricomincia (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></g></svg></button>
-        <button id="btn-verse-prev" class="cbtn" title="Verso precedente (tocca anche il lato sinistro del testo)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6z"/></g></svg></button>
-        <button id="btn-play" class="cbtn big" title="Play / Pausa (Spazio)">▶</button>
-        <button id="btn-verse-next" class="cbtn" title="Prossimo verso (tocca anche il lato destro del testo)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6z"/></g></svg></button>
-        <button id="btn-stop" class="cbtn" title="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/></g></svg></button>
+        <button id="btn-rew" class="cbtn" title="Ricomincia (R)" aria-label="Ricomincia"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></g></svg></button>
+        <button id="btn-verse-prev" class="cbtn" title="Verso precedente (tocca anche il lato sinistro del testo)" aria-label="Verso precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6z"/></g></svg></button>
+        <button id="btn-play" class="cbtn big" title="Play / Pausa (Spazio)" aria-label="Play o pausa">▶</button>
+        <button id="btn-verse-next" class="cbtn" title="Prossimo verso (tocca anche il lato destro del testo)" aria-label="Verso successivo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6z"/></g></svg></button>
+        <button id="btn-stop" class="cbtn" title="Stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/></g></svg></button>
         <button id="btn-cast-mini" class="cbtn" title="Trasmetti su TV (Chromecast)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6"/><path d="M3 12a9 9 0 0 1 9 9"/><path d="M3 16a5 5 0 0 1 5 5"/><path d="M3 20h.01"/></g></svg></button>
         <button id="btn-repeat-verse" class="cbtn" title="Ripeti il verso corrente"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M20 6H8a5 5 0 0 0-5 5v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a5 5 0 0 0 5-5v-1"/></g></svg></button>
       </div>
@@ -549,7 +570,8 @@ document.addEventListener("DOMContentLoaded",function(){
     <p class="hint" id="lic-funzione">Questa è una funzione Pro.</p>
     <p class="hint">Con <b>Pro</b> sblocchi tutti i temi, il duetto, le sfide, il presentatore e molto altro. Ora hai la prova gratuita di 7 giorni; poi puoi acquistare il codice dal sito e incollarlo qui sotto.</p>
     <div class="row-flex wrap">
-      <input id="lic-codice2" class="text-input" placeholder="Codice Pro (PALCO-…)" style="max-width:220px">
+      <label class="sr-only" for="lic-codice2">Codice licenza</label>
+      <input id="lic-codice2" class="text-input" placeholder="Codice licenza (PALCO-…)" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:220px">
       <button id="lic-attiva2" class="btn small primary">Attiva Pro</button>
     </div>
     <p class="hint" id="lic-msg2"></p>
@@ -921,21 +943,21 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
 <div class="panel-card">
         <div class="pw-title">Regolazioni</div>
-        <label class="slider-label">Volume <span class="val" id="val-volume">90%</span></label>
+        <label class="slider-label" for="ctl-volume">Volume <span class="val" id="val-volume">90%</span></label>
         <input type="range" id="ctl-volume" min="0" max="100" value="90">
-        <label class="slider-label">Tempo <span class="val" id="val-tempo">100%</span></label>
+        <label class="slider-label" for="ctl-tempo">Tempo <span class="val" id="val-tempo">100%</span></label>
         <input type="range" id="ctl-tempo" min="60" max="140" value="100">
-        <label class="slider-label">Tonalità <span class="val" id="val-key">0</span></label>
+        <label class="slider-label" for="ctl-key">Tonalità <span class="val" id="val-key">0</span></label>
         <input type="range" id="ctl-key" min="-6" max="6" value="0" step="1">
-        <label class="slider-label">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
+        <label class="slider-label" for="ctl-offset">Ritardo testi <span class="val" id="val-offset">0 ms</span></label>
         <input type="range" id="ctl-offset" min="-1000" max="1000" step="20" value="0">
-        <label class="slider-label">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
+        <label class="slider-label" for="ctl-scale">Scala tempo testo <span class="val" id="val-scale">100%</span></label>
         <input type="range" id="ctl-scale" min="90" max="110" step="1" value="100">
         <p class="hint">La scala corregge una deriva progressiva (se le parole scivolano sempre di più). Il ritardo sposta tutto insieme.</p>
         <label class="slider-label" for="ctl-sf">Banco strumenti (suono MIDI)</label>
         <select id="ctl-sf" class="text-input">
           <option value="soundfont/TimGM6mb.sf2">TimGM6mb · leggero, parte subito (5,7 MB)</option>
-          <option value="https://raw.githubusercontent.com/DigiCreAi/palco-live/main/soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB, caricamento lento)</option>
+          <option value="https://raw.githubusercontent.com/DigiCreAi/palco-karaoke/main/soundfont/GeneralUser-GS.sf2">GeneralUser GS · qualità alta (32 MB, caricamento lento)</option>
         </select>
         <label class="slider-label" for="ctl-mix">Strumenti in play</label>
         <select id="ctl-mix" class="text-input">
@@ -991,11 +1013,13 @@ document.addEventListener("DOMContentLoaded",function(){
         <p class="hint" id="lic-stato">—</p>
         <p class="hint" id="lic-email">Nessun account (facoltativo)</p>
         <div class="row-flex wrap">
-          <input id="lic-codice" class="text-input" placeholder="Codice Pro (PALCO-…)" style="max-width:220px">
+          <label class="sr-only" for="lic-codice">Codice licenza</label>
+          <input id="lic-codice" class="text-input" placeholder="Codice licenza (PALCO-…)" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:220px">
           <button id="lic-attiva" class="btn small primary">Attiva Pro</button>
         </div>
         <div class="row-flex wrap">
-          <input id="lic-email-in" class="text-input" placeholder="La tua email (facoltativa)" style="max-width:220px">
+          <label class="sr-only" for="lic-email-in">La tua email, facoltativa</label>
+          <input id="lic-email-in" class="text-input" type="email" placeholder="La tua email (facoltativa)" autocomplete="email" style="max-width:220px">
           <button id="lic-login" class="btn small">Accedi</button>
           <button id="lic-esci" class="btn small ghost">Esci</button>
         </div>
@@ -1245,28 +1269,29 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/demo.js?v=72"></script>
 <script src="js/sync.js?v=72"></script>
 <script src="js/midi.js?v=72"></script>
-<script src="js/sf2.js?v=9535"></script>
+<script src="js/sf2.js?v=9536"></script>
 <script src="js/subs.js?v=72"></script>
 <script src="js/cdg.js?v=72"></script>
 <script src="js/icone.js?v=72"></script>
 <script src="js/micfx.js?v=72"></script>
 <script src="js/nav.js?v=72"></script>
 <script src="js/setup.js?v=72"></script>
-<script src="js/app.js?v=9535b"></script>
-<script src="js/extra.js?v=91"></script>
+<script src="js/app.js?v=9537"></script>
+<script src="js/extra.js?v=9536"></script>
 <script src="js/qr.js?v=72"></script>
 <script src="js/vendor/supabase.js?v=72"></script>
 <script src="js/config.js?v=72"></script>
-<script src="js/licenza.js?v=72"></script>
+<script src="js/licenza.js?v=9537"></script>
+<script src="js/onboarding.js?v=9537"></script>
 <script src="js/report.js?v=92"></script>
 <script src="js/voce.js?v=95"></script>
 <script src="js/djfx.js?v=91"></script>
 <script src="js/presentatore.js?v=91"></script>
 <script src="js/gara.js?v=72"></script>
 <script src="js/online.js?v=72"></script>
-<script src="js/telecom.js?v=76"></script>
-  <script src="js/tv.js?v=9535"></script>
-<script src="js/cast.js?v=72"></script>
+<script src="js/telecom.js?v=9536"></script>
+  <script src="js/tv.js?v=9536"></script>
+<script src="js/cast.js?v=9536"></script>
 <script src="js/convertitore.js?v=96"></script>
 
 <script>

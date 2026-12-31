@@ -219,7 +219,7 @@ const SF2 = (() => {
     constructor(ctx) {
       this.ctx = ctx;
       this.out = ctx.createGain();
-      this.out.gain.value = window.PALCO_DEBOLE ? 0.38 : (window.PALCO_AUDIO_LEGGERO ? 0.55 : 0.85);   /* v95.35: headroom anti-clipping su TV/Chromecast */   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
+      this.out.gain.value = window.PALCO_DEBOLE ? 0.28 : (window.PALCO_AUDIO_LEGGERO ? 0.55 : 0.85);   /* v95.36: 0,38->0,28 in debole, più headroom prima del ceiling */   // v43 anti-clipping; v95.23 TV: piu' margine, niente gracchio
 
       /* catena: bus → EQ a due bande (pulsanti del pannello Suono) →
          filtro «pulisci audio» → uscita del player. Il limiter/master
@@ -267,10 +267,15 @@ const SF2 = (() => {
       this._subOn = false;
 
       if (window.PALCO_DEBOLE) {
-        /* v95.34: device debole, bus diretto all'uscita — i filtri EQ
-           restano creati per i metodi del pannello Suono ma non sono
-           nel percorso e non vengono renderizzati */
-        this.bus.connect(this.eqGain);
+        /* v95.36: EQ VIVA anche in debole, catena minima
+           bus -> hp -> low -> high -> hs -> eqGain (fuori lp/sub:
+           il lowpass «clean» in debole non agisce, hp/hs sì).
+           Prima bus->eqGain rendeva morti preset/clean/low/high. */
+        this.bus.connect(this.hp);
+        this.hp.connect(this.low);
+        this.low.connect(this.high);
+        this.high.connect(this.hs);
+        this.hs.connect(this.eqGain);
       } else {
         this.bus.connect(this.hp);
         this.hp.connect(this.lp);
@@ -1528,17 +1533,26 @@ const SF2 = (() => {
             const stw = (w.startsAt != null) ? w.startsAt : (w.born || 0);
             if (stw < oldest) { oldest = stw; idx = i; }
           }
-          if (cAtt < 28 || idx < 0) break;   /* v95.35 */
+          if (cAtt < 22 || idx < 0) break;   /* v95.36: 28->22 voci anti-underrun */
           const vecchia = this._voices.splice(idx, 1)[0];
           try {
             vecchia.src.onended = null;
+            /* v95.36: voice stealing ancorato a max(now, startsAt).
+               Una voce FUTURA va spenta subito e in silenzio (prima il
+               fade ancorato a now la faceva suonare 90ms o la tagliava
+               con click); una già in suono sfuma da ora. */
+            const tNow = (this.ctx && this.ctx.currentTime) || 0;
+            const tStart = (vecchia.startsAt != null) ? vecchia.startsAt : tNow;
             if (vecchia.gain && vecchia.gain.gain) {
-              const tA = (this.ctx && this.ctx.currentTime) || 0;
-              vecchia.gain.gain.cancelScheduledValues(tA);
-              vecchia.gain.gain.setValueAtTime(vecchia.gain.gain.value || 0.001, tA);
-              vecchia.gain.gain.exponentialRampToValueAtTime(0.001, tA + 0.08);
+              vecchia.gain.gain.cancelScheduledValues(tNow);
+              if (tStart > tNow + 0.02) {
+                vecchia.gain.gain.setValueAtTime(0.0001, tNow);
+              } else {
+                vecchia.gain.gain.setValueAtTime(vecchia.gain.gain.value || 0.001, tNow);
+                vecchia.gain.gain.exponentialRampToValueAtTime(0.001, tNow + 0.08);
+              }
             }
-            vecchia.src.stop(((this.ctx && this.ctx.currentTime) || 0) + 0.09);
+            vecchia.src.stop(tStart > tNow + 0.02 ? tNow + 0.01 : tNow + 0.09);
           } catch (e) { /* noop */ }
           setTimeout(() => { for (const nd of vecchia.nodes) { try { nd.disconnect(); } catch (e) { /* noop */ } } }, 150);
         }
@@ -1549,7 +1563,7 @@ const SF2 = (() => {
          100 ms): le note già schedulate nel futuro (lookahead 3 s) NON vanno
          uccise prima ancora di sentirsene l'attacco — con la finestra lunga
          il cap le falciava e la musica «spariva» a tratti. */
-      const maxV = window.PALCO_DEBOLE ? 28 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.30: device debole, tetto voci 40 (misurate 91-105 registrate) */   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
+      const maxV = window.PALCO_DEBOLE ? 22 : (window.PALCO_AUDIO_LEGGERO ? 96 : 80);   /* v95.36 */   /* v95.30: device debole, tetto voci 40 (misurate 91-105 registrate) */   /* v95.24: device debole, tetto voci più basso anti-gracchio */   /* v95.20: in TV le voci costano meno (niente FX/pan), cap piu' largo contro i buchi nei ritornelli */   // v93 — 64 strozzava gli arrangiamenti pieni ("la musica sparisce")
       const ora = v.born;
       let attive = 0;
       for (const w of this._voices) {
@@ -1680,7 +1694,7 @@ const SF2 = (() => {
          densi tenevano in volo 300+ voci e il thread audio della TV si
          saturava (tentennamento, poi silenzio). Il tick resta a 120ms con
          recupero a 25ms a lotti, quindi 1s di anticipo basta e avanza. */
-      const finestra = now + (window.PALCO_DEBOLE ? 1.2 : (leggera ? 1.0 : 3.0));   /* v95.30 debole: anticipo corto, meno voci future registrate */
+      const finestra = now + (window.PALCO_DEBOLE ? 0.8 : (leggera ? 1.0 : 3.0));   /* v95.36: 1,2->0,8s in debole, meno voci future in volo */
       /* v95.19 — in TV niente piu' pausa secca a 240 voci (creava buchi di
          silenzio sui brani densi): si schedula a LOTTI di 80 note e si
          torna subito al giro dopo, cosi' il thread principale non resta

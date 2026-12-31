@@ -1,7 +1,7 @@
 {
-  "name": "PALCO — Karaoke Studio",
-  "short_name": "PALCO",
-  "description": "Karaoke professionale nel browser: testi sincronizzati, punteggio intonazione, tempo e tonalità regolabili. Un prodotto DigiCreAi.",
+  "name": "effetto-palco — Karaoke Studio",
+  "short_name": "effetto-palco",
+  "description": "Karaoke nel browser con le tue basi MIDI/.kar: testi sincronizzati, regia dal telefono, palco sulla TV, tonalità e tempo regolabili. Un prodotto DigiCreAi.",
   "lang": "it",
   "start_url": ".",
   "scope": ".",
