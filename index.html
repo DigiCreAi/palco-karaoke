@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it"><!-- v95.37 -->
+<html lang="it"><!-- v95.39 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary">
 <title>effetto-palco — Karaoke Studio · DigiCreAi</title>
 <script>/* tema chiaro/scuro e carattere del palco: applicati prima del disegno per evitare sfarfallii */
-(function(){try{var t=localStorage.getItem('palco-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}
+(function(){try{var t=localStorage.getItem('palco-theme')||'light';var r=t==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;document.documentElement.setAttribute('data-theme',r);document.documentElement.setAttribute('data-theme-pref',t);}catch(e){}
 try{var f=localStorage.getItem('palco-stagefont')||'';if(f&&f!=='system'&&f!=='null')document.documentElement.setAttribute('data-stagefont',f);}catch(e){}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 </script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=9538">
+<link rel="stylesheet" href="css/style.css?v=9539">
 <link rel="stylesheet" href="css/djfx.css?v=91">
 </head>
 <body>
@@ -1068,7 +1068,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 </div>
 
-<!-- ============ TENDINA GIOCA v95.38 ============ -->
+<!-- ============ TENDINA GIOCA v95.39 ============ -->
 <div id="gioca" class="gioca" hidden>
   <div class="gioca-backdrop" id="gioca-backdrop"></div>
   <div class="gioca-panel" role="dialog" aria-modal="true" aria-labelledby="gioca-titolo">
@@ -1286,7 +1286,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/micfx.js?v=72"></script>
 <script src="js/nav.js?v=9538"></script>
 <script src="js/setup.js?v=72"></script>
-<script src="js/app.js?v=9538"></script>
+<script src="js/app.js?v=9539"></script>
 <script src="js/extra.js?v=9538"></script>
 <script src="js/qr.js?v=72"></script>
 <script src="js/vendor/supabase.js?v=72"></script>

@@ -10,7 +10,7 @@
   const $ = id => document.getElementById(id);
 
   /* versione dell'app: compare sul pulsante «Aggiorna» */
-  const VERSIONE = 'v95.38';
+  const VERSIONE = 'v95.39';
 
   /* v95.14 — installazione PWA: registrazione service worker SUBITO, a livello
      di modulo (non dentro init ne' in attesa dell'evento load), cosi' il worker
@@ -3547,6 +3547,7 @@
 
   /* ---------- temi ---------- */
   const TEMI = {
+    system:    { n: 'Sistema',     css: 'linear-gradient(120deg,#EEF3FA 0 50%,#050811 50% 100%)', meta: '#EEF3FA' },
     light:     { n: 'Chiaro',      css: 'linear-gradient(120deg,#EEF3FA,#245BFF)', meta: '#EEF3FA' },
     dark:      { n: 'Scuro',       css: 'linear-gradient(120deg,#050811,#245BFF)', meta: '#050811' },
     femminile: { n: 'Femminile',   css: 'linear-gradient(120deg,#F8EEF7,#C2257A)', meta: '#F8EEF7' },
@@ -3555,24 +3556,46 @@
     natale:    { n: 'Natale',      css: 'linear-gradient(120deg,#0B2B1E,#E23B3B)', meta: '#0B2B1E' },
     capodanno: { n: 'Capodanno',   css: 'linear-gradient(120deg,#0B1026,#FFC400)', meta: '#0B1026' },
   };
+  const mqTemaSistema = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function temaSistema() { return mqTemaSistema && mqTemaSistema.matches ? 'dark' : 'light'; }
   function temaCorrente() {
+    /* data-theme contiene sempre il tema RISOLTO (light/dark/speciale);
+       data-theme-pref conserva la scelta, inclusa Sistema. */
+    const pref = document.documentElement.getAttribute('data-theme-pref');
+    if (pref === 'system') return 'system';
     const t = document.documentElement.getAttribute('data-theme') || 'light';
-    return TEMI[t] ? t : 'light';
+    return TEMI[t] && t !== 'system' ? t : 'light';
   }
-  function setTema(nome) {
-    if (!TEMI[nome]) nome = 'light';
-    /* Free: solo il tema base. Gli altri temi sono Pro. */
-    if (nome !== 'light' && window.PALCO_LICENZA && !window.PALCO_LICENZA.stato().pro) {
-      window.PALCO_LICENZA.richiediPro('Tema ' + nome);
-      return;
-    }
-    document.documentElement.setAttribute('data-theme', nome);
+  function temaRisolto() {
+    const t = document.documentElement.getAttribute('data-theme') || 'light';
+    return TEMI[t] && t !== 'system' ? t : 'light';
+  }
+  function applicaTema(nome, silenzioso) {
+    const risolto = nome === 'system' ? temaSistema() : nome;
+    document.documentElement.setAttribute('data-theme', risolto);
+    document.documentElement.setAttribute('data-theme-pref', nome);
     try { localStorage.setItem('palco-theme', nome); } catch (e) {}
     aggiornaIconaTema();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', TEMI[nome].meta);
+    if (meta) meta.setAttribute('content', TEMI[risolto].meta);
     segnaTemaAttivo();
-    toast('Tema: ' + TEMI[nome].n, 1400);
+    if (!silenzioso) toast('Tema: ' + TEMI[nome].n, 1400);
+  }
+  function setTema(nome) {
+    if (!TEMI[nome]) nome = 'light';
+    /* Free: tema base e Sistema. Gli altri temi sono Pro. */
+    if (!['light','system'].includes(nome) && window.PALCO_LICENZA && !window.PALCO_LICENZA.stato().pro) {
+      window.PALCO_LICENZA.richiediPro('Tema ' + nome);
+      return;
+    }
+    applicaTema(nome, false);
+  }
+  if (mqTemaSistema) {
+    const seguiSistema = () => {
+      if (document.documentElement.getAttribute('data-theme-pref') === 'system') applicaTema('system', true);
+    };
+    if (mqTemaSistema.addEventListener) mqTemaSistema.addEventListener('change', seguiSistema);
+    else if (mqTemaSistema.addListener) mqTemaSistema.addListener(seguiSistema);
   }
   /* ---------------- sfondo del palco (v95.5) ---------------- */
   function impostaSfondo(v, daRemoto) {
@@ -3593,12 +3616,12 @@
   }
 
   function toggleTheme() {
-    const cur = temaCorrente();
-    setTema(cur === 'dark' ? 'light' : 'dark');
+    setTema(temaRisolto() === 'dark' ? 'light' : 'dark');
   }
   function aggiornaIconaTema() {
     const t = temaCorrente();
-    const dark = t === 'dark' || t === 'scifi' || t === 'anni80' || t === 'natale' || t === 'capodanno';
+    const r = temaRisolto();
+    const dark = r === 'dark' || r === 'scifi' || r === 'anni80' || r === 'natale' || r === 'capodanno';
     document.querySelectorAll('#btn-theme, #btn-theme2').forEach(b => {
       if (!b) return;
       b.innerHTML = (window.ICONE && ICONE.svg) ? ICONE.svg(dark ? 'sole' : 'luna') : (dark ? '☀' : '☾');
